@@ -3045,9 +3045,6 @@
       // 1. 鋪設維他利島草地主體
       fillRect(5, 5, 44, 34, TILE.GRASS, true);
 
-      // 1.5 西側學區「維他中學」校門石板小徑與操場地面
-      fillRect(7, 22, 3, 2, TILE.PARK_PATH, true);
-
       // 2. 島嶼四周石砌海堤護岸
       fillRect(5, 38, 44, 1, TILE.CLIFF, false);
       fillRect(4, 6, 1, 32, TILE.CLIFF, false);
@@ -3096,141 +3093,6 @@
 
       // 8. 精緻寫實 16-bit 建築物清單
       const structures = [
-        {
-          id: 'victary_secondary_school',
-          name: '維他中學',
-          tx: 5, ty: 14, tw: 5, th: 8,
-          solidBox: { x: 5, y: 15, w: 5, h: 6 },
-          draw(ctx, px, py, pw, ph, time, isNight) {
-            // 建築落地陰影
-            ctx.fillStyle = 'rgba(9, 13, 22, 0.35)';
-            ctx.fillRect(px + 4, py + ph - 48, pw - 8, 10);
-
-            // 學校三層紅磚米白外牆主樓
-            ctx.fillStyle = '#fef3c7';
-            ctx.fillRect(px + 8, py + 36, pw - 16, ph - 84);
-            ctx.strokeStyle = '#090d16';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(px + 8, py + 36, pw - 16, ph - 84);
-
-            // 港式學校經典紅磚腰線與柱位
-            ctx.fillStyle = '#b91c1c';
-            ctx.fillRect(px + 8, py + 36, 12, ph - 84);
-            ctx.fillRect(px + pw - 20, py + 36, 12, ph - 84);
-            ctx.fillRect(px + 8, py + 112, pw - 16, 10);
-            ctx.fillRect(px + 8, py + 190, pw - 16, 10);
-
-            // 深綠瓦斜屋頂與鐘樓頂蓋
-            ctx.fillStyle = '#14532d';
-            ctx.fillRect(px + 2, py + 22, pw - 4, 16);
-            ctx.strokeStyle = '#090d16';
-            ctx.lineWidth = 3;
-            ctx.strokeRect(px + 2, py + 22, pw - 4, 16);
-
-            // 中央校徽鐘樓塔頂
-            const towerW = 64;
-            const towerX = px + pw / 2 - towerW / 2;
-            ctx.fillStyle = '#fef3c7';
-            ctx.fillRect(towerX, py + 6, towerW, 30);
-            ctx.strokeRect(towerX, py + 6, towerW, 30);
-            ctx.fillStyle = '#991b1b';
-            ctx.fillRect(towerX - 4, py, towerW + 8, 8);
-
-            // 學校大鐘
-            ctx.fillStyle = isNight ? '#fef08a' : '#ffffff';
-            ctx.beginPath();
-            ctx.arc(px + pw / 2, py + 20, 10, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#090d16';
-            ctx.lineWidth = 2;
-            ctx.stroke();
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(px + pw / 2 - 1, py + 13, 2, 8);
-            ctx.fillRect(px + pw / 2 - 1, py + 19, 6, 2);
-
-            // 課室三層整齊玻璃窗（夜晚亮起溫馨自修室燈光）
-            const winRows = [py + 52, py + 130, py + 208];
-            winRows.forEach((wy, rIdx) => {
-              for (let wx = px + 28; wx <= px + pw - 56; wx += 44) {
-                const lit = isNight && ((rIdx + wx) % 2 === 0);
-                ctx.fillStyle = '#1e293b';
-                ctx.fillRect(wx - 2, wy - 2, 30, 36);
-                ctx.fillStyle = lit ? '#fde047' : '#38bdf8';
-                ctx.fillRect(wx, wy, 26, 32);
-                if (!lit) {
-                  ctx.fillStyle = '#bae6fd';
-                  ctx.fillRect(wx + 2, wy + 2, 9, 28);
-                } else {
-                  ctx.fillStyle = '#fef9c3';
-                  ctx.fillRect(wx + 3, wy + 3, 20, 22);
-                }
-                // 窗框十字格
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(wx + 12, wy, 2, 32);
-                ctx.fillRect(wx, wy + 15, 26, 2);
-              }
-            });
-
-            // 校舍正面金字校名牌匾：「維他中學」
-            ctx.fillStyle = '#7f1d1d';
-            ctx.fillRect(px + 34, py + 92, pw - 68, 28);
-            ctx.strokeStyle = '#ffd43b';
-            ctx.lineWidth = 2.5;
-            ctx.strokeRect(px + 34, py + 92, pw - 68, 28);
-            ctx.fillStyle = '#ffd43b';
-            ctx.font = '900 16px "Noto Sans TC", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('🏫 維他中學', px + pw / 2, py + 112);
-
-            // 校園前庭紅色塑膠跑道／小型籃球半場與升旗台
-            const yardY = py + ph - 48;
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(px + 6, yardY, pw - 12, 46);
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(px + 6, yardY, pw - 12, 46);
-
-            // 左側迷你籃球架與半場線
-            ctx.fillStyle = '#ea580c';
-            ctx.fillRect(px + 14, yardY + 6, 94, 34);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(px + 16, yardY + 8, 90, 30);
-            ctx.beginPath();
-            ctx.arc(px + 61, yardY + 23, 9, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // 校門正門大閘與「勤學篤行」校訓柱
-            const gateX = px + pw / 2 + 12;
-            ctx.fillStyle = '#b91c1c';
-            ctx.fillRect(gateX, yardY - 12, 10, 56);
-            ctx.fillRect(gateX + 68, yardY - 12, 10, 56);
-            ctx.fillStyle = '#ffd43b';
-            ctx.fillRect(gateX + 2, yardY - 6, 6, 36);
-            ctx.fillRect(gateX + 70, yardY - 6, 6, 36);
-
-            // 校門頂部拱形校名橫額
-            ctx.fillStyle = '#14532d';
-            ctx.fillRect(gateX - 6, yardY - 22, 90, 14);
-            ctx.strokeStyle = '#ffd43b';
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(gateX - 6, yardY - 22, 90, 14);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 9px "Noto Sans TC", sans-serif';
-            ctx.fillText('VICTARY SEC. SCH.', gateX + 39, yardY - 12);
-
-            // 升旗台與飄揚校旗
-            const flagX = px + pw - 26;
-            const flagY = yardY + 4;
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(flagX - 2, flagY - 34, 4, 40);
-            const wave = Math.sin(time * 0.006) * 2;
-            ctx.fillStyle = '#e03131';
-            ctx.fillRect(flagX + 2, flagY - 33, 20, 13 + wave * 0.4);
-            ctx.fillStyle = '#ffd43b';
-            ctx.fillRect(flagX + 8, flagY - 29, 7, 5);
-          }
-        },
         {
           id: 'cityhall',
           name: '維多利市政大樓',
@@ -3884,7 +3746,7 @@
 
       const treeCoords = [
         [20, 19], [32, 18], [20, 26], [32, 26],
-        [19, 6], [32, 6], [46, 9], [16, 33],
+        [7, 15], [7, 22], [19, 6], [32, 6], [46, 9], [16, 33],
         [36, 5], [42, 5]
       ];
 
@@ -3958,7 +3820,6 @@
 
       // 12. 世界地標清晰招牌名牌
       const worldLabels = [
-        { tx: 7.5, ty: 13.6, title: '維他中學', sub: 'Victary Secondary School' },
         { tx: 12, ty: 5.5, title: '多利游泳池', sub: 'Dolly Swimming Pool' },
         { tx: 40.5, ty: 6.5, title: '老虎山地鐵站', sub: 'Tiger Hill Station' },
         { tx: 27, ty: 15.2, title: '維多利公園', sub: 'Victoria Park' },
@@ -3980,16 +3841,6 @@
 
       // 13. 互動熱點與傳送地標清單
       const hotspots = [
-        {
-          id: 'school',
-          tx: 8.8, ty: 22.4, radius: 2.5,
-          spawnTx: 9.2, spawnTy: 22.6,
-          prompt: '按 [E] 參觀維他中學',
-          icon: '🏫',
-          title: '維他中學 (Victary Secondary School)',
-          subtitle: '維他利島學府 · 知識探索中心',
-          desc: '🚧 Coming Soon\n\n「喺維他中學，你將會學到實用嘅生活百科、數理邏輯同趣味冷知識，裝備自己迎接唔同挑戰！」'
-        },
         {
           id: 'pier',
           tx: 11.0, ty: 31.5, radius: 2.6,
