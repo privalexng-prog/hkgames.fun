@@ -7,7 +7,7 @@
   <!-- 載入高清晰繁體中文與復古像素字體（離線時自動優雅降級為系統黑體/等寬字體） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700;90&family=Press+Start+2P&display=swap" rel="stylesheet">
   <style>
     /* ==========================================================================
        1. 基礎與高對比 16-BIT 像素介面樣式
@@ -1322,7 +1322,7 @@
     <button id="vb-exit-btn" class="vb-exit-btn" type="button">🚪 離開球場 [ESC]</button>
   </div>
 
-  <!-- 電腦鍵盤操作提示 -->
+  <!-- 電腦鍵盤操作小提示 -->
   <div id="desktop-hint">⌨️ WASD / 方向鍵移動 · [E] 互動 · [T] 日夜 · [M] 傳送 · [B/N] 音樂 · [H] 隱藏按鍵</div>
 
   <!-- 觸控 / 滑鼠虛擬操控層 -->
@@ -1465,7 +1465,7 @@
             歡迎各位街坊同冒險者嚟到 <strong>hkgames.fun</strong> 嘅互動主大廳——<strong>維他利島 (Victary Island)</strong>！
           </p>
           <p>
-            依家大家可以自由喺島上散步探索：去西南面<strong>維多利碼頭</strong>搭渡輪去長洲搶包山；去西北面<strong>多利游泳池</strong>暢泳打水球；去東北面<strong>老虎山地鐵站</strong>挑戰轉車生存大作戰；仲可以行去<strong>維多利公園東北角簽名板</strong>留低「到此一遊」簽名！
+            依家大家可以自由喺島上散步探索：去西南面<strong>維多利碼頭</strong>搭渡輪去長洲搶包山；去西北面<strong>多利游泳池</strong>暢泳打水球；去東北面<strong>老虎山地鐵站</strong>挑戰轉車生存大作戰；仲可以去左方<strong>維多利中學</strong>校門前重溫中學冷知識！
           </p>
           <p>
             💡 <strong>快速移動貼士：</strong>點擊右上角迷你地圖或者按 <strong>[M]</strong> 鍵，就可以開啟<strong>維他利島藍圖</strong>瞬間傳送到各大地標！
@@ -1474,14 +1474,14 @@
 
         <div class="news-article">
           <div class="news-sidebar-item">
-            <span class="news-tag" style="background:#1c7ed6;">公園新設施</span>
-            <h3>🪵 遊客簽名板正式啟用</h3>
-            <p>維多利公園東北角新增懷舊木製簽名板，歡迎各位登島遊客貼上便條紙留念！</p>
+            <span class="news-tag" style="background:#1c7ed6;">西岸新建築</span>
+            <h3>🏫 維多利中學籌備中</h3>
+            <p>西海濱路旁全新三層校舍「維多利中學」正式落成外觀，歡迎行埋校門互動溫習中學知識！</p>
           </div>
 
           <div class="news-sidebar-item">
             <span class="news-tag" style="background:#2b8a3e;">島民活動資訊</span>
-            <h3>🏐 維他利海濱排球場</h3>
+            <h3>🏐 維多利海濱排球場</h3>
             <p>全新海邊排球場正式開放！快啲約埋島民一齊組隊殺球熱血對決，挑戰全島最強排球王寶座！</p>
           </div>
         </div>
@@ -1611,6 +1611,13 @@
           playTone(260, 0.09, 'sine', 0.06, 0);
           playTone(523.25, 0.09, 'square', 0.05, 0.08);
           playTone(783.99, 0.16, 'square', 0.05, 0.16);
+        },
+        schoolBell() {
+          // 經典香港學校鐘聲 (Westminster Chime: E4 - C4 - D4 - G3)
+          playTone(659.25, 0.22, 'triangle', 0.06, 0);
+          playTone(523.25, 0.22, 'triangle', 0.06, 0.22);
+          playTone(587.33, 0.22, 'triangle', 0.06, 0.44);
+          playTone(392.00, 0.36, 'triangle', 0.06, 0.66);
         }
       };
     })();
@@ -3050,9 +3057,9 @@
       fillRect(4, 6, 1, 32, TILE.CLIFF, false);
       fillRect(49, 6, 1, 32, TILE.CLIFF, false);
 
-      // 挖出西南角維多利海港灣（讓天星小輪停泊於碼頭旁）
-      fillRect(4, 30, 12, 10, TILE.WATER, false);
-      fillRect(15, 30, 1, 8, TILE.CLIFF, false);
+      // 挖出西南角維多利海港灣（碼頭靠左安置於西岸，讓天星小輪停泊於碼頭旁）
+      fillRect(0, 30, 12, 10, TILE.WATER, false);
+      fillRect(11, 31, 1, 8, TILE.CLIFF, false);
 
       // 3. 東北面港鐵雙軌
       fillRect(32, 7, 21, 1, TILE.TRACK, false);
@@ -3063,7 +3070,7 @@
 
       // 主幹柏油馬路
       fillRect(10, 12, 33, 2, TILE.ROAD, true);  // 北大道
-      fillRect(12, 29, 31, 2, TILE.ROAD, true);  // 南大道
+      fillRect(10, 29, 33, 2, TILE.ROAD, true);  // 南大道
       fillRect(10, 12, 2, 18, TILE.ROAD, true);  // 西海濱路
       fillRect(18, 12, 2, 19, TILE.ROAD, true);  // 公園西路
       fillRect(34, 12, 2, 19, TILE.ROAD, true);  // 公園東路
@@ -3071,6 +3078,9 @@
 
       // 南大道雪糕車旁行人等候區
       fillRect(19, 31, 7, 1, TILE.SIDEWALK, true);
+
+      // 左方「維多利中學」校門前石板廣場（連接西海濱路 x=10）
+      fillRect(5, 20, 5, 2, TILE.PARK_PATH, true);
 
       // 5. 中央「維多利公園」(x: 20..33, y: 14..28)
       fillRect(20, 14, 14, 15, TILE.GRASS, true);
@@ -3082,8 +3092,8 @@
       // 公園東北角「遊客簽名板」石板小廣場
       fillRect(30, 14, 4, 3, TILE.PARK_PATH, true);
 
-      // 6. 西南面「維多利碼頭」木棧道伸入維多利港（確保 y=29..36 完全暢通！）
-      fillRect(9, 30, 5, 7, TILE.PIER, true);
+      // 6. 西南面「維多利碼頭」木棧道伸入維多利港（靠左安置於 x=6..9，避開馬路中心）
+      fillRect(6, 30, 4, 7, TILE.PIER, true);
 
       // 7. 西北面「多利游泳池」池邊與蔚藍泳池水
       fillRect(6, 5, 12, 7, TILE.POOL_DECK, true);
@@ -3093,6 +3103,153 @@
 
       // 8. 精緻寫實 16-bit 建築物清單
       const structures = [
+        {
+          id: 'victary_school',
+          name: '維多利中學',
+          tx: 5, ty: 14, tw: 5, th: 6,
+          // 整棟校舍實體物理碰撞箱（x: 5..9, y: 14..19），行埋去會有實體碰撞，絕對唔會行穿入學校！
+          solidBox: { x: 5, y: 14, w: 5, h: 6 },
+          draw(ctx, px, py, pw, ph, time, isNight) {
+            // 地面建築陰影
+            ctx.fillStyle = 'rgba(9, 13, 22, 0.36)';
+            ctx.fillRect(px + 2, py + ph - 4, pw - 4, 10);
+
+            // 1. 經典紅磚＋奶白校園三層主體外牆
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(px + 6, py + 28, pw - 12, ph - 28);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(px + 6, py + 28, pw - 12, ph - 28);
+
+            // 兩側與中央紅磚建築結構柱
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(px + 6, py + 28, 12, ph - 28);
+            ctx.fillRect(px + pw - 18, py + 28, 12, ph - 28);
+            ctx.fillRect(px + pw / 2 - 5, py + 28, 10, ph - 82);
+
+            // 港式校舍藍白橫向裝飾色帶（二樓與三樓樓層線）
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(px + 6, py + 96, pw - 12, 8);
+            ctx.fillRect(px + 6, py + 162, pw - 12, 8);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(px + 6, py + 104, pw - 12, 3);
+            ctx.fillRect(px + 6, py + 170, pw - 12, 3);
+
+            // 2. 斜頂綠瓦校舍屋頂與中央鐘樓塔尖
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(px + 2, py + 16, pw - 4, 14);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(px + 2, py + 16, pw - 4, 14);
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(px + 10, py + 10, pw - 20, 7);
+
+            // 中央學校鐘樓小塔
+            const clockBoxX = px + pw / 2 - 22;
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(clockBoxX, py + 2, 44, 30);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(clockBoxX, py + 2, 44, 30);
+            ctx.fillStyle = '#991b1b';
+            ctx.fillRect(clockBoxX - 4, py - 2, 52, 6);
+
+            // 學校大鐘面
+            ctx.fillStyle = isNight ? '#fef08a' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(px + pw / 2, py + 17, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(px + pw / 2 - 1, py + 10, 2, 8);
+            ctx.fillRect(px + pw / 2 - 1, py + 16, 6, 2);
+
+            // 3. 三樓與二樓課室大窗戶（附綠色黑板／窗簾細節）
+            const floorYs = [py + 40, py + 112];
+            const winXs = [px + 24, px + 66, px + pw - 96, px + pw - 54];
+            floorYs.forEach((wy, fIdx) => {
+              winXs.forEach((wx, wIdx) => {
+                const ww = 30;
+                const wh = 42;
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+
+                const lit = isNight && ((fIdx + wIdx) % 2 === 0);
+                ctx.fillStyle = lit ? '#fde047' : '#38bdf8';
+                ctx.fillRect(wx, wy, ww, wh);
+
+                if (!lit) {
+                  // 課室內深綠色黑板剪影
+                  ctx.fillStyle = '#14532d';
+                  ctx.fillRect(wx + 4, wy + 12, ww - 8, 16);
+                  ctx.fillStyle = '#bae6fd';
+                  ctx.fillRect(wx + 2, wy + 2, 7, wh - 4);
+                } else {
+                  ctx.fillStyle = '#fef9c3';
+                  ctx.fillRect(wx + 3, wy + 3, ww - 6, wh - 10);
+                }
+
+                // 白色窗框十字格
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(wx + 14, wy, 2, wh);
+                ctx.fillRect(wx, wy + 14, ww, 2);
+                ctx.fillRect(wx, wy + 28, ww, 2);
+
+                // 港式走廊白色鐵欄杆
+                ctx.fillStyle = '#cbd5e1';
+                ctx.fillRect(wx - 3, wy + wh + 2, ww + 6, 3);
+              });
+            });
+
+            // 4. 學校金字大招牌「🏫 維多利中學」
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillRect(px + 20, py + 176, pw - 40, 26);
+            ctx.strokeStyle = '#ffd43b';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(px + 20, py + 176, pw - 40, 26);
+            ctx.fillStyle = '#ffd43b';
+            ctx.font = '900 14px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏫 維多利中學', px + pw / 2, py + 194);
+
+            // 5. 地下大堂兩側課室窗與中央校門鐵閘
+            ctx.fillStyle = isNight ? '#fde047' : '#334155';
+            ctx.fillRect(px + 24, py + ph - 66, 34, 42);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 24, py + ph - 66, 34, 42);
+
+            ctx.fillRect(px + pw - 58, py + ph - 66, 34, 42);
+            ctx.strokeRect(px + pw - 58, py + ph - 66, 34, 42);
+
+            // 中央校門雙開鐵閘門（實心阻擋）
+            const gateW = 76;
+            const gateX = px + pw / 2 - gateW / 2;
+            const gateY = py + ph - 74;
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(gateX, gateY, gateW, 74);
+            ctx.strokeStyle = '#991b1b';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(gateX, gateY, gateW, 74);
+
+            // 鐵閘直欄杆條紋
+            ctx.fillStyle = '#94a3b8';
+            for (let gx = gateX + 8; gx < gateX + gateW - 6; gx += 8) {
+              ctx.fillRect(gx, gateY + 6, 3, 66);
+            }
+            // 校門上「COMING SOON」小掛牌
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(gateX + 8, gateY + 26, gateW - 16, 18);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(gateX + 8, gateY + 26, gateW - 16, 18);
+            ctx.fillStyle = '#090d16';
+            ctx.font = '900 9px "Press Start 2P", monospace';
+            ctx.fillText('SOON', px + pw / 2, gateY + 39);
+          }
+        },
         {
           id: 'cityhall',
           name: '維多利市政大樓',
@@ -3386,12 +3543,8 @@
         {
           id: 'pier_terminal',
           name: '維多利碼頭大樓',
-          tx: 8, ty: 26, tw: 7, th: 4,
-          // 打通中央拱門走廊 (x=10..12 可通行)，只阻擋左右兩翼牆身，解決碼頭完全封死嘅物理碰撞 Bug！
-          solidBoxes: [
-            { x: 8, y: 27, w: 2, h: 3 },
-            { x: 13, y: 27, w: 2, h: 3 }
-          ],
+          tx: 5, ty: 26, tw: 5, th: 4,
+          solidBox: { x: 5, y: 27, w: 5, h: 3 },
           draw(ctx, px, py, pw, ph, time, isNight) {
             ctx.fillStyle = '#f1f5f9';
             ctx.fillRect(px + 6, py + 32, pw - 12, ph - 32);
@@ -3404,16 +3557,16 @@
 
             // 左右兩翼窗戶與中央寬闊登船拱門通道
             ctx.fillStyle = isNight ? '#fef08a' : '#1e293b';
-            ctx.fillRect(px + 22, py + ph - 34, 34, 34);
+            ctx.fillRect(px + 14, py + ph - 34, 24, 34);
             ctx.strokeStyle = '#0f766e';
             ctx.lineWidth = 3;
-            ctx.strokeRect(px + 22, py + ph - 34, 34, 34);
+            ctx.strokeRect(px + 14, py + ph - 34, 24, 34);
 
-            ctx.fillRect(px + pw - 56, py + ph - 34, 34, 34);
-            ctx.strokeRect(px + pw - 56, py + ph - 34, 34, 34);
+            ctx.fillRect(px + pw - 38, py + ph - 34, 24, 34);
+            ctx.strokeRect(px + pw - 38, py + ph - 34, 24, 34);
 
             // 中央開放式登船通道拱門（直接通往維多利碼頭木棧道）
-            const archW = 112;
+            const archW = 96;
             const archX = px + pw / 2 - archW / 2;
             ctx.fillStyle = isNight ? '#fde68a' : '#78350f';
             ctx.fillRect(archX, py + ph - 48, archW, 48);
@@ -3427,7 +3580,7 @@
 
             // 碼頭木椿防撞柱
             const pierBaseY = 37 * TILE_SIZE;
-            for (let bx = 9.2 * TILE_SIZE; bx <= 13.8 * TILE_SIZE; bx += TILE_SIZE) {
+            for (let bx = 6.3 * TILE_SIZE; bx <= 9.7 * TILE_SIZE; bx += TILE_SIZE) {
               ctx.fillStyle = '#451a03';
               ctx.fillRect(bx - 5, pierBaseY - 8, 10, 14);
               ctx.fillStyle = '#facc15';
@@ -3436,10 +3589,10 @@
 
             // 金字招牌
             ctx.fillStyle = '#0f172a';
-            ctx.fillRect(px + 28, py + 38, pw - 56, 24);
+            ctx.fillRect(px + 16, py + 38, pw - 32, 24);
             ctx.strokeStyle = '#ffd43b';
             ctx.lineWidth = 2;
-            ctx.strokeRect(px + 28, py + 38, pw - 56, 24);
+            ctx.strokeRect(px + 16, py + 38, pw - 32, 24);
             ctx.fillStyle = '#ffd43b';
             ctx.font = '900 13px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
@@ -3449,8 +3602,8 @@
         {
           id: 'ferry',
           name: '維多利渡輪（寫實天星小輪）',
-          tx: 3, ty: 31, tw: 6, th: 5,
-          solidBox: { x: 4, y: 31, w: 5, h: 5 },
+          tx: 0, ty: 31, tw: 6, th: 5,
+          solidBox: { x: 1, y: 31, w: 5, h: 5 },
           draw(ctx, px, py, pw, ph, time, isNight) {
             ArtHelper.drawRealisticFerry(ctx, px, py, pw, ph, time, isNight);
             ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
@@ -3478,7 +3631,7 @@
           id: 'newsstand',
           name: '維多利報紙檔',
           tx: 20.4, ty: 14.0, tw: 2.6, th: 1.5,
-          // 精準貼合報紙檔木櫃與報刊架輪廓（消除左側空氣牆並防止走進櫃檯內）
+          // 精準貼合報紙檔木櫃與報刊架輪廓
           solidRect: { tx: 20.46, ty: 14.22, tw: 2.48, th: 1.24 },
           draw(ctx, px, py, pw, ph, time, isNight) {
             ctx.fillStyle = 'rgba(9, 13, 22, 0.35)';
@@ -3512,19 +3665,16 @@
           id: 'signature_board',
           name: '維多利公園遊客簽名板',
           tx: 30.8, ty: 14.1, tw: 2.6, th: 1.6,
-          // 精準貼合簽名板兩根胡桃木立柱與木板底座輪廓（打通右側通道並防止穿過簽名板）
+          // 精準貼合簽名板兩根胡桃木立柱與木板底座輪廓
           solidRect: { tx: 30.92, ty: 14.32, tw: 2.36, th: 1.28 },
           draw(ctx, px, py, pw, ph, time, isNight) {
-            // 底部石屎底座與陰影
             ctx.fillStyle = 'rgba(9, 13, 22, 0.36)';
             ctx.fillRect(px + 4, py + ph - 2, pw - 8, 6);
 
-            // 兩根深胡桃木立柱
             ctx.fillStyle = '#451a03';
             ctx.fillRect(px + 10, py + 14, 9, ph - 14);
             ctx.fillRect(px + pw - 19, py + 14, 9, ph - 14);
 
-            // 軟木塞簽名板外框與底板
             ctx.fillStyle = '#78350f';
             ctx.fillRect(px + 6, py + 14, pw - 12, ph - 26);
             ctx.strokeStyle = '#090d16';
@@ -3534,7 +3684,6 @@
             ctx.fillStyle = '#b07d4f';
             ctx.fillRect(px + 11, py + 19, pw - 22, ph - 36);
 
-            // 釘滿五顏六色遊客簽名便條紙
             const notes = [
               [15, 22, 16, 12, '#fef08a'],
               [35, 21, 18, 13, '#fecdd3'],
@@ -3555,7 +3704,6 @@
               ctx.fillRect(px + nx + 2, py + ny + 5, nw - 4, 2);
             });
 
-            // 綠瓦小斜頂與夜燈
             ArtHelper.drawCorrugatedAwning(ctx, px + 2, py + 4, pw - 4, 11, '#15803d', '#052e16');
             if (isNight) {
               ctx.fillStyle = '#fef08a';
@@ -3563,7 +3711,6 @@
               ctx.fillRect(px + pw - 28, py + 15, 10, 4);
             }
 
-            // 醒目金牌標題
             ctx.fillStyle = '#090d16';
             ctx.fillRect(px + 16, py - 8, pw - 32, 14);
             ctx.strokeStyle = '#ffd43b';
@@ -3746,7 +3893,7 @@
 
       const treeCoords = [
         [20, 19], [32, 18], [20, 26], [32, 26],
-        [7, 15], [7, 22], [19, 6], [32, 6], [46, 9], [16, 33],
+        [7, 23], [14, 16], [19, 6], [32, 6], [46, 9], [16, 33],
         [36, 5], [42, 5]
       ];
 
@@ -3792,7 +3939,8 @@
         [13, 28.8], [22, 28.8], [31, 28.8], [40, 28.8],
         [35.8, 16], [35.8, 22], [35.8, 27],
         [23.5, 18.5], [29.5, 18.5], [23.5, 23.5], [29.5, 23.5],
-        [9.2, 31], [13.8, 31], [9.2, 35], [13.8, 35]
+        [6.2, 31], [9.8, 31], [6.2, 35], [9.8, 35],
+        [9.6, 22.2]
       ];
 
       // 11.5 港式灰色行人路鐵欄杆（避開報紙檔、簽名板及所有斑馬線出入口，並同步加入實體碰撞）
@@ -3821,9 +3969,10 @@
       // 12. 世界地標清晰招牌名牌
       const worldLabels = [
         { tx: 12, ty: 5.5, title: '多利游泳池', sub: 'Dolly Swimming Pool' },
+        { tx: 7.5, ty: 13.7, title: '維多利中學', sub: 'Victary School' },
         { tx: 40.5, ty: 6.5, title: '老虎山地鐵站', sub: 'Tiger Hill Station' },
         { tx: 27, ty: 15.2, title: '維多利公園', sub: 'Victoria Park' },
-        { tx: 11.5, ty: 26.2, title: '維多利碼頭 (去長洲)', sub: 'Victoria Pier' },
+        { tx: 7.5, ty: 26.2, title: '維多利碼頭 (去長洲)', sub: 'Victoria Pier' },
         { tx: 42, ty: 28.0, title: '龍灣唐樓商店街', sub: 'Lung Wan Tong Lau' },
         { tx: 22.0, ty: 38.2, title: '維多利海濱排球場', sub: 'Harbour Volleyball Court' }
       ];
@@ -3834,7 +3983,7 @@
         { tx: 27.0, ty: 23.6, text: 'HKGAMES.FUN', color: 'rgba(120, 110, 96, 0.42)', size: 10 },
         { tx: 15.2, ty: 13.1, text: 'HKGAMES.FUN', color: 'rgba(248, 250, 252, 0.24)', size: 9 },
         { tx: 31.2, ty: 30.1, text: 'HKGAMES.FUN', color: 'rgba(248, 250, 252, 0.24)', size: 9 },
-        { tx: 11.5, ty: 33.8, text: 'hkgames.fun', color: 'rgba(59, 32, 14, 0.42)', size: 9 },
+        { tx: 8.0, ty: 33.8, text: 'hkgames.fun', color: 'rgba(59, 32, 14, 0.42)', size: 9 },
         { tx: 26.5, ty: 38.6, text: 'HKGAMES.FUN', color: 'rgba(226, 232, 240, 0.36)', size: 9 },
         { tx: 39.2, ty: 22.6, text: 'hkgames.fun', color: 'rgba(255, 255, 255, 0.24)', size: 8 }
       ];
@@ -3842,9 +3991,19 @@
       // 13. 互動熱點與傳送地標清單
       const hotspots = [
         {
+          id: 'school',
+          tx: 8.5, ty: 20.0, radius: 2.6,
+          spawnTx: 8.6, spawnTy: 20.8,
+          prompt: '按 [E] 參觀維多利中學',
+          icon: '🏫',
+          title: '維多利中學 (Victary Secondary School)',
+          subtitle: 'Coming Soon · 校園新設施籌備中',
+          type: 'school'
+        },
+        {
           id: 'pier',
-          tx: 11.0, ty: 31.5, radius: 2.6,
-          spawnTx: 11.5, spawnTy: 31.5,
+          tx: 7.5, ty: 31.5, radius: 2.6,
+          spawnTx: 8.0, spawnTy: 31.5,
           prompt: '按 [E] 搭天星渡輪去長洲',
           icon: '⛴️',
           title: '維多利碼頭（前往長洲分站）',
@@ -3855,8 +4014,8 @@
         },
         {
           id: 'fishing',
-          tx: 11.5, ty: 35.8, radius: 1.9,
-          spawnTx: 11.5, spawnTy: 35.5,
+          tx: 8.0, ty: 35.8, radius: 1.9,
+          spawnTx: 8.0, spawnTy: 35.5,
           prompt: '按 [E] 碼頭釣魚',
           icon: '🎣',
           title: '維多利碼頭釣魚位',
@@ -4058,7 +4217,7 @@
         stepTimer: 0,
         dialogues: [
           '「我啱啱喺老虎山地鐵站玩完轉車生存戰，差啲趕唔切尾班車！」',
-          '「按 [T] 鍵可以隨時切換日夜時間，睇下龍灣唐樓夜晚嘅燈光！」'
+          '「島左邊起好咗間新嘅『維多利中學』呀，雖然仲係 Coming Soon，但行埋去有好多中學知識睇！」'
         ]
       },
       {
@@ -4143,7 +4302,24 @@
         stepTimer: 0,
         dialogues: [
           '「書包好重呀！好在老虎山地鐵站新裝修有冷氣又有玻璃幕門！」',
-          '「老虎山地鐵站同游泳池出面多咗好多 16-bit 街頭塗鴉，好型呀！」'
+          '「我下學期就會轉去西海濱路嗰間『維多利中學』返學啦！」'
+        ]
+      },
+      {
+        name: '值日生阿朗',
+        icon: '📚',
+        spriteKey: 'schoolBoy',
+        dir: 'down',
+        x: 9.2 * TILE_SIZE,
+        y: 20.5 * TILE_SIZE,
+        waypoints: [[9.2, 20.5], [9.2, 23.6]],
+        wpIndex: 1,
+        speed: 52,
+        stepFrame: 0,
+        stepTimer: 0,
+        dialogues: [
+          '「同學你好！前面就係維多利中學啦，學校內部裝修緊（Coming Soon），不過你可以行埋校門互動溫習中學知識！」',
+          '「仲記得畢氏定理點計嗎？直角三角形兩條直角邊平方和等於斜邊平方：a² + b² = c²！」'
         ]
       },
       {
@@ -4178,9 +4354,34 @@
       waitTimer: 2
     };
 
+    const carLoopWaypoints = [
+      [10.65, 12.55],
+      [42.35, 12.55],
+      [42.35, 29.45],
+      [10.65, 29.45]
+    ];
+
     const cars = [
-      { x: 12 * TILE_SIZE, y: 12.1 * TILE_SIZE, vx: 95, minX: 11 * TILE_SIZE, maxX: 41 * TILE_SIZE, color: '#ef4444' },
-      { x: 39 * TILE_SIZE, y: 28.95 * TILE_SIZE, vx: -85, minX: 13 * TILE_SIZE, maxX: 41 * TILE_SIZE, color: '#dc2626', isTaxi: true }
+      {
+        x: 14 * TILE_SIZE,
+        y: 12.55 * TILE_SIZE,
+        dir: 'right',
+        speed: 95,
+        waypoints: carLoopWaypoints,
+        wpIndex: 1,
+        color: '#ef4444',
+        isTaxi: false
+      },
+      {
+        x: 38 * TILE_SIZE,
+        y: 29.45 * TILE_SIZE,
+        dir: 'left',
+        speed: 88,
+        waypoints: carLoopWaypoints,
+        wpIndex: 3,
+        color: '#dc2626',
+        isTaxi: true
+      }
     ];
 
     const boats = [
@@ -4596,17 +4797,20 @@
           renderList.push({
             sortY: p.y + 40,
             draw: () => {
-              ctx.font = '900 14px "Noto Sans TC", sans-serif';
+              ctx.save();
+              ctx.globalAlpha = Math.min(1, p.life * 1.4);
+              ctx.font = '900 13px "Noto Sans TC", sans-serif';
               ctx.textAlign = 'center';
-              drawOutlinedText(ctx, p.text, Math.round(p.x), Math.round(p.y), p.color, '#090d16', 3.5);
+              drawOutlinedText(ctx, p.text, Math.round(p.x), Math.round(p.y), p.color, '#090d16', 4);
+              ctx.restore();
             }
           });
         });
       }
 
       return {
-        state,
         courtBounds,
+        get isJoined() { return state.playerJoined; },
         joinMatch,
         leaveMatch,
         triggerPlayerSpike,
@@ -4616,1063 +4820,1008 @@
     })();
 
     // ============================================================================
-    // 5. 遊戲狀態、鍵盤、虛擬搖桿與 TELEPORT 傳送系統
+    // 5. 輸入控制系統 (鍵盤 + 虛擬搖桿 + 紅色 E 按鈕)
     // ============================================================================
-    const canvas = document.getElementById('game-canvas');
-    const ctx = canvas.getContext('2d');
-    const minimapCanvas = document.getElementById('minimap-canvas');
-    const minimapCtx = minimapCanvas.getContext('2d');
-    const teleportCanvas = document.getElementById('teleport-canvas');
-    const teleportCtx = teleportCanvas.getContext('2d');
+    const Input = {
+      keys: {},
+      joyX: 0,
+      joyY: 0,
+      joyActive: false
+    };
 
-    const camera = { x: 0, y: 0 };
-    let viewW = window.innerWidth;
-    let viewH = window.innerHeight;
+    window.addEventListener('keydown', (e) => {
+      SoundFX.unlock();
+      ChillBGM.unlockAndStart();
+      const code = e.code;
+      Input.keys[code] = true;
 
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      viewW = window.innerWidth;
-      viewH = window.innerHeight;
-      canvas.width = Math.floor(viewW * dpr);
-      canvas.height = Math.floor(viewH * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.imageSmoothingEnabled = false;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+        e.preventDefault();
+      }
 
-    const keys = { up: false, down: false, left: false, right: false };
-    const joyVec = { active: false, x: 0, y: 0 };
-    let isModalOpen = false;
-    let activeTarget = null;
-    let stepSoundCooldown = 0;
+      if (code === 'KeyE' || code === 'Enter') {
+        if (!isAnyModalOpen()) {
+          e.preventDefault();
+          triggerInteraction();
+        } else if (document.getElementById('rpg-dialog-overlay').classList.contains('open')) {
+          e.preventDefault();
+          closeDialog();
+        } else if (document.getElementById('newspaper-modal').classList.contains('open')) {
+          e.preventDefault();
+          closeNewspaper();
+        }
+      }
 
-    function showToast(msg) {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const el = document.createElement('div');
-      el.className = 'pixel-toast';
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 2600);
-    }
+      if (code === 'KeyT' && !isAnyModalOpen()) {
+        e.preventDefault();
+        cycleDayNight();
+      }
 
-    const rpgOverlay = document.getElementById('rpg-dialog-overlay');
+      if (code === 'KeyM') {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        e.preventDefault();
+        if (document.getElementById('teleport-modal').classList.contains('open')) {
+          closeTeleportModal();
+        } else if (!isAnyModalOpen()) {
+          openTeleportModal();
+        }
+      }
+
+      if (code === 'KeyB') {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        e.preventDefault();
+        const on = ChillBGM.toggle();
+        showToast(on ? `🎵 已開啟悠閒音樂：${ChillBGM.getCurrentTitle()}` : '🔇 已暫停背景音樂');
+      }
+
+      if (code === 'KeyN') {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        e.preventDefault();
+        const title = ChillBGM.nextTrack(1);
+        showToast(`🎶 切換曲目：${title}`);
+      }
+
+      if (code === 'KeyH') {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        e.preventDefault();
+        toggleControlsVisibility();
+      }
+
+      if (code === 'Escape') {
+        if (isAnyModalOpen()) {
+          closeDialog();
+          closeNewspaper();
+          closeTeleportModal();
+          closeSignatureModal();
+        } else if (VolleyballGame.isJoined) {
+          VolleyballGame.leaveMatch();
+        }
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      Input.keys[e.code] = false;
+    });
+
+    (() => {
+      const zone = document.getElementById('joystick-zone');
+      const knob = document.getElementById('joystick-knob');
+      const maxRadius = 34;
+      let activePointerId = null;
+
+      function updateStick(clientX, clientY) {
+        const rect = zone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+
+        knob.style.transform = `translate(${dx}px, ${dy}px)`;
+        Input.joyX = dist < 6 ? 0 : dx / maxRadius;
+        Input.joyY = dist < 6 ? 0 : dy / maxRadius;
+      }
+
+      function resetStick() {
+        activePointerId = null;
+        Input.joyActive = false;
+        Input.joyX = 0;
+        Input.joyY = 0;
+        knob.style.transform = 'translate(0px, 0px)';
+      }
+
+      zone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        SoundFX.unlock();
+        ChillBGM.unlockAndStart();
+        activePointerId = e.pointerId;
+        Input.joyActive = true;
+        zone.setPointerCapture(e.pointerId);
+        updateStick(e.clientX, e.clientY);
+      });
+
+      zone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== activePointerId) return;
+        e.preventDefault();
+        updateStick(e.clientX, e.clientY);
+      });
+
+      zone.addEventListener('pointerup', (e) => {
+        if (e.pointerId === activePointerId) resetStick();
+      });
+
+      zone.addEventListener('pointercancel', (e) => {
+        if (e.pointerId === activePointerId) resetStick();
+      });
+    })();
+
+    const actionBtn = document.getElementById('action-btn');
+    actionBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      SoundFX.unlock();
+      ChillBGM.unlockAndStart();
+      actionBtn.classList.add('pressed');
+      if (!isAnyModalOpen()) {
+        triggerInteraction();
+      }
+    });
+    actionBtn.addEventListener('pointerup', () => actionBtn.classList.remove('pressed'));
+    actionBtn.addEventListener('pointerleave', () => actionBtn.classList.remove('pressed'));
+
+    // ============================================================================
+    // 6. 對話框、報紙、傳送藍圖 (TELEPORT) 與互動事件邏輯
+    // ============================================================================
+    const dialogOverlay = document.getElementById('rpg-dialog-overlay');
     const dialogIcon = document.getElementById('dialog-icon');
     const dialogTitle = document.getElementById('dialog-title');
     const dialogSubtitle = document.getElementById('dialog-subtitle');
     const dialogText = document.getElementById('dialog-text');
     const dialogLinkBtn = document.getElementById('dialog-link-btn');
     const dialogCloseBtn = document.getElementById('dialog-close-btn');
-
-    const newsModal = document.getElementById('newspaper-modal');
+    const newspaperModal = document.getElementById('newspaper-modal');
     const newsCloseBtn = document.getElementById('news-close-btn');
+    const teleportModal = document.getElementById('teleport-modal');
+    const signatureModal = document.getElementById('signature-modal');
 
-    const tpModal = document.getElementById('teleport-modal');
-    const tpCloseBtn = document.getElementById('tp-close-btn');
-    const tpList = document.getElementById('teleport-list');
-
-    const sigModal = document.getElementById('signature-modal');
-    const sigCloseBtn = document.getElementById('sig-close-btn');
-
-    const actionBtn = document.getElementById('action-btn');
-    const speedPill = document.getElementById('speed-pill');
-    const speedTimerEl = document.getElementById('speed-timer');
-    const fishPill = document.getElementById('fish-pill');
-    const fishCountEl = document.getElementById('fish-count');
-    const clockDisplay = document.getElementById('clock-display');
-
-    function syncModalState() {
-      isModalOpen =
-        rpgOverlay.classList.contains('open') ||
-        newsModal.classList.contains('open') ||
-        tpModal.classList.contains('open') ||
-        sigModal.classList.contains('open');
-      if (isModalOpen) {
-        keys.up = keys.down = keys.left = keys.right = false;
-        joyVec.active = false;
-        joyVec.x = 0;
-        joyVec.y = 0;
-      }
+    function isAnyModalOpen() {
+      return dialogOverlay.classList.contains('open') ||
+             newspaperModal.classList.contains('open') ||
+             teleportModal.classList.contains('open') ||
+             signatureModal.classList.contains('open');
     }
 
-    function openDialog({ icon, title, subtitle, text, linkText, linkUrl }) {
-      dialogIcon.textContent = icon || '🏛️';
-      dialogTitle.textContent = title || '維他利島導覽';
-      dialogSubtitle.textContent = subtitle || 'hkgames.fun 互動大廳';
+    function openDialog({ icon, title, subtitle, text, linkText = null, linkUrl = null }) {
+      SoundFX.blip();
+      dialogIcon.textContent = icon || '💬';
+      dialogTitle.textContent = title || '維他利島訊息';
+      dialogSubtitle.textContent = subtitle || 'Victary Island';
       dialogText.textContent = text || '';
 
-      if (linkUrl) {
+      if (linkText && linkUrl) {
+        dialogLinkBtn.textContent = linkText;
         dialogLinkBtn.href = linkUrl;
-        dialogLinkBtn.textContent = linkText || '🚀 立即前往';
         dialogLinkBtn.style.display = 'inline-flex';
       } else {
         dialogLinkBtn.style.display = 'none';
+        dialogLinkBtn.href = '#';
       }
 
-      rpgOverlay.classList.add('open');
-      syncModalState();
+      dialogOverlay.classList.add('open');
+    }
+
+    function closeDialog() {
+      if (dialogOverlay.classList.contains('open')) {
+        SoundFX.close();
+        dialogOverlay.classList.remove('open');
+      }
+    }
+
+    dialogCloseBtn.addEventListener('click', closeDialog);
+    dialogOverlay.addEventListener('click', (e) => {
+      if (e.target === dialogOverlay) closeDialog();
+    });
+
+    function openNewspaper() {
       SoundFX.blip();
+      newspaperModal.classList.add('open');
     }
 
-    function closeAllModals() {
-      const wasOpen = isModalOpen;
-      rpgOverlay.classList.remove('open');
-      newsModal.classList.remove('open');
-      tpModal.classList.remove('open');
-      sigModal.classList.remove('open');
-      syncModalState();
-      if (wasOpen) SoundFX.close();
+    function closeNewspaper() {
+      if (newspaperModal.classList.contains('open')) {
+        SoundFX.close();
+        newspaperModal.classList.remove('open');
+      }
     }
 
-    // ============================================================================
-    // 5.5 維多利公園遊客簽名板 (Signature Board) 系統
-    // ============================================================================
-    // ============================================================================
-    // 5.5 維多利公園遊客簽名板 (Signature Board) 雲端同步系統
-    // ============================================================================
-    const VisitorSignatures = (() => {
-      // 已清空所有預設假資料，完全由 Cloudflare KV 讀取真實遊客留言
-      let entries = [];
-      let isLoading = false;
-
-      let selectedBadge = '🏝️ 到此一遊';
-      let selectedColor = '#fef08a';
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      function renderBoard() {
-        const board = document.getElementById('sig-corkboard');
-        const countEl = document.getElementById('sig-total-count');
-        if (!board) return;
-        board.innerHTML = '';
-
-        if (isLoading) {
-          if (countEl) countEl.textContent = '同步雲端中...';
-          board.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#fef9c3; font-weight:800;">⏳ 正在讀取全服遊客簽名...</div>';
-          return;
-        }
-
-        if (countEl) countEl.textContent = `共 ${entries.length} 則簽名`;
-
-        if (entries.length === 0) {
-          board.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:#fef9c3; font-weight:800;">🏝️ 暫時未有遊客簽名，成為第一個到此一遊嘅島民！</div>';
-          return;
-        }
-
-        entries.forEach(item => {
-          const card = document.createElement('div');
-          card.className = 'sig-note';
-          card.style.backgroundColor = item.color || '#fef08a';
-          const text = item.message || item.msg || '';
-          const dateText = item.date || item.time || '';
-          card.innerHTML = `
-            <div class="sig-note-head">${escapeHtml(item.badge)} · ${escapeHtml(item.name)}</div>
-            <div class="sig-note-msg">${escapeHtml(text)}</div>
-            <div class="sig-note-meta">📅 ${escapeHtml(dateText)}</div>
-          `;
-          board.appendChild(card);
-        });
-      }
-
-      // 從 Cloudflare Worker 讀取全服真實簽名
-      async function parseApiResponse(res) {
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          throw new Error(`API 未啟用 (HTTP ${res.status})，請確認已部署 functions/api/signatures.js`);
-        }
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || `伺服器錯誤 (${res.status})`);
-        }
-        return data;
-      }
-
-      // 從 Cloudflare Pages Function 讀取全服真實簽名
-      async function loadFromCloud() {
-        isLoading = true;
-        renderBoard();
-        try {
-          const res = await fetch('/api/signatures');
-          const data = await parseApiResponse(res);
-          if (Array.isArray(data.signatures)) {
-            entries = data.signatures;
-          }
-        } catch (err) {
-          console.warn('讀取雲端簽名板失敗:', err);
-          showToast(`⚠️ ${err.message || '暫時無法連線至雲端簽名板'}`);
-        } finally {
-          isLoading = false;
-          renderBoard();
-        }
-      }
-
-      function initUI() {
-        const badgeBtns = document.querySelectorAll('#sig-badge-row .sig-chip');
-        badgeBtns.forEach(btn => {
-          btn.addEventListener('click', () => {
-            badgeBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            selectedBadge = btn.dataset.badge;
-            SoundFX.blip();
-          });
-        });
-
-        const colorBtns = document.querySelectorAll('#sig-color-row .sig-color-dot');
-        colorBtns.forEach(btn => {
-          btn.addEventListener('click', () => {
-            colorBtns.forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            selectedColor = btn.dataset.color;
-            SoundFX.blip();
-          });
-        });
-
-        const quickBtns = document.querySelectorAll('.sig-quick-msg');
-        const msgInput = document.getElementById('sig-msg-input');
-        quickBtns.forEach(btn => {
-          btn.addEventListener('click', () => {
-            if (msgInput) msgInput.value = btn.dataset.msg;
-            SoundFX.blip();
-          });
-        });
-
-        const form = document.getElementById('sig-form');
-        const nameInput = document.getElementById('sig-name-input');
-        if (form) {
-          form.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const rawName = (nameInput.value || '').trim();
-            const rawMsg = (msgInput.value || '').trim();
-            if (!rawName || !rawMsg) return;
-
-            const submitBtn = form.querySelector('button[type="submit"]');
-            if (submitBtn) {
-              submitBtn.disabled = true;
-              submitBtn.textContent = '⏳ 正在貼上雲端...';
-            }
-
-            try {
-              const res = await fetch('/api/signatures', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  name: rawName,
-                  badge: selectedBadge,
-                  color: selectedColor,
-                  message: rawMsg
-                })
-              });
-              const data = await parseApiResponse(res);
-
-              entries = data.signatures || entries;
-              msgInput.value = '';
-              renderBoard();
-              SoundFX.pinNote();
-              showToast(`📌 「${rawName}」嘅簽名已同步到全球簽名板！`);
-            } catch (err) {
-              showToast(`❌ ${err.message || '簽名上傳失敗，請稍後再試'}`);
-            } finally {
-              if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = '📌 貼上簽名板';
-              }
-            }
-          });
-        }
-      }
-
-      return {
-        open() {
-          sigModal.classList.add('open');
-          syncModalState();
-          SoundFX.blip();
-          loadFromCloud();
-        },
-        initUI
-      };
-    })();
-    VisitorSignatures.initUI();
+    newsCloseBtn.addEventListener('click', closeNewspaper);
+    newspaperModal.addEventListener('click', (e) => {
+      if (e.target === newspaperModal) closeNewspaper();
+    });
 
     // ============================================================================
-    // 6. 地圖瞬間傳送系統 (TELEPORT BLUEPRINT)
+    // 6.5 維多利公園遊客簽名板 (Signature Board) 系統（支援 localStorage 永久保存）
     // ============================================================================
-    function findNearestWalkableTile(tx, ty) {
-      const cx = Math.max(5, Math.min(MAP_W - 6, Math.round(tx)));
-      const cy = Math.max(5, Math.min(MAP_H - 6, Math.round(ty)));
-      if (canMoveTo((cx + 0.5) * TILE_SIZE, (cy + 0.5) * TILE_SIZE)) {
-        return { x: cx + 0.5, y: cy + 0.5 };
-      }
+    const SIG_STORAGE_KEY = 'victary_island_guestbook_v1';
+    const defaultSignatures = [
+      { name: '維港小釣手', badge: '⛴️ 長洲出發', color: '#fef08a', msg: '喺維多利碼頭釣到黃金錦鯉，準備搭渡輪去長洲搶包山！', time: '今日 14:20' },
+      { name: '旺角阿明', badge: '🚇 轉車達人', color: '#bae6fd', msg: '老虎山地鐵站新塗鴉牆好型，轉車生存戰刺激到爆！', time: '今日 11:05' },
+      { name: '波子粉絲會', badge: '🐈 撸貓成功', color: '#fecdd3', msg: '橘貓波子喺公園好乖，維他利島到此一遊打卡！', time: '昨日 18:40' },
+      { name: '甜品控 Vivi', badge: '🍦 嘆軟雪糕', color: '#bbf7d0', msg: '食完富豪軟雪糕跑得超快，吹住海風好治癒～', time: '昨日 16:15' }
+    ];
 
-      for (let r = 1; r <= 8; r++) {
-        for (let dy = -r; dy <= r; dy++) {
-          for (let dx = -r; dx <= r; dx++) {
-            const nx = cx + dx;
-            const ny = cy + dy;
-            if (nx >= 5 && nx < MAP_W - 5 && ny >= 5 && ny < MAP_H - 5) {
-              if (canMoveTo((nx + 0.5) * TILE_SIZE, (ny + 0.5) * TILE_SIZE)) {
-                return { x: nx + 0.5, y: ny + 0.5 };
-              }
-            }
-          }
+    let selectedSigBadge = '🏝️ 到此一遊';
+    let selectedSigColor = '#fef08a';
+
+    function loadSignatures() {
+      try {
+        const raw = localStorage.getItem(SIG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
         }
+      } catch (err) {
+        // 忽略無痕模式儲存限制
       }
-      return { x: 26.5, y: 12.8 };
+      return [...defaultSignatures];
     }
 
-    function teleportToTile(tx, ty, placeLabel) {
-      const safe = findNearestWalkableTile(tx, ty);
-      player.x = safe.x * TILE_SIZE;
-      player.y = safe.y * TILE_SIZE;
+    function saveSignatures(list) {
+      try {
+        localStorage.setItem(SIG_STORAGE_KEY, JSON.stringify(list.slice(0, 40)));
+      } catch (err) {
+        // 忽略儲存錯誤
+      }
+    }
+
+    function renderSignatureWall() {
+      const board = document.getElementById('sig-corkboard');
+      const countEl = document.getElementById('sig-total-count');
+      const list = loadSignatures();
+      countEl.textContent = `共 ${list.length} 張遊客簽名`;
+      board.innerHTML = '';
+
+      list.forEach((item, idx) => {
+        const note = document.createElement('div');
+        note.className = 'sig-note';
+        note.style.background = item.color || '#fef08a';
+        const tilt = ((idx % 3) - 1) * 1.1;
+        note.style.transform = `rotate(${tilt}deg)`;
+
+        const head = document.createElement('div');
+        head.className = 'sig-note-head';
+        head.textContent = `${item.badge || '🏝️ 到此一遊'} · ${item.name}`;
+
+        const msg = document.createElement('div');
+        msg.className = 'sig-note-msg';
+        msg.textContent = item.msg;
+
+        const meta = document.createElement('div');
+        meta.className = 'sig-note-meta';
+        meta.textContent = `🕒 ${item.time || '剛剛'}`;
+
+        note.appendChild(head);
+        note.appendChild(msg);
+        note.appendChild(meta);
+        board.appendChild(note);
+      });
+    }
+
+    function openSignatureModal() {
+      SoundFX.blip();
+      renderSignatureWall();
+      signatureModal.classList.add('open');
+    }
+
+    function closeSignatureModal() {
+      if (signatureModal.classList.contains('open')) {
+        SoundFX.close();
+        signatureModal.classList.remove('open');
+      }
+    }
+
+    document.getElementById('sig-close-btn').addEventListener('click', closeSignatureModal);
+    signatureModal.addEventListener('click', (e) => {
+      if (e.target === signatureModal) closeSignatureModal();
+    });
+
+    document.querySelectorAll('#sig-badge-row .sig-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#sig-badge-row .sig-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedSigBadge = btn.dataset.badge;
+        SoundFX.step();
+      });
+    });
+
+    document.querySelectorAll('#sig-color-row .sig-color-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        document.querySelectorAll('#sig-color-row .sig-color-dot').forEach(d => d.classList.remove('active'));
+        dot.classList.add('active');
+        selectedSigColor = dot.dataset.color;
+        SoundFX.step();
+      });
+    });
+
+    document.querySelectorAll('.sig-quick-msg').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('sig-msg-input').value = btn.dataset.msg;
+        SoundFX.step();
+      });
+    });
+
+    document.getElementById('sig-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('sig-name-input');
+      const msgInput = document.getElementById('sig-msg-input');
+      const nameVal = (nameInput.value || '').trim();
+      const msgVal = (msgInput.value || '').trim();
+      if (!nameVal || !msgVal) return;
+
+      const list = loadSignatures();
+      const nowTime = WorldTime.getFormatted();
+      list.unshift({
+        name: nameVal,
+        badge: selectedSigBadge,
+        color: selectedSigColor,
+        msg: msgVal,
+        time: `島上 ${nowTime}`
+      });
+      saveSignatures(list);
+      msgInput.value = '';
+      renderSignatureWall();
+      SoundFX.pinNote();
+      showToast(`📌 已將「${nameVal}」嘅簽名貼上維多利公園簽名板！`);
+    });
+
+    // ============================================================================
+    // 6.6 維多利中學互動：Coming Soon + 隨機中學知識庫
+    // ============================================================================
+    const secondarySchoolKnowledge = [
+      '📐【數學 · 畢氏定理】a² + b² = c²（直角三角形兩條直角邊嘅平方和等於斜邊嘅平方）',
+      '📐【數學 · 二次方程公式】x = (-b ± √(b² - 4ac)) / 2a（背到滾瓜爛熟嘅萬能求根公式！）',
+      '📐【數學 · 三角學恆等式】sin²θ + cos²θ = 1，而且 tanθ = sinθ / cosθ',
+      '⚡【物理 · 牛頓第二定律】F = ma（物體所受淨外力等於質量乘以加速度）',
+      '💡【物理 · 歐姆定律】V = IR（導體兩端電壓等於電流乘以電阻）',
+      '🔭【物理 · 動能與勢能】動能 KE = ½mv²，重力勢能 PE = mgh',
+      '🧪【化學 · 酸鹼中和】Acid + Alkali → Salt + Water（酸加鹼會產生鹽同水）',
+      '🧪【化學 · 元素週期表前 20 位】氫氦鋰鈹硼，碳氮氧氟氖，鈉鎂鋁矽磷，硫氯氬鉀鈣！',
+      '🌿【生物 · 光合作用】6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂（植物利用光能將二氧化碳同水轉化為葡萄糖同氧氣）',
+      '🧬【生物 · DNA 鹼基互補配對】A 配 T、C 配 G（腺嘌呤配胸腺嘧啶，胞嘧啶配鳥嘌呤）',
+      '📜【中文 · 范仲淹《岳陽樓記》】「先天下之憂而憂，後天下之樂而樂。」',
+      '📜【中文 · 荀子《勸學》】「不積跬步，無以至千里；不積小流，無以成江海。」',
+      '🇬🇧【英文 · Conditional Type 2】If I were you, I would study hard for DSE!（假設語氣記得用 were！）',
+      '🌍【地理 · 板塊構造】香港位於歐亞板塊內部，遠離板塊邊界，所以較少發生強烈地震。',
+      '🏛️【中史 · 唐太宗貞觀之治】「以銅為鏡，可以正衣冠；以古為鏡，可以知興替；以人為鏡，可以明得失。」',
+      '💰【經濟 · 機會成本】Opportunity Cost = 作出選擇時，所放棄嘅選項中價值最高嗰一個！'
+    ];
+
+    let lastSchoolFactIdx = -1;
+
+    function triggerSchool() {
+      SoundFX.schoolBell();
+      let idx = Math.floor(Math.random() * secondarySchoolKnowledge.length);
+      if (idx === lastSchoolFactIdx && secondarySchoolKnowledge.length > 1) {
+        idx = (idx + 1) % secondarySchoolKnowledge.length;
+      }
+      lastSchoolFactIdx = idx;
+      const fact = secondarySchoolKnowledge[idx];
+
+      openDialog({
+        icon: '🏫',
+        title: '維多利中學 (Victary Secondary School)',
+        subtitle: '校門告示牌 · 校園小遊戲籌備中',
+        text: `🚧 COMING SOON 🚧\n維多利中學校園設施即將開放，敬請期待！\n\n📖 今日中學冷知識：\n${fact}`
+      });
+    }
+
+    // 藍圖式 Teleport 傳送視窗邏輯
+    function teleportTo(tx, ty, labelName) {
+      VolleyballGame.leaveMatch(true);
+      player.x = tx * TILE_SIZE;
+      player.y = ty * TILE_SIZE;
       player.dir = 'down';
-      player.teleportFlash = 1.0;
-      closeAllModals();
+      player.teleportFlash = 0.65;
+      closeTeleportModal();
       SoundFX.teleport();
-      showToast(`✨ 已瞬間傳送至：${placeLabel}`);
+      showToast(`✨ 已瞬間傳送至「${labelName}」！`);
     }
 
     function drawTeleportBlueprint() {
-      const w = teleportCanvas.width;
-      const h = teleportCanvas.height;
-      const cw = w / MAP_W;
-      const ch = h / MAP_H;
+      const tpCanvas = document.getElementById('teleport-canvas');
+      const tctx = tpCanvas.getContext('2d');
+      tctx.imageSmoothingEnabled = false;
+      const cw = tpCanvas.width;
+      const ch = tpCanvas.height;
+      const sx = cw / MAP_W;
+      const sy = ch / MAP_H;
 
-      teleportCtx.clearRect(0, 0, w, h);
+      tctx.fillStyle = '#0e4d82';
+      tctx.fillRect(0, 0, cw, ch);
+
+      tctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      tctx.lineWidth = 1;
+      for (let gx = 0; gx < cw; gx += 20) {
+        tctx.beginPath(); tctx.moveTo(gx, 0); tctx.lineTo(gx, ch); tctx.stroke();
+      }
+      for (let gy = 0; gy < ch; gy += 20) {
+        tctx.beginPath(); tctx.moveTo(0, gy); tctx.lineTo(cw, gy); tctx.stroke();
+      }
 
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
           const t = World.ground[y][x];
-          if (t === TILE.WATER) teleportCtx.fillStyle = '#13568c';
-          else if (t === TILE.CLIFF) teleportCtx.fillStyle = '#94a3b8';
-          else if (t === TILE.ROAD) teleportCtx.fillStyle = '#334155';
-          else if (t === TILE.SIDEWALK || t === TILE.PARK_PATH) teleportCtx.fillStyle = '#cbd5e1';
-          else if (t === TILE.PIER) teleportCtx.fillStyle = '#b45309';
-          else if (t === TILE.POOL_WATER) teleportCtx.fillStyle = '#38bdf8';
-          else if (t === TILE.POOL_DECK) teleportCtx.fillStyle = '#f8fafc';
-          else if (t === TILE.MOUNTAIN) teleportCtx.fillStyle = '#166534';
-          else if (t === TILE.TRACK) teleportCtx.fillStyle = '#64748b';
-          else if (t === TILE.FLOWER) teleportCtx.fillStyle = '#f43f5e';
-          else teleportCtx.fillStyle = '#22c55e';
-
-          teleportCtx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+          if (t === TILE.WATER) continue;
+          if (t === TILE.GRASS || t === TILE.FLOWER) tctx.fillStyle = '#38a169';
+          else if (t === TILE.MOUNTAIN) tctx.fillStyle = '#276749';
+          else if (t === TILE.ROAD) tctx.fillStyle = '#cbd5e1';
+          else if (t === TILE.SIDEWALK || t === TILE.PARK_PATH) tctx.fillStyle = '#e2e8f0';
+          else if (t === TILE.PIER) tctx.fillStyle = '#d69e2e';
+          else if (t === TILE.POOL_DECK) tctx.fillStyle = '#f8fafc';
+          else if (t === TILE.POOL_WATER) tctx.fillStyle = '#38bdf8';
+          else if (t === TILE.TRACK) tctx.fillStyle = '#f56565';
+          else tctx.fillStyle = '#a0aec0';
+          tctx.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy));
         }
       }
 
-      teleportCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-      teleportCtx.lineWidth = 1;
-      for (let gx = 0; gx <= w; gx += 28) {
-        teleportCtx.beginPath();
-        teleportCtx.moveTo(gx, 0);
-        teleportCtx.lineTo(gx, h);
-        teleportCtx.stroke();
-      }
-      for (let gy = 0; gy <= h; gy += 28) {
-        teleportCtx.beginPath();
-        teleportCtx.moveTo(0, gy);
-        teleportCtx.lineTo(w, gy);
-        teleportCtx.stroke();
-      }
-
+      tctx.strokeStyle = '#ffffff';
+      tctx.lineWidth = 2;
       World.structures.forEach(s => {
-        if (s.id.startsWith('tree_') || s.id.startsWith('bench_')) return;
-        teleportCtx.fillStyle = s.id === 'ferry' ? '#15803d' : '#f8fafc';
-        teleportCtx.fillRect(s.tx * cw, s.ty * ch, s.tw * cw, s.th * ch);
-        teleportCtx.strokeStyle = '#090d16';
-        teleportCtx.lineWidth = 1;
-        teleportCtx.strokeRect(s.tx * cw, s.ty * ch, s.tw * cw, s.th * ch);
+        if (s.id.startsWith('tree') || s.id.startsWith('bench') || s.id === 'school_courtyard_props') return;
+        tctx.fillStyle = s.id === 'victary_school' ? 'rgba(250, 204, 21, 0.45)' : 'rgba(255, 255, 255, 0.25)';
+        tctx.fillRect(s.tx * sx, s.ty * sy, s.tw * sx, s.th * sy);
+        tctx.strokeRect(s.tx * sx, s.ty * sy, s.tw * sx, s.th * sy);
       });
 
-      World.hotspots.forEach(spot => {
-        const sx = spot.spawnTx * cw;
-        const sy = spot.spawnTy * ch;
-        teleportCtx.fillStyle = '#ffd43b';
-        teleportCtx.beginPath();
-        teleportCtx.arc(sx, sy, 4.5, 0, Math.PI * 2);
-        teleportCtx.fill();
-        teleportCtx.strokeStyle = '#090d16';
-        teleportCtx.lineWidth = 1.5;
-        teleportCtx.stroke();
+      World.hotspots.forEach(h => {
+        const px = h.spawnTx * sx;
+        const py = h.spawnTy * sy;
+        tctx.fillStyle = '#ffd43b';
+        tctx.beginPath();
+        tctx.arc(px, py, 5, 0, Math.PI * 2);
+        tctx.fill();
+        tctx.strokeStyle = '#090d16';
+        tctx.lineWidth = 1.5;
+        tctx.stroke();
       });
 
-      const px = (player.x / TILE_SIZE) * cw;
-      const py = (player.y / TILE_SIZE) * ch;
-      teleportCtx.fillStyle = '#ef4444';
-      teleportCtx.beginPath();
-      teleportCtx.arc(px, py, 5.5, 0, Math.PI * 2);
-      teleportCtx.fill();
-      teleportCtx.strokeStyle = '#ffffff';
-      teleportCtx.lineWidth = 2;
-      teleportCtx.stroke();
+      const ppx = (player.x / TILE_SIZE) * sx;
+      const ppy = (player.y / TILE_SIZE) * sy;
+      tctx.fillStyle = '#ff3b3b';
+      tctx.beginPath();
+      tctx.arc(ppx, ppy, 6, 0, Math.PI * 2);
+      tctx.fill();
+      tctx.strokeStyle = '#ffffff';
+      tctx.lineWidth = 2;
+      tctx.stroke();
     }
 
     function openTeleportModal() {
-      tpList.innerHTML = '';
-      World.hotspots.forEach(spot => {
+      SoundFX.blip();
+      drawTeleportBlueprint();
+
+      const listEl = document.getElementById('teleport-list');
+      listEl.innerHTML = '';
+      World.hotspots.forEach(h => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tp-spot-btn';
         btn.innerHTML = `
-          <span class="tp-spot-info">
-            <span class="tp-spot-icon">${spot.icon}</span>
-            <span>
-              <span class="tp-spot-name">${spot.title}</span>
-              <span class="tp-spot-desc">${spot.subtitle}</span>
-            </span>
-          </span>
+          <div class="tp-spot-info">
+            <span class="tp-spot-icon">${h.icon}</span>
+            <div>
+              <span class="tp-spot-name">${h.title.split('（')[0]}</span>
+              <span class="tp-spot-desc">${h.subtitle}</span>
+            </div>
+          </div>
           <span class="tp-go-badge">傳送 GO</span>
         `;
-        btn.addEventListener('click', () => {
-          teleportToTile(spot.spawnTx, spot.spawnTy, spot.title);
-        });
-        tpList.appendChild(btn);
+        btn.addEventListener('click', () => teleportTo(h.spawnTx, h.spawnTy, h.title.split('（')[0]));
+        listEl.appendChild(btn);
       });
 
-      tpModal.classList.add('open');
-      syncModalState();
-      drawTeleportBlueprint();
-      SoundFX.blip();
+      teleportModal.classList.add('open');
     }
 
-    teleportCanvas.addEventListener('click', (e) => {
-      const rect = teleportCanvas.getBoundingClientRect();
-      const relX = (e.clientX - rect.left) / rect.width;
-      const relY = (e.clientY - rect.top) / rect.height;
-      const targetTx = relX * MAP_W;
-      const targetTy = relY * MAP_H;
-      teleportToTile(targetTx, targetTy, '藍圖指定位置');
+    function closeTeleportModal() {
+      if (teleportModal.classList.contains('open')) {
+        SoundFX.close();
+        teleportModal.classList.remove('open');
+      }
+    }
+
+    document.getElementById('tp-close-btn').addEventListener('click', closeTeleportModal);
+    teleportModal.addEventListener('click', (e) => {
+      if (e.target === teleportModal) closeTeleportModal();
     });
 
-    // ============================================================================
-    // 7. 彩蛋與建築互動邏輯
-    // ============================================================================
-    const hkQuotes = [
-      '「飲杯絲襪奶茶叉叉電先啦，陣間仲要去老虎山趕車！」',
-      '「新鮮出爐菠蘿油配凍檸茶，少甜少冰，人生一大樂事！」',
-      '「做人最緊要開心，喺維他利島慢慢行下吹下海風啦！」',
-      '「夥計！一份常餐沙爹牛麵加炒蛋多士，唔該！」',
-      '「記住按 [M] 或者撳右上角地圖，隨時可以瞬移去唔同景點！」'
-    ];
+    document.getElementById('teleport-canvas').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const tx = Math.floor(((e.clientX - rect.left) / rect.width) * MAP_W);
+      const ty = Math.floor(((e.clientY - rect.top) / rect.height) * MAP_H);
 
-    const fishingLoots = [
-      { name: '✨ 傳說級「黃金魚蛋」', desc: '閃閃發光嘅彈牙咖哩黃金魚蛋，據說食完好運一整日！' },
-      { name: '🪙 神秘 16-Bit 遊戲幣', desc: '印有 hkgames.fun 標誌嘅復古街機代幣！' },
-      { name: '👟 濕漉漉嘅舊波鞋', desc: '唔知邊個唔小心跌落維多利港嘅左腳波鞋……' },
-      { name: '🧧 長洲平安包鎖匙扣', desc: '從長洲隨海浪漂過嚟嘅紀念品，上面寫住「平安」二字！' },
-      { name: '💳 生鏽嘅初代八達通', desc: '嘟一聲！入面好似仲有幾毫子餘額！' }
-    ];
+      const candidates = [
+        [tx, ty], [tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1],
+        [tx + 2, ty], [tx - 2, ty], [tx, ty + 2], [tx, ty - 2]
+      ];
+      for (const [cx, cy] of candidates) {
+        if (cx >= 5 && cx < MAP_W - 5 && cy >= 5 && cy < MAP_H - 5 && !World.solid[cy][cx]) {
+          teleportTo(cx + 0.5, cy + 0.5, `藍圖座標 (${cx}, ${cy})`);
+          return;
+        }
+      }
+      showToast('⚠️ 嗰個位置係建築物或大海，請點擊平地或道路！');
+    });
+
+    document.getElementById('minimap-wrapper').addEventListener('click', () => {
+      SoundFX.unlock();
+      ChillBGM.unlockAndStart();
+      openTeleportModal();
+    });
+    document.getElementById('open-tp-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      ChillBGM.unlockAndStart();
+      openTeleportModal();
+    });
+
+    function cycleDayNight() {
+      SoundFX.unlock();
+      ChillBGM.unlockAndStart();
+      SoundFX.blip();
+      const label = WorldTime.cyclePreset();
+      showToast(`🕒 時間已切換至：${label}`);
+    }
+    document.getElementById('time-toggle-btn').addEventListener('click', cycleDayNight);
+
+    // 16-bit 悠閒音樂歌單按鈕事件
+    document.getElementById('bgm-toggle-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      const on = ChillBGM.toggle();
+      showToast(on ? `🎵 已開啟悠閒音樂：${ChillBGM.getCurrentTitle()}` : '🔇 已暫停背景音樂');
+    });
+    document.getElementById('bgm-prev-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      const title = ChillBGM.nextTrack(-1);
+      showToast(`🎶 上一首：${title}`);
+    });
+    document.getElementById('bgm-next-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      const title = ChillBGM.nextTrack(1);
+      showToast(`🎶 下一首：${title}`);
+    });
+
+    function toggleControlsVisibility() {
+      SoundFX.unlock();
+      SoundFX.blip();
+      const layer = document.getElementById('controls-layer');
+      const btn = document.getElementById('controls-toggle-btn');
+      const hidden = layer.classList.toggle('hidden');
+      btn.textContent = hidden ? '🎮 虛擬制:關' : '🎮 虛擬制:開';
+      showToast(hidden ? '🙈 已隱藏虛擬搖桿與互動按鍵（按 H 可重新顯示）' : '🎮 已顯示虛擬搖桿與互動按鍵');
+    }
+    document.getElementById('controls-toggle-btn').addEventListener('click', toggleControlsVisibility);
+
+    // 手機與 iPad 模式：頂部選單收合/展開按鈕（預設收起以免遮擋畫面）
+    const mobileHudToggle = document.getElementById('mobile-hud-toggle');
+    if (window.innerWidth <= 1024) {
+      document.body.classList.add('hud-collapsed');
+    }
+    mobileHudToggle.addEventListener('click', () => {
+      SoundFX.unlock();
+      ChillBGM.unlockAndStart();
+      SoundFX.blip();
+      const collapsed = document.body.classList.toggle('hud-collapsed');
+      mobileHudToggle.textContent = collapsed ? '☰ 選單' : '✕ 收起';
+    });
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'pixel-toast';
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 2800);
+    }
 
     function triggerIceCream() {
-      player.boostTimer = 15;
-      speedPill.classList.add('active');
-      speedTimerEl.textContent = '15';
       SoundFX.iceCream();
+      player.boostTimer = 20;
+      updateStatusPills();
       openDialog({
         icon: '🍦',
-        title: '富豪雪糕車 · 香滑軟雪糕',
-        subtitle: '獲得 15 秒移動速度提升 (Speed Boost)！',
-        text: '雪糕車伯伯遞咗一支香濃幼滑嘅雲呢拿軟雪糕畀你！\n\n「食完雪糕腳步都輕快啲呀！」\n你的移動速度已大幅提升 15 秒！'
+        title: '富豪雪糕車',
+        subtitle: '維他利島流動甜品車',
+        text: '你買咗一支香滑「蓮花杯／香草軟雪糕」！\n\n✨ 獲得【移動速度提升】效果 20 秒！'
       });
     }
 
-    function triggerChaChaanteng() {
-      const quote = hkQuotes[Math.floor(Math.random() * hkQuotes.length)];
+    function triggerChaChaanTeng() {
+      SoundFX.iceCream();
+      player.boostTimer = Math.max(player.boostTimer, 15);
+      updateStatusPills();
       openDialog({
         icon: '🧋',
         title: '龍灣·維多利茶餐廳',
-        subtitle: '地道港式風味金句',
-        text: `茶餐廳老闆熱情招呼你：\n\n${quote}`
+        subtitle: '地道港式茶記風味',
+        text: '伙計大叫：「靚仔，新鮮出爐菠蘿油配絲襪奶茶到啦！」\n\n😋 飲完港式奶茶精神百倍，移動速度提升 15 秒！'
       });
     }
 
     function triggerFishing() {
-      player.fishCount += 1;
-      fishPill.classList.add('active');
-      fishCountEl.textContent = String(player.fishCount);
       SoundFX.fishSplash();
-      const loot = fishingLoots[Math.floor(Math.random() * fishingLoots.length)];
+      const catches = [
+        { name: '維港閃亮小海魚 🐟', desc: '一條活潑嘅銀色小海魚！影完相之後已經放生返大海。' },
+        { name: '平安包造型鎖匙扣 🥟', desc: '唔知邊個去長洲搶包山跌落海嘅紀念品！' },
+        { name: '復古懷舊遊戲卡帶 📼', desc: '上面隱約寫住「hkgames.fun 經典合集」！' },
+        { name: '維多利港黃金錦鯉 🐠', desc: '傳說中好運嘅金色錦鯉！今日玩遊戲一定破紀錄！' }
+      ];
+      const item = catches[Math.floor(Math.random() * catches.length)];
+      player.fishCount += 1;
+      updateStatusPills();
+
       openDialog({
         icon: '🎣',
-        title: `釣魚成功！獲得：${loot.name}`,
+        title: '維多利碼頭釣魚收穫！',
         subtitle: `累計釣獲寶物：${player.fishCount} 件`,
-        text: `你喺維多利碼頭木棧道甩竿垂釣，魚絲突然猛烈拉扯！\n\n釣上嚟嘅係：【${loot.name}】\n${loot.desc}`
+        text: `浮標猛烈下沉，你用力一拉——\n\n🎉 釣到咗【${item.name}】！\n${item.desc}`
       });
     }
 
-    function handleInteract() {
-      if (isModalOpen) {
-        closeAllModals();
-        return;
+    function getNearestInteractable() {
+      const ptx = player.x / TILE_SIZE;
+      const pty = player.y / TILE_SIZE;
+
+      for (const h of World.hotspots) {
+        const d = Math.hypot(ptx - h.tx, pty - h.ty);
+        if (d <= h.radius) {
+          return { kind: 'hotspot', data: h, dist: d };
+        }
       }
-      if (VolleyballGame.state.playerJoined) {
+
+      for (const npc of npcs) {
+        const d = Math.hypot(player.x - npc.x, player.y - npc.y);
+        if (d <= TILE_SIZE * 1.65) {
+          return { kind: 'npc', data: npc, dist: d };
+        }
+      }
+
+      for (const cyc of cyclists) {
+        const d = Math.hypot(player.x - cyc.x, player.y - cyc.y);
+        if (d <= TILE_SIZE * 1.85) {
+          return { kind: 'cyclist', data: cyc, dist: d };
+        }
+      }
+
+      return null;
+    }
+
+    function triggerInteraction() {
+      // 若玩家正在排球場對戰中，按 [E] 觸發跳躍扣殺！
+      if (VolleyballGame.isJoined) {
         VolleyballGame.triggerPlayerSpike();
         return;
       }
-      if (!activeTarget) {
-        showToast('💡 行近建築物門口、排球場、簽名板、渡輪或街坊再按 [E] 互動！');
+
+      const target = getNearestInteractable();
+      if (!target) {
+        SoundFX.step();
+        showToast('附近暫時無可互動設施，行近建築物門口或島民再試下！');
         return;
       }
 
-      if (activeTarget.kind === 'npc' || activeTarget.kind === 'cyclist') {
-        const npc = activeTarget.data;
-        const line = npc.dialogues[Math.floor(Math.random() * npc.dialogues.length)];
+      if (target.kind === 'hotspot') {
+        const h = target.data;
+        if (h.type === 'school') {
+          triggerSchool();
+        } else if (h.type === 'newspaper') {
+          openNewspaper();
+        } else if (h.type === 'signature') {
+          openSignatureModal();
+        } else if (h.type === 'icecream') {
+          triggerIceCream();
+        } else if (h.type === 'chachaanteng') {
+          triggerChaChaanTeng();
+        } else if (h.type === 'fishing') {
+          triggerFishing();
+        } else if (h.type === 'volleyball') {
+          VolleyballGame.joinMatch();
+        } else {
+          openDialog({
+            icon: h.icon,
+            title: h.title,
+            subtitle: h.subtitle,
+            text: h.desc,
+            linkText: h.linkText,
+            linkUrl: h.linkUrl
+          });
+        }
+      } else if (target.kind === 'npc' || target.kind === 'cyclist') {
+        const person = target.data;
+        const line = person.dialogues[Math.floor(Math.random() * person.dialogues.length)];
         openDialog({
-          icon: npc.icon,
-          title: npc.name,
-          subtitle: activeTarget.kind === 'cyclist' ? '維他利島單車友' : '維他利島街坊對話',
+          icon: person.icon,
+          title: person.name,
+          subtitle: target.kind === 'cyclist' ? '維他利島單車手' : '維他利島島民',
           text: line
         });
-        return;
-      }
-
-      const spot = activeTarget.data;
-      if (spot.type === 'newspaper') {
-        newsModal.classList.add('open');
-        syncModalState();
-        SoundFX.blip();
-      } else if (spot.type === 'signature') {
-        VisitorSignatures.open();
-      } else if (spot.type === 'volleyball') {
-        VolleyballGame.joinMatch();
-      } else if (spot.type === 'icecream') {
-        triggerIceCream();
-      } else if (spot.type === 'chachaanteng') {
-        triggerChaChaanteng();
-      } else if (spot.type === 'fishing') {
-        triggerFishing();
-      } else {
-        openDialog({
-          icon: spot.icon,
-          title: spot.title,
-          subtitle: spot.subtitle,
-          text: spot.desc,
-          linkText: spot.linkText,
-          linkUrl: spot.linkUrl
-        });
       }
     }
 
-    // ============================================================================
-    // 8. 鍵盤、虛擬搖桿與按鈕事件綁定
-    // ============================================================================
-    const mobileHudToggle = document.getElementById('mobile-hud-toggle');
-    let isMobileHudCollapsed = window.innerWidth <= 1024;
-
-    function syncMobileHudCollapse() {
-      document.body.classList.toggle('hud-collapsed', isMobileHudCollapsed);
-      if (mobileHudToggle) {
-        mobileHudToggle.textContent = isMobileHudCollapsed ? '☰ 選單' : '✕ 收起';
-      }
-    }
-    syncMobileHudCollapse();
-
-    if (mobileHudToggle) {
-      mobileHudToggle.addEventListener('click', () => {
-        isMobileHudCollapsed = !isMobileHudCollapsed;
-        syncMobileHudCollapse();
-        SoundFX.blip();
-      });
-    }
-
-    const controlsLayer = document.getElementById('controls-layer');
-    const controlsToggleBtn = document.getElementById('controls-toggle-btn');
-    let showVirtualControls = true;
-
-    function toggleVirtualControls() {
-      showVirtualControls = !showVirtualControls;
-      controlsLayer.classList.toggle('hidden', !showVirtualControls);
-      controlsToggleBtn.textContent = showVirtualControls ? '🎮 虛擬制:開' : '🎮 虛擬制:關';
-      if (!showVirtualControls) {
-        resetJoystick();
-      }
-      SoundFX.blip();
-      showToast(showVirtualControls ? '🎮 已顯示虛擬搖桿與互動制' : '🙈 已隱藏虛擬搖桿與互動制（可按 [H] 恢復）');
-    }
-
-    // 手機與桌面互動時持續解鎖音效與背景音樂
-    function unlockAllAudio() {
-      SoundFX.unlock();
-      ChillBGM.unlockAndStart();
-    }
-    window.addEventListener('touchstart', unlockAllAudio, { passive: true });
-    window.addEventListener('pointerdown', unlockAllAudio, { passive: true });
-    window.addEventListener('click', unlockAllAudio, { passive: true });
-
-    window.addEventListener('keydown', (e) => {
-      ChillBGM.unlockAndStart();
-      // 若正在簽名板輸入框打字，唔觸發遊戲快捷鍵
-      if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
-        if (e.code === 'Escape') {
-          document.activeElement.blur();
-          closeAllModals();
-        }
-        return;
-      }
-
-      const code = e.code;
-      if (code === 'Escape') {
-        if (isModalOpen) closeAllModals();
-        else if (VolleyballGame.state.playerJoined) VolleyballGame.leaveMatch();
-        return;
-      }
-      if (code === 'KeyE' || code === 'Space' || code === 'Enter') {
-        e.preventDefault();
-        actionBtn.classList.add('pressed');
-        handleInteract();
-        return;
-      }
-      if (code === 'KeyM') {
-        if (tpModal.classList.contains('open')) closeAllModals();
-        else {
-          closeAllModals();
-          openTeleportModal();
-        }
-        return;
-      }
-      if (code === 'KeyT') {
-        const label = WorldTime.cyclePreset();
-        showToast(`🕒 時間已切換為：${label}`);
-        SoundFX.blip();
-        return;
-      }
-      if (code === 'KeyH') {
-        toggleVirtualControls();
-        return;
-      }
-      if (code === 'KeyB') {
-        const on = ChillBGM.toggle();
-        showToast(on ? `🎵 開始播放：${ChillBGM.getCurrentTitle()}` : '🔇 已暫停 16-bit 背景音樂');
-        return;
-      }
-      if (code === 'KeyN') {
-        const title = ChillBGM.nextTrack(1);
-        showToast(`⏭ 切換歌曲：${title}`);
-        return;
-      }
-
-      if (isModalOpen) return;
-      if (code === 'KeyW' || code === 'ArrowUp') keys.up = true;
-      if (code === 'KeyS' || code === 'ArrowDown') keys.down = true;
-      if (code === 'KeyA' || code === 'ArrowLeft') keys.left = true;
-      if (code === 'KeyD' || code === 'ArrowRight') keys.right = true;
-    });
-
-    window.addEventListener('keyup', (e) => {
-      const code = e.code;
-      if (code === 'KeyE' || code === 'Space' || code === 'Enter') {
-        actionBtn.classList.remove('pressed');
-      }
-      if (code === 'KeyW' || code === 'ArrowUp') keys.up = false;
-      if (code === 'KeyS' || code === 'ArrowDown') keys.down = false;
-      if (code === 'KeyA' || code === 'ArrowLeft') keys.left = false;
-      if (code === 'KeyD' || code === 'ArrowRight') keys.right = false;
-    });
-
-    const joyZone = document.getElementById('joystick-zone');
-    const joyKnob = document.getElementById('joystick-knob');
-    let joyPointerId = null;
-
-    function updateJoystickFromClient(clientX, clientY) {
-      const rect = joyZone.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const maxDist = 34;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxDist) {
-        dx = (dx / dist) * maxDist;
-        dy = (dy / dist) * maxDist;
-      }
-      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      joyVec.active = dist > 6;
-      joyVec.x = dist > 6 ? dx / maxDist : 0;
-      joyVec.y = dist > 6 ? dy / maxDist : 0;
-    }
-
-    function resetJoystick() {
-      joyPointerId = null;
-      joyVec.active = false;
-      joyVec.x = 0;
-      joyVec.y = 0;
-      joyKnob.style.transform = 'translate(0px, 0px)';
-    }
-
-    joyZone.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      if (isModalOpen) return;
-      joyPointerId = e.pointerId;
-      joyZone.setPointerCapture(e.pointerId);
-      updateJoystickFromClient(e.clientX, e.clientY);
-    });
-
-    joyZone.addEventListener('pointermove', (e) => {
-      if (e.pointerId === joyPointerId) {
-        updateJoystickFromClient(e.clientX, e.clientY);
-      }
-    });
-
-    joyZone.addEventListener('pointerup', (e) => {
-      if (e.pointerId === joyPointerId) resetJoystick();
-    });
-    joyZone.addEventListener('pointercancel', (e) => {
-      if (e.pointerId === joyPointerId) resetJoystick();
-    });
-
-    actionBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      handleInteract();
-    });
-
-    document.getElementById('time-toggle-btn').addEventListener('click', () => {
-      const label = WorldTime.cyclePreset();
-      showToast(`🕒 時間已切換為：${label}`);
-      SoundFX.blip();
-    });
-
-    document.getElementById('open-tp-btn').addEventListener('click', () => {
-      closeAllModals();
-      openTeleportModal();
-    });
-
-    document.getElementById('minimap-wrapper').addEventListener('click', () => {
-      closeAllModals();
-      openTeleportModal();
-    });
-
-    document.getElementById('sound-toggle-btn').addEventListener('click', (e) => {
+    document.getElementById('sound-toggle-btn').addEventListener('click', () => {
       const on = SoundFX.toggle();
-      e.currentTarget.textContent = on ? '🔊 音效:開' : '🔇 音效:關';
+      document.getElementById('sound-toggle-btn').textContent = on ? '🔊 音效:開' : '🔇 音效:關';
     });
 
-    controlsToggleBtn.addEventListener('click', toggleVirtualControls);
-
-    document.getElementById('bgm-toggle-btn').addEventListener('click', () => {
-      const on = ChillBGM.toggle();
-      showToast(on ? `🎵 開始播放：${ChillBGM.getCurrentTitle()}` : '🔇 已暫停 16-bit 背景音樂');
-    });
-    document.getElementById('bgm-prev-btn').addEventListener('click', () => {
-      const title = ChillBGM.nextTrack(-1);
-      showToast(`⏮ 切換歌曲：${title}`);
-    });
-    document.getElementById('bgm-next-btn').addEventListener('click', () => {
-      const title = ChillBGM.nextTrack(1);
-      showToast(`⏭ 切換歌曲：${title}`);
+    document.getElementById('vb-exit-btn').addEventListener('click', () => {
+      VolleyballGame.leaveMatch();
     });
 
-    const vbExitBtn = document.getElementById('vb-exit-btn');
-    if (vbExitBtn) {
-      vbExitBtn.addEventListener('click', () => VolleyballGame.leaveMatch());
-    }
+    function updateStatusPills() {
+      const speedPill = document.getElementById('speed-pill');
+      const speedTimer = document.getElementById('speed-timer');
+      const fishPill = document.getElementById('fish-pill');
+      const fishCount = document.getElementById('fish-count');
 
-    dialogCloseBtn.addEventListener('click', closeAllModals);
-    newsCloseBtn.addEventListener('click', closeAllModals);
-    tpCloseBtn.addEventListener('click', closeAllModals);
-    sigCloseBtn.addEventListener('click', closeAllModals);
-
-    rpgOverlay.addEventListener('click', (e) => {
-      if (e.target === rpgOverlay) closeAllModals();
-    });
-    newsModal.addEventListener('click', (e) => {
-      if (e.target === newsModal) closeAllModals();
-    });
-    tpModal.addEventListener('click', (e) => {
-      if (e.target === tpModal) closeAllModals();
-    });
-    sigModal.addEventListener('click', (e) => {
-      if (e.target === sigModal) closeAllModals();
-    });
-
-    // ============================================================================
-    // 9. 精準物理碰撞檢測、玩家移動與島上動態更新
-    // ============================================================================
-    function checkBoxCollision(px, py, padX, topOffset, bottomOffset) {
-      const minX = px - padX;
-      const maxX = px + padX;
-      const minY = py + topOffset;
-      const maxY = py + bottomOffset;
-
-      // 1. 檢查網格磚塊碰撞
-      const corners = [
-        [minX, minY],
-        [maxX, minY],
-        [minX, maxY],
-        [maxX, maxY]
-      ];
-      for (const [cx, cy] of corners) {
-        const tx = Math.floor(cx / TILE_SIZE);
-        const ty = Math.floor(cy / TILE_SIZE);
-        if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) return false;
-        if (World.solid[ty][tx]) return false;
+      if (player.boostTimer > 0) {
+        speedPill.classList.add('active');
+        speedTimer.textContent = Math.ceil(player.boostTimer);
+      } else {
+        speedPill.classList.remove('active');
       }
 
-      // 2. 檢查精準像素矩形碰撞（欄杆、隧道牆、半格設施等）
+      if (player.fishCount > 0) {
+        fishPill.classList.add('active');
+        fishCount.textContent = player.fishCount;
+      }
+    }
+
+    // ============================================================================
+    // 7. 物理碰撞檢測與動態更新循環
+    // ============================================================================
+    function checkBoxCollision(px, py, halfW, topOff, bottomOff) {
+      // 1. 檢查瓦片網格碰撞
+      const left = Math.floor((px - halfW) / TILE_SIZE);
+      const right = Math.floor((px + halfW) / TILE_SIZE);
+      const top = Math.floor((py + topOff) / TILE_SIZE);
+      const bottom = Math.floor((py + bottomOff) / TILE_SIZE);
+
+      for (let ty = top; ty <= bottom; ty++) {
+        for (let tx = left; tx <= right; tx++) {
+          if (tx < 0 || tx >= MAP_W || ty < 0 || ty >= MAP_H) return false;
+          if (World.solid[ty][tx]) return false;
+        }
+      }
+
+      // 2. 檢查精準像素矩形碰撞（欄杆、隧道、長椅、榕樹幹等）
+      const pLeft = px - halfW;
+      const pRight = px + halfW;
+      const pTop = py + topOff;
+      const pBottom = py + bottomOff;
       for (let i = 0; i < World.solidRects.length; i++) {
         const r = World.solidRects[i];
-        if (maxX > r.x1 && minX < r.x2 && maxY > r.y1 && minY < r.y2) {
+        if (pLeft < r.x2 && pRight > r.x1 && pTop < r.y2 && pBottom > r.y1) {
           return false;
         }
       }
-
       return true;
     }
 
     function canMoveTo(px, py) {
-      // 玩家腳部碰撞盒（寬 22px，高 16px，貼合雙腳位置，轉彎流暢不卡角）
       return checkBoxCollision(px, py, 11, -2, 14);
     }
 
-    function canNpcMoveTo(px, py) {
-      return checkBoxCollision(px, py, 10, -2, 12);
-    }
+    let stepSoundCooldown = 0;
+    let clockUiTimer = 0;
 
-    function updateSimulation(dt) {
+    function update(dt) {
       WorldTime.update(dt);
-      clockDisplay.textContent = WorldTime.getFormatted();
+      clockUiTimer += dt;
+      if (clockUiTimer >= 0.5) {
+        clockUiTimer = 0;
+        document.getElementById('clock-display').textContent = WorldTime.getFormatted();
+      }
 
       if (player.teleportFlash > 0) {
-        player.teleportFlash = Math.max(0, player.teleportFlash - dt * 1.8);
+        player.teleportFlash = Math.max(0, player.teleportFlash - dt);
       }
 
       if (player.boostTimer > 0) {
         player.boostTimer = Math.max(0, player.boostTimer - dt);
-        speedTimerEl.textContent = String(Math.ceil(player.boostTimer));
-        if (player.boostTimer === 0) {
-          speedPill.classList.remove('active');
-          showToast('🍦 軟雪糕加速效果已結束！');
-        }
+        updateStatusPills();
       }
 
-      let vx = 0;
-      let vy = 0;
-      if (!isModalOpen) {
-        if (keys.left) vx -= 1;
-        if (keys.right) vx += 1;
-        if (keys.up) vy -= 1;
-        if (keys.down) vy += 1;
-
-        if (joyVec.active) {
-          vx = joyVec.x;
-          vy = joyVec.y;
-        } else if (vx !== 0 && vy !== 0) {
-          const inv = 1 / Math.SQRT2;
-          vx *= inv;
-          vy *= inv;
-        }
-      }
-
-      const moving = Math.hypot(vx, vy) > 0.05;
-      if (moving) {
-        if (Math.abs(vx) > Math.abs(vy)) {
-          player.dir = vx < 0 ? 'left' : 'right';
-        } else {
-          player.dir = vy < 0 ? 'up' : 'down';
-        }
-
-        const speed = player.baseSpeed * (player.boostTimer > 0 ? 1.65 : 1);
-        let nextX = player.x + vx * speed * dt;
-        let nextY = player.y + vy * speed * dt;
-
-        if (VolleyballGame.state.playerJoined) {
-          const cb = VolleyballGame.courtBounds;
-          nextX = Math.max(cb.leftMinX, Math.min(cb.leftMaxX, nextX));
-          nextY = Math.max(cb.minY, Math.min(cb.maxY, nextY));
-          player.x = nextX;
-          player.y = nextY;
-          player.dir = 'right';
-        } else {
-          if (canMoveTo(nextX, player.y)) player.x = nextX;
-          if (canMoveTo(player.x, nextY)) player.y = nextY;
-        }
-
-        player.stepTimer += dt;
-        if (player.stepTimer >= 0.14) {
-          player.stepTimer = 0;
-          player.stepFrame = player.stepFrame === 1 ? 2 : 1;
-        }
-
-        stepSoundCooldown -= dt;
-        if (stepSoundCooldown <= 0) {
-          SoundFX.step();
-          stepSoundCooldown = player.boostTimer > 0 ? 0.2 : 0.3;
-        }
-      } else {
-        player.stepFrame = 0;
-        player.stepTimer = 0;
-      }
-
-      // 更新維多利海濱排球場動畫與對戰狀態
+      // 更新海濱排球場互動與動畫
       VolleyballGame.update(dt);
 
-      // 更新踩單車島民路線
-      cyclists.forEach(cyc => {
-        const [wx, wy] = cyc.waypoints[cyc.wpIndex];
-        const tx = wx * TILE_SIZE;
-        const ty = wy * TILE_SIZE;
-        const dx = tx - cyc.x;
-        const dy = ty - cyc.y;
-        const dist = Math.hypot(dx, dy);
+      if (!isAnyModalOpen()) {
+        let vx = 0;
+        let vy = 0;
 
-        if (dist < 8) {
-          cyc.wpIndex = (cyc.wpIndex + 1) % cyc.waypoints.length;
-        } else {
-          cyc.x += (dx / dist) * cyc.speed * dt;
-          cyc.y += (dy / dist) * cyc.speed * dt;
-          if (Math.abs(dx) > Math.abs(dy)) {
-            cyc.dir = dx < 0 ? 'left' : 'right';
-          } else {
-            cyc.dir = dy < 0 ? 'up' : 'down';
-          }
+        if (Input.keys['ArrowUp'] || Input.keys['KeyW']) vy -= 1;
+        if (Input.keys['ArrowDown'] || Input.keys['KeyS']) vy += 1;
+        if (Input.keys['ArrowLeft'] || Input.keys['KeyA']) vx -= 1;
+        if (Input.keys['ArrowRight'] || Input.keys['KeyD']) vx += 1;
+
+        if (Input.joyActive) {
+          vx += Input.joyX;
+          vy += Input.joyY;
         }
-      });
 
-      // 街坊 NPC 巡邏移動
+        const mag = Math.hypot(vx, vy);
+        if (mag > 0.05) {
+          if (mag > 1) {
+            vx /= mag;
+            vy /= mag;
+          }
+
+          if (Math.abs(vx) > Math.abs(vy)) {
+            player.dir = vx < 0 ? 'left' : 'right';
+          } else {
+            player.dir = vy < 0 ? 'up' : 'down';
+          }
+
+          const currentSpeed = player.baseSpeed * (player.boostTimer > 0 ? 1.55 : 1.0);
+          let nextX = player.x + vx * currentSpeed * dt;
+          let nextY = player.y + vy * currentSpeed * dt;
+
+          // 若玩家已落場打排球，限制喺左半場範圍內走位接球
+          if (VolleyballGame.isJoined) {
+            const cb = VolleyballGame.courtBounds;
+            nextX = Math.max(cb.leftMinX, Math.min(cb.leftMaxX, nextX));
+            nextY = Math.max(cb.minY, Math.min(cb.maxY, nextY));
+          }
+
+          if (canMoveTo(nextX, player.y)) player.x = nextX;
+          if (canMoveTo(player.x, nextY)) player.y = nextY;
+
+          player.stepTimer += dt;
+          if (player.stepTimer >= 0.14) {
+            player.stepTimer = 0;
+            player.stepFrame = player.stepFrame === 1 ? 2 : 1;
+          }
+
+          stepSoundCooldown -= dt;
+          if (stepSoundCooldown <= 0) {
+            SoundFX.step();
+            stepSoundCooldown = player.boostTimer > 0 ? 0.2 : 0.28;
+          }
+        } else {
+          player.stepFrame = 0;
+        }
+      }
+
+      // 更新島民與橘貓（4方向自動切換 + 行人路防穿牆檢查）
       npcs.forEach(npc => {
-        const [wx, wy] = npc.waypoints[npc.wpIndex];
-        const tx = wx * TILE_SIZE;
-        const ty = wy * TILE_SIZE;
+        const target = npc.waypoints[npc.wpIndex];
+        const tx = target[0] * TILE_SIZE;
+        const ty = target[1] * TILE_SIZE;
         const dx = tx - npc.x;
         const dy = ty - npc.y;
         const dist = Math.hypot(dx, dy);
 
-        if (dist < 6) {
+        if (dist < 4) {
           npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
         } else {
-          const stepX = (dx / dist) * npc.speed * dt;
-          const stepY = (dy / dist) * npc.speed * dt;
-
           if (Math.abs(dx) > Math.abs(dy)) {
             npc.dir = dx < 0 ? 'left' : 'right';
           } else {
             npc.dir = dy < 0 ? 'up' : 'down';
           }
-
-          let moved = false;
-          if (canNpcMoveTo(npc.x + stepX, npc.y)) {
-            npc.x += stepX;
-            moved = true;
-          }
-          if (canNpcMoveTo(npc.x, npc.y + stepY)) {
-            npc.y += stepY;
-            moved = true;
-          }
-
-          if (!moved) {
+          const stepDist = Math.min(dist, npc.speed * dt);
+          const nx = npc.x + (dx / dist) * stepDist;
+          const ny = npc.y + (dy / dist) * stepDist;
+          if (checkBoxCollision(nx, ny, 9, -2, 12)) {
+            npc.x = nx;
+            npc.y = ny;
+          } else {
             npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
           }
-
           npc.stepTimer += dt;
-          if (npc.stepTimer >= 0.2) {
+          if (npc.stepTimer >= 0.18) {
             npc.stepTimer = 0;
-            npc.stepFrame = (npc.stepFrame + 1) % 3;
+            npc.stepFrame = npc.stepFrame === 1 ? 2 : 1;
           }
         }
       });
 
-      swimmers.forEach(sw => {
-        sw.x += sw.vx * dt;
-        if (sw.x < sw.minX) { sw.x = sw.minX; sw.vx = Math.abs(sw.vx); }
-        if (sw.x > sw.maxX) { sw.x = sw.maxX; sw.vx = -Math.abs(sw.vx); }
+      // 更新島上踩單車街坊
+      cyclists.forEach(cyc => {
+        const target = cyc.waypoints[cyc.wpIndex];
+        const tx = target[0] * TILE_SIZE;
+        const ty = target[1] * TILE_SIZE;
+        const dx = tx - cyc.x;
+        const dy = ty - cyc.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 6) {
+          cyc.wpIndex = (cyc.wpIndex + 1) % cyc.waypoints.length;
+        } else {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            cyc.dir = dx < 0 ? 'left' : 'right';
+          } else {
+            cyc.dir = dy < 0 ? 'up' : 'down';
+          }
+          const stepDist = Math.min(dist, cyc.speed * dt);
+          cyc.x += (dx / dist) * stepDist;
+          cyc.y += (dy / dist) * stepDist;
+        }
+      });
+
+      swimmers.forEach(s => {
+        s.x += s.vx * dt;
+        if (s.x < s.minX) { s.x = s.minX; s.vx = Math.abs(s.vx); }
+        if (s.x > s.maxX) { s.x = s.maxX; s.vx = -Math.abs(s.vx); }
       });
 
       if (train.waitTimer > 0) {
         train.waitTimer -= dt;
       } else {
         train.x -= train.speed * dt;
-        if (train.x < 33.5 * TILE_SIZE) {
-          train.x = 54 * TILE_SIZE;
-          train.waitTimer = 3.5;
+        if (train.x < 32 * TILE_SIZE) {
+          train.x = 55 * TILE_SIZE;
+          train.waitTimer = 2.5;
         }
       }
 
-      cars.forEach(car => {
-        car.x += car.vx * dt;
-        if (car.x > car.maxX) { car.x = car.maxX; car.vx = -Math.abs(car.vx); }
-        if (car.x < car.minX) { car.x = car.minX; car.vx = Math.abs(car.vx); }
+      cars.forEach(c => {
+        const target = c.waypoints[c.wpIndex];
+        const tx = target[0] * TILE_SIZE;
+        const ty = target[1] * TILE_SIZE;
+        const dx = tx - c.x;
+        const dy = ty - c.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 4) {
+          c.x = tx;
+          c.y = ty;
+          c.wpIndex = (c.wpIndex + 1) % c.waypoints.length;
+        } else {
+          if (Math.abs(dx) > Math.abs(dy)) {
+            c.dir = dx < 0 ? 'left' : 'right';
+          } else {
+            c.dir = dy < 0 ? 'up' : 'down';
+          }
+
+          // 經過斑馬線或馬路遇到玩家喺前方時禮讓減速，唔會消失或撞過玩家
+          const distToPlayer = Math.hypot(player.x - c.x, player.y - c.y);
+          const aheadX = c.dir === 'right' ? 1 : (c.dir === 'left' ? -1 : 0);
+          const aheadY = c.dir === 'down' ? 1 : (c.dir === 'up' ? -1 : 0);
+          const dot = (player.x - c.x) * aheadX + (player.y - c.y) * aheadY;
+          const yieldFactor = (distToPlayer < TILE_SIZE * 2.1 && dot > 0) ? 0.25 : 1.0;
+
+          const stepDist = Math.min(dist, c.speed * yieldFactor * dt);
+          c.x += (dx / dist) * stepDist;
+          c.y += (dy / dist) * stepDist;
+        }
       });
 
       boats.forEach(b => {
         if (b.vy) {
           b.y += b.vy * dt;
-          if (b.y > b.maxY || b.y < b.minY) b.vy = -b.vy;
+          if (b.y > b.maxY) { b.y = b.maxY; b.vy = -Math.abs(b.vy); }
+          if (b.y < b.minY) { b.y = b.minY; b.vy = Math.abs(b.vy); }
         }
         if (b.vx) {
           b.x += b.vx * dt;
-          if (b.x > b.maxX || b.x < b.minX) {
-            b.vx = -b.vx;
-            b.flip = b.vx < 0;
-          }
+          if (b.x > b.maxX) b.x = b.minX;
         }
       });
 
-      // 偵測附近可互動目標
-      let bestTarget = null;
-      let bestDist = Infinity;
-
-      if (!VolleyballGame.state.playerJoined) {
-        World.hotspots.forEach(spot => {
-          const sx = spot.tx * TILE_SIZE;
-          const sy = spot.ty * TILE_SIZE;
-          const d = Math.hypot(player.x - sx, player.y - sy);
-          if (d <= spot.radius * TILE_SIZE && d < bestDist) {
-            bestDist = d;
-            const customPrompt = spot.type === 'volleyball'
-              ? (!WorldTime.isNightOrDusk() ? '按 [E] 加入細佬仔一齊打排球！' : '按 [E] 晚間排球練習場')
-              : spot.prompt;
-            bestTarget = {
-              kind: 'hotspot',
-              x: sx,
-              y: sy - 20,
-              prompt: customPrompt,
-              data: spot
-            };
-          }
-        });
-
-        if (!bestTarget) {
-          npcs.forEach(npc => {
-            const d = Math.hypot(player.x - npc.x, player.y - npc.y);
-            if (d <= 1.7 * TILE_SIZE && d < bestDist) {
-              bestDist = d;
-              bestTarget = {
-                kind: 'npc',
-                x: npc.x,
-                y: npc.y - 26,
-                prompt: `按 [E] 同${npc.name}傾偈`,
-                data: npc
-              };
-            }
-          });
-        }
-
-        if (!bestTarget) {
-          cyclists.forEach(cyc => {
-            const d = Math.hypot(player.x - cyc.x, player.y - cyc.y);
-            if (d <= 1.9 * TILE_SIZE && d < bestDist) {
-              bestDist = d;
-              bestTarget = {
-                kind: 'cyclist',
-                x: cyc.x,
-                y: cyc.y - 28,
-                prompt: `按 [E] 同${cyc.name}打招呼`,
-                data: cyc
-              };
-            }
-          });
-        }
-      }
-
-      activeTarget = bestTarget;
-      if ((activeTarget || VolleyballGame.state.playerJoined) && !isModalOpen) {
+      const near = getNearestInteractable();
+      if (near || VolleyballGame.isJoined) {
         actionBtn.classList.add('highlight');
       } else {
         actionBtn.classList.remove('highlight');
@@ -5680,165 +5829,395 @@
     }
 
     // ============================================================================
-    // 10. 2.5D 像素世界與日夜光影主渲染器
+    // 8. 2.5D 景深排序與高清晰畫布渲染引擎 (含動態日夜光影)
     // ============================================================================
-    function drawRoadDetails(ctx, x, y, px, py) {
-      const upRoad = y > 0 && World.ground[y - 1][x] === TILE.ROAD;
-      const downRoad = y < MAP_H - 1 && World.ground[y + 1][x] === TILE.ROAD;
-      const leftRoad = x > 0 && World.ground[y][x - 1] === TILE.ROAD;
-      const rightRoad = x < MAP_W - 1 && World.ground[y][x + 1] === TILE.ROAD;
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimap-canvas');
+    const mctx = minimapCanvas.getContext('2d');
 
-      if (leftRoad && rightRoad && !upRoad && downRoad) {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(px + 8, py + TILE_SIZE - 2, TILE_SIZE - 16, 4);
+    let lastCanvasW = 0;
+    let lastCanvasH = 0;
+
+    function resizeCanvas() {
+      const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 800);
+      const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 600);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      lastCanvasW = w;
+      lastCanvasH = h;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => resizeCanvas()).observe(document.body);
+    }
+    resizeCanvas();
+
+    function drawRoadMarkings(ctx) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.72)';
+
+      function inExcludedRange(val, ranges) {
+        for (let i = 0; i < ranges.length; i++) {
+          if (val >= ranges[i][0] && val <= ranges[i][1]) return true;
+        }
+        return false;
       }
-      if (upRoad && downRoad && !leftRoad && rightRoad) {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(px + TILE_SIZE - 2, py + 8, 4, TILE_SIZE - 16);
-      }
 
-      const isZebra =
-        ((x === 26 || x === 27) && (y === 12 || y === 13 || y === 29 || y === 30)) ||
-        ((y === 20 || y === 21) && (x === 18 || x === 19 || x === 34 || x === 35));
-
-      if (isZebra) {
-        ctx.fillStyle = '#f8fafc';
-        if (y === 12 || y === 13 || y === 29 || y === 30) {
-          for (let sy = 4; sy < TILE_SIZE - 4; sy += 10) {
-            ctx.fillRect(px + 4, py + sy, TILE_SIZE - 8, 5);
-          }
-        } else {
-          for (let sx = 4; sx < TILE_SIZE - 4; sx += 10) {
-            ctx.fillRect(px + sx, py + 4, 5, TILE_SIZE - 8);
-          }
+      // 北大道 (y = 12..14, x = 10..43) 中央虛線（避開斑馬線與路口，避免重疊）
+      const northExcludeX = [
+        [17.8 * TILE_SIZE, 20.2 * TILE_SIZE],
+        [25.8 * TILE_SIZE, 28.2 * TILE_SIZE],
+        [33.8 * TILE_SIZE, 36.2 * TILE_SIZE]
+      ];
+      for (let x = 12.2 * TILE_SIZE; x < 41.2 * TILE_SIZE; x += 36) {
+        if (!inExcludedRange(x, northExcludeX) && !inExcludedRange(x + 18, northExcludeX)) {
+          ctx.fillRect(x, 13 * TILE_SIZE - 2, 18, 4);
         }
       }
 
-      if ((x === 15 && y === 12) || (x === 31 && y === 29)) {
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(px + 18, py + 18, 12, 12);
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(px + 18, py + 18, 12, 12);
+      // 南大道 (y = 29..31, x = 10..43) 中央虛線（避開斑馬線與路口，避免重疊）
+      const southExcludeX = [
+        [11.8 * TILE_SIZE, 14.2 * TILE_SIZE],
+        [17.8 * TILE_SIZE, 20.2 * TILE_SIZE],
+        [25.8 * TILE_SIZE, 28.2 * TILE_SIZE],
+        [33.8 * TILE_SIZE, 36.2 * TILE_SIZE]
+      ];
+      for (let x = 12.2 * TILE_SIZE; x < 41.2 * TILE_SIZE; x += 36) {
+        if (!inExcludedRange(x, southExcludeX) && !inExcludedRange(x + 18, southExcludeX)) {
+          ctx.fillRect(x, 30 * TILE_SIZE - 2, 18, 4);
+        }
+      }
+
+      // 西海濱路 (x = 10..12, y = 12..30) 中央虛線（避開維多利中學校門前斑馬線與上下路口）
+      const westExcludeY = [
+        [19.8 * TILE_SIZE, 22.2 * TILE_SIZE]
+      ];
+      for (let y = 14.2 * TILE_SIZE; y < 28.8 * TILE_SIZE; y += 36) {
+        if (!inExcludedRange(y, westExcludeY) && !inExcludedRange(y + 18, westExcludeY)) {
+          ctx.fillRect(11 * TILE_SIZE - 2, y, 4, 18);
+        }
+      }
+
+      // 公園西路 & 公園東路 & 東商業大道中央虛線（避開上下橫向馬路交匯處）
+      [19, 35].forEach(rx => {
+        for (let y = 14.2 * TILE_SIZE; y < 28.8 * TILE_SIZE; y += 36) {
+          ctx.fillRect(rx * TILE_SIZE - 2, y, 4, 18);
+        }
+      });
+      const eastExcludeY = [
+        [28.8 * TILE_SIZE, 31.2 * TILE_SIZE]
+      ];
+      for (let y = 14.2 * TILE_SIZE; y < 34.2 * TILE_SIZE; y += 36) {
+        if (!inExcludedRange(y, eastExcludeY) && !inExcludedRange(y + 18, eastExcludeY)) {
+          ctx.fillRect(42 * TILE_SIZE - 2, y, 4, 18);
+        }
+      }
+
+      // 港式斑馬線 (Zebra Crossings)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      // 維多利中學校門前斑馬線
+      for (let sy = 20.2 * TILE_SIZE; sy < 21.8 * TILE_SIZE; sy += 12) {
+        ctx.fillRect(10.15 * TILE_SIZE, sy, 1.7 * TILE_SIZE, 6);
+      }
+      // 公園南北主要行人過路處斑馬線
+      [26.2].forEach(zx => {
+        for (let sx = zx * TILE_SIZE; sx < (zx + 1.6) * TILE_SIZE; sx += 12) {
+          ctx.fillRect(sx, 12.15 * TILE_SIZE, 6, 1.7 * TILE_SIZE);
+          ctx.fillRect(sx, 29.15 * TILE_SIZE, 6, 1.7 * TILE_SIZE);
+        }
+      });
+      // 維多利碼頭對出斑馬線
+      for (let sx = 12.2 * TILE_SIZE; sx < 13.8 * TILE_SIZE; sx += 12) {
+        ctx.fillRect(sx, 29.15 * TILE_SIZE, 6, 1.7 * TILE_SIZE);
+      }
+
+      ctx.restore();
+    }
+
+    function drawVehicleCar(ctx, c, isNight) {
+      const cx = Math.round(c.x);
+      const cy = Math.round(c.y);
+      const dir = c.dir || 'right';
+
+      if (dir === 'left' || dir === 'right') {
+        const w = 68;
+        const h = 32;
+        const x = cx - w / 2;
+        const y = cy - h / 2;
+
+        // 車底陰影
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.42)';
+        ctx.fillRect(x + 2, y + h - 4, w - 4, 8);
+
+        // 車身（港式的士紅白雙色 / 私家車）
+        ctx.fillStyle = c.color;
+        ctx.fillRect(x + 4, y + 10, w - 8, 18);
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 4, y + 10, w - 8, 18);
+
+        // 車頂與銀白色頂蓋（香港紅的特色）
+        ctx.fillStyle = c.isTaxi ? '#f8fafc' : c.color;
+        ctx.fillRect(x + 14, y + 2, w - 28, 10);
+        ctx.strokeRect(x + 14, y + 2, w - 28, 10);
+
+        // TAXI 燈箱
+        if (c.isTaxi) {
+          ctx.fillStyle = isNight ? '#fef08a' : '#ffffff';
+          ctx.fillRect(cx - 8, y - 2, 16, 5);
+          ctx.strokeRect(cx - 8, y - 2, 16, 5);
+        }
+
+        // 車窗玻璃
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x + 17, y + 4, 14, 6);
+        ctx.fillRect(x + 35, y + 4, 14, 6);
+
+        // 車輪
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x + 11, y + 24, 12, 8);
+        ctx.fillRect(x + w - 23, y + 24, 12, 8);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(x + 14, y + 26, 6, 4);
+        ctx.fillRect(x + w - 20, y + 26, 6, 4);
+
+        // 車頭燈與尾燈
+        if (isNight) {
+          const frontX = dir === 'right' ? x + w - 5 : x + 1;
+          const backX = dir === 'right' ? x + 1 : x + w - 5;
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(frontX, y + 15, 4, 6);
+          ctx.fillStyle = '#ff4d4f';
+          ctx.fillRect(backX, y + 15, 4, 6);
+        }
+      } else {
+        // 垂直方向（上 / 下）行駛車輛
+        const w = 34;
+        const h = 60;
+        const x = cx - w / 2;
+        const y = cy - h / 2;
+
+        // 車底陰影
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.42)';
+        ctx.fillRect(x + 1, y + 4, w - 2, h - 2);
+
+        // 車輪露出
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(x - 2, y + 10, 4, 12);
+        ctx.fillRect(x + w - 2, y + 10, 4, 12);
+        ctx.fillRect(x - 2, y + h - 22, 4, 12);
+        ctx.fillRect(x + w - 2, y + h - 22, 4, 12);
+
+        // 車身外殼
+        ctx.fillStyle = c.color;
+        ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
+
+        // 車頂蓋（紅的銀白車頂）
+        ctx.fillStyle = c.isTaxi ? '#f8fafc' : c.color;
+        ctx.fillRect(x + 5, y + 14, w - 10, h - 28);
+        ctx.strokeRect(x + 5, y + 14, w - 10, h - 28);
+
+        // 前後擋風玻璃
+        ctx.fillStyle = '#38bdf8';
+        if (dir === 'down') {
+          ctx.fillRect(x + 6, y + h - 18, w - 12, 9);
+          ctx.fillRect(x + 7, y + 9, w - 14, 6);
+        } else {
+          ctx.fillRect(x + 6, y + 9, w - 12, 9);
+          ctx.fillRect(x + 7, y + h - 15, w - 14, 6);
+        }
+
+        // TAXI 燈箱
+        if (c.isTaxi) {
+          ctx.fillStyle = isNight ? '#fef08a' : '#ffffff';
+          ctx.fillRect(cx - 7, cy - 3, 14, 6);
+          ctx.strokeRect(cx - 7, cy - 3, 14, 6);
+        }
+
+        // 車頭燈與尾燈
+        if (isNight) {
+          const frontY = dir === 'down' ? y + h - 5 : y + 1;
+          const backY = dir === 'down' ? y + 1 : y + h - 5;
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(x + 5, frontY, 6, 4);
+          ctx.fillRect(x + w - 11, frontY, 6, 4);
+          ctx.fillStyle = '#ff4d4f';
+          ctx.fillRect(x + 5, backY, 6, 4);
+          ctx.fillRect(x + w - 11, backY, 6, 4);
+        }
       }
     }
 
-    function drawPlayerSprite(ctx, x, y, dir, frame) {
-      const sprite = Sprites.player[dir][frame];
-      const size = TILE_SIZE;
-      ctx.drawImage(sprite, Math.round(x - size / 2), Math.round(y - size / 2 - 4), size, size);
+    function drawMtrTrain(ctx, time, isNight) {
+      const tx = Math.round(train.x);
+      const ty = Math.round(train.y);
+      const carW = 132;
+      const carH = 38;
+
+      for (let i = 0; i < 3; i++) {
+        const cx = tx + i * (carW + 6);
+        if (cx > MAP_W * TILE_SIZE + 80 || cx + carW < 31.8 * TILE_SIZE) continue;
+
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.45)';
+        ctx.fillRect(cx + 2, ty + carH - 4, carW - 4, 8);
+
+        // 港鐵現代化銀白車身 + 經典紅色腰線
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(cx, ty, carW, carH);
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(cx, ty, carW, carH);
+
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(cx + 2, ty + 22, carW - 4, 7);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(cx + 2, ty + 2, carW - 4, 5);
+
+        // 車窗與車門
+        for (let wx = cx + 10; wx < cx + carW - 18; wx += 24) {
+          ctx.fillStyle = isNight ? '#fef08a' : '#0284c7';
+          ctx.fillRect(wx, ty + 9, 16, 11);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(wx, ty + 9, 16, 11);
+        }
+
+        // 車頭燈
+        if (i === 0) {
+          ctx.fillStyle = isNight ? '#fef08a' : '#facc15';
+          ctx.fillRect(cx + 2, ty + 24, 5, 6);
+        }
+      }
     }
 
-    function renderWorld(time) {
+    function render(time) {
+      const viewW = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 800);
+      const viewH = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 600);
+      if (viewW !== lastCanvasW || viewH !== lastCanvasH) {
+        resizeCanvas();
+      }
+      const isNight = WorldTime.isNightOrDusk();
+
       const worldPxW = MAP_W * TILE_SIZE;
       const worldPxH = MAP_H * TILE_SIZE;
-      camera.x = Math.max(0, Math.min(worldPxW - viewW, player.x - viewW / 2));
-      camera.y = Math.max(0, Math.min(worldPxH - viewH, player.y - viewH / 2));
 
-      ctx.clearRect(0, 0, viewW, viewH);
+      // 攝影機平滑跟隨玩家並限制在地圖邊界內
+      let camX = player.x - viewW / 2;
+      let camY = player.y - viewH / 2;
+      if (worldPxW <= viewW) {
+        camX = (worldPxW - viewW) / 2;
+      } else {
+        camX = Math.max(0, Math.min(worldPxW - viewW, camX));
+      }
+      if (worldPxH <= viewH) {
+        camY = (worldPxH - viewH) / 2;
+      } else {
+        camY = Math.max(0, Math.min(worldPxH - viewH, camY));
+      }
+
+      // 底層深海背景填滿
+      ctx.fillStyle = '#155e96';
+      ctx.fillRect(0, 0, viewW, viewH);
+
       ctx.save();
-      ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+      ctx.translate(-Math.round(camX), -Math.round(camY));
 
-      const isNight = WorldTime.isNightOrDusk();
-      const ambient = WorldTime.getAmbientOverlay();
+      // 1. 渲染可視範圍內地面瓦片
+      const startCol = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
+      const endCol = Math.min(MAP_W - 1, Math.ceil((camX + viewW) / TILE_SIZE) + 1);
+      const startRow = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
+      const endRow = Math.min(MAP_H - 1, Math.ceil((camY + viewH) / TILE_SIZE) + 1);
 
-      const startCol = Math.max(0, Math.floor(camera.x / TILE_SIZE) - 1);
-      const endCol = Math.min(MAP_W - 1, Math.ceil((camera.x + viewW) / TILE_SIZE) + 1);
-      const startRow = Math.max(0, Math.floor(camera.y / TILE_SIZE) - 1);
-      const endRow = Math.min(MAP_H - 1, Math.ceil((camera.y + viewH) / TILE_SIZE) + 1);
+      const waterFrame = Math.floor(time / 380) % Sprites.tiles.waterFrames.length;
+      const poolFrame = Math.floor(time / 420) % Sprites.tiles.poolFrames.length;
 
-      const waterFrameIdx = Math.floor(time / 480) % Sprites.tiles.waterFrames.length;
-      const poolFrameIdx = Math.floor(time / 420) % Sprites.tiles.poolFrames.length;
-
-      // 1. 地磚層
-      for (let y = startRow; y <= endRow; y++) {
-        for (let x = startCol; x <= endCol; x++) {
-          const t = World.ground[y][x];
-          const px = x * TILE_SIZE;
-          const py = y * TILE_SIZE;
-
+      for (let r = startRow; r <= endRow; r++) {
+        for (let c = startCol; c <= endCol; c++) {
+          const t = World.ground[r][c];
           let img = Sprites.tiles[t];
-          if (t === TILE.WATER) img = Sprites.tiles.waterFrames[waterFrameIdx];
-          else if (t === TILE.POOL_WATER) img = Sprites.tiles.poolFrames[poolFrameIdx];
-
-          if (img) ctx.drawImage(img, px, py, TILE_SIZE, TILE_SIZE);
-          if (t === TILE.ROAD) drawRoadDetails(ctx, x, y, px, py);
+          if (t === TILE.WATER) img = Sprites.tiles.waterFrames[waterFrame];
+          else if (t === TILE.POOL_WATER) img = Sprites.tiles.poolFrames[poolFrame];
+          if (img) {
+            ctx.drawImage(img, c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+          }
         }
       }
 
-      // 1.25 融合環境背景嘅 hkgames.fun 地面石刻／路標／海堤印記
-      ctx.save();
-      ctx.textAlign = 'center';
-      World.bgBrandMarks.forEach(m => {
-        ctx.font = `700 ${m.size}px "Press Start 2P", monospace`;
-        ctx.fillStyle = m.color;
-        ctx.fillText(m.text, m.tx * TILE_SIZE, m.ty * TILE_SIZE);
-      });
-      ctx.restore();
-
-      // 1.35 維多利海濱排球場地面層（畫於角色圖層之下，確保球員與排球清晰可見）
-      {
-        const vc = World.volleyballCourt;
-        ArtHelper.drawVolleyballCourt(
-          ctx,
-          vc.tx * TILE_SIZE,
-          vc.ty * TILE_SIZE,
-          vc.tw * TILE_SIZE,
-          vc.th * TILE_SIZE,
-          isNight
-        );
-      }
-
-      // 1.5 港式灰色行人路鐵欄杆
-      World.pedestrianRailings.forEach(rail => {
-        if (rail.horiz) {
-          const x1 = rail.x1 * TILE_SIZE;
-          const x2 = rail.x2 * TILE_SIZE;
-          const y = rail.y * TILE_SIZE;
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(x1, y - 10, x2 - x1, 3);
-          ctx.fillRect(x1, y - 4, x2 - x1, 2);
-          ctx.fillStyle = '#cbd5e1';
-          ctx.fillRect(x1, y - 11, x2 - x1, 2);
-          for (let rx = x1; rx <= x2; rx += 18) {
-            ctx.fillStyle = '#334155';
-            ctx.fillRect(rx, y - 11, 3, 12);
-          }
-        } else {
-          const x = rail.x * TILE_SIZE;
-          const y1 = rail.y1 * TILE_SIZE;
-          const y2 = rail.y2 * TILE_SIZE;
-          ctx.fillStyle = '#475569';
-          ctx.fillRect(x - 2, y1, 4, y2 - y1);
-          for (let ry = y1; ry <= y2; ry += 18) {
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillRect(x - 3, ry - 8, 6, 10);
-          }
-        }
+      // 2. 渲染馬路標線、斑馬線與地面石刻水印
+      drawRoadMarkings(ctx);
+      World.bgBrandMarks.forEach(mark => {
+        ctx.save();
+        ctx.font = `900 ${mark.size}px "Press Start 2P", monospace`;
+        ctx.fillStyle = mark.color;
+        ctx.textAlign = 'center';
+        ctx.fillText(mark.text, mark.tx * TILE_SIZE, mark.ty * TILE_SIZE);
+        ctx.restore();
       });
 
-      // 2. 海上舢舨與小漁船
+      // 3. 渲染維多利海濱排球場地面
+      const vc = World.volleyballCourt;
+      ArtHelper.drawVolleyballCourt(
+        ctx,
+        vc.tx * TILE_SIZE,
+        vc.ty * TILE_SIZE,
+        vc.tw * TILE_SIZE,
+        vc.th * TILE_SIZE,
+        isNight
+      );
+
+      // 4. 渲染海面舢舨與泳池泳客
       boats.forEach(b => {
         ArtHelper.drawRealisticSampan(ctx, b.x, b.y, b.color, time, isNight, b.flip);
       });
 
-      // 3. 游泳池泳客
-      swimmers.forEach(sw => {
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      swimmers.forEach(s => {
+        const sx = Math.round(s.x);
+        const sy = Math.round(s.y + Math.sin(time * 0.006 + s.x) * 2);
+        // 水花波紋圈
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.8)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.ellipse(sw.x, sw.y + 4, 15, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.ellipse(sx, sy + 4, 14, 6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        // 泳帽與頭部
         ctx.fillStyle = '#ffddb3';
         ctx.beginPath();
-        ctx.arc(sw.x, sw.y, 7, 0, Math.PI * 2);
+        ctx.arc(sx, sy, 6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = sw.color;
+        ctx.fillStyle = s.color;
         ctx.beginPath();
-        ctx.arc(sw.x, sw.y - 2, 7, Math.PI, 0);
+        ctx.arc(sx, sy - 2, 6, Math.PI, Math.PI * 2);
         ctx.fill();
       });
 
-      // 4. Y-Sorting 深度排序層
+      // 5. 渲染港鐵列車
+      drawMtrTrain(ctx, time, isNight);
+
+      // 6. 渲染互動熱點地面發光指示圈
+      const near = getNearestInteractable();
+      World.hotspots.forEach(h => {
+        const hx = h.tx * TILE_SIZE;
+        const hy = h.ty * TILE_SIZE;
+        const isActive = near && near.kind === 'hotspot' && near.data.id === h.id;
+        const pulse = (Math.sin(time * 0.006) + 1) * 3;
+        ctx.save();
+        ctx.strokeStyle = isActive ? '#ffd43b' : 'rgba(255, 212, 59, 0.45)';
+        ctx.lineWidth = isActive ? 3 : 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.ellipse(hx, hy + 6, 16 + pulse, 9 + pulse * 0.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 7. 組合 2.5D 景深排序物件清單 (建築物、排球網、欄杆、街燈、車輛、NPC、單車、玩家)
       const renderList = [];
 
       World.structures.forEach(s => {
@@ -5847,79 +6226,92 @@
         const pw = s.tw * TILE_SIZE;
         const ph = s.th * TILE_SIZE;
         renderList.push({
-          sortY: py + ph - 6,
+          sortY: py + ph,
           draw: () => s.draw(ctx, px, py, pw, ph, time, isNight)
         });
       });
 
-      // 將排球場中央球網與鐵柱加入 2.5D Y-Sorting 排序層
-      {
-        const vc = World.volleyballCourt;
-        ArtHelper.pushVolleyballNetRenderItems(
-          renderList,
-          vc.tx * TILE_SIZE,
-          vc.ty * TILE_SIZE,
-          vc.tw * TILE_SIZE,
-          vc.th * TILE_SIZE
-        );
-      }
+      // 排球場球網與細佬球員
+      ArtHelper.pushVolleyballNetRenderItems(
+        renderList,
+        vc.tx * TILE_SIZE,
+        vc.ty * TILE_SIZE,
+        vc.tw * TILE_SIZE,
+        vc.th * TILE_SIZE
+      );
+      VolleyballGame.pushRenderItems(renderList, isNight);
 
-      World.streetLamps.forEach(([lx, ly], idx) => {
+      // 港式灰色行人路鐵欄杆
+      World.pedestrianRailings.forEach(rail => {
+        const sortY = (rail.horiz ? rail.y : rail.y2) * TILE_SIZE;
+        renderList.push({
+          sortY,
+          draw: () => {
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 3;
+            if (rail.horiz) {
+              const x1 = rail.x1 * TILE_SIZE;
+              const x2 = rail.x2 * TILE_SIZE;
+              const y = rail.y * TILE_SIZE;
+              ctx.beginPath();
+              ctx.moveTo(x1, y - 10);
+              ctx.lineTo(x2, y - 10);
+              ctx.moveTo(x1, y - 4);
+              ctx.lineTo(x2, y - 4);
+              ctx.stroke();
+              ctx.fillStyle = '#cbd5e1';
+              for (let px = x1; px <= x2; px += 18) {
+                ctx.fillRect(px - 1.5, y - 12, 3, 13);
+              }
+            } else {
+              const x = rail.x * TILE_SIZE;
+              const y1 = rail.y1 * TILE_SIZE;
+              const y2 = rail.y2 * TILE_SIZE;
+              ctx.beginPath();
+              ctx.moveTo(x, y1 - 8);
+              ctx.lineTo(x, y2 - 8);
+              ctx.stroke();
+              ctx.fillStyle = '#cbd5e1';
+              for (let py = y1; py <= y2; py += 18) {
+                ctx.fillRect(x - 1.5, py - 12, 3, 13);
+              }
+            }
+          }
+        });
+      });
+
+      // 路邊復古街燈
+      World.streetLamps.forEach(([lx, ly]) => {
         const px = lx * TILE_SIZE;
         const py = ly * TILE_SIZE;
         renderList.push({
           sortY: py,
           draw: () => {
-            ctx.fillStyle = '#1e293b';
-            ctx.fillRect(px - 3, py - 38, 6, 38);
             ctx.fillStyle = '#090d16';
-            ctx.fillRect(px - 7, py - 44, 14, 7);
-            ctx.fillStyle = isNight ? '#fef08a' : '#cbd5e1';
-            ctx.fillRect(px - 5, py - 42, 10, 4);
-
-            if (idx % 3 === 0) {
-              ctx.fillStyle = '#ea580c';
-              ctx.fillRect(px + 6, py - 16, 10, 15);
-              ctx.fillStyle = '#090d16';
-              ctx.fillRect(px + 7, py - 14, 8, 4);
-            }
-          }
-        });
-      });
-
-      cars.forEach(car => {
-        renderList.push({
-          sortY: car.y + 16,
-          draw: () => {
-            ctx.fillStyle = 'rgba(0,0,0,0.38)';
-            ctx.fillRect(car.x + 2, car.y + 18, 68, 8);
-            ctx.fillStyle = car.color;
-            ctx.fillRect(car.x, car.y, 72, 22);
+            ctx.fillRect(px - 4, py - 4, 8, 6);
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(px - 2, py - 44, 4, 42);
+            ctx.fillStyle = isNight ? '#fef08a' : '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(px, py - 46, 6, 0, Math.PI * 2);
+            ctx.fill();
             ctx.strokeStyle = '#090d16';
             ctx.lineWidth = 2;
-            ctx.strokeRect(car.x, car.y, 72, 22);
-            ctx.fillStyle = car.isTaxi ? '#cbd5e1' : '#f8fafc';
-            ctx.fillRect(car.x + 14, car.y - 11, 42, 12);
-            ctx.strokeRect(car.x + 14, car.y - 11, 42, 12);
-            if (car.isTaxi) {
-              ctx.fillStyle = '#f8fafc';
-              ctx.fillRect(car.x + 30, car.y - 16, 12, 5);
-            }
-            ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(car.x + 18, car.y - 8, 14, 7);
-            ctx.fillRect(car.x + 36, car.y - 8, 16, 7);
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(car.x + 10, car.y + 19, 14, 8);
-            ctx.fillRect(car.x + 48, car.y + 19, 14, 8);
-            if (isNight) {
-              ctx.fillStyle = '#fef08a';
-              const headX = car.vx > 0 ? car.x + 70 : car.x - 4;
-              ctx.fillRect(headX, car.y + 8, 5, 6);
-            }
+            ctx.stroke();
           }
         });
       });
 
+      // 馬路上行駛的車輛
+      cars.forEach(c => {
+        const isVert = c.dir === 'up' || c.dir === 'down';
+        renderList.push({
+          sortY: c.y + (isVert ? 28 : 16),
+          draw: () => drawVehicleCar(ctx, c, isNight)
+        });
+      });
+
+      // 島民 NPC 與橘貓波子
       npcs.forEach(npc => {
         renderList.push({
           sortY: npc.y + 14,
@@ -5927,15 +6319,29 @@
             const set = Sprites.npcs[npc.spriteKey];
             const frames = set[npc.dir] || set.down;
             const sprite = frames[npc.stepFrame % frames.length];
-            const size = TILE_SIZE;
-            ctx.drawImage(sprite, Math.round(npc.x - size / 2), Math.round(npc.y - size / 2 - 4), size, size);
-            ctx.font = '700 13px "Noto Sans TC", sans-serif';
+            ctx.drawImage(
+              sprite,
+              Math.round(npc.x - TILE_SIZE / 2),
+              Math.round(npc.y - TILE_SIZE / 2 - 4),
+              TILE_SIZE,
+              TILE_SIZE
+            );
+            ctx.font = '700 12px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
-            drawOutlinedText(ctx, npc.name, Math.round(npc.x), Math.round(npc.y - size / 2 - 8), '#ffffff', '#090d16', 3.5);
+            drawOutlinedText(
+              ctx,
+              npc.name,
+              Math.round(npc.x),
+              Math.round(npc.y - TILE_SIZE / 2 - 7),
+              '#f8fafc',
+              '#090d16',
+              3
+            );
           }
         });
       });
 
+      // 環島單車手
       cyclists.forEach(cyc => {
         renderList.push({
           sortY: cyc.y + 15,
@@ -5943,200 +6349,216 @@
             ArtHelper.drawPixelCyclist(ctx, cyc.x, cyc.y, cyc.dir, cyc.frameColor, cyc.helmetColor, time);
             ctx.font = '700 12px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
-            drawOutlinedText(ctx, cyc.name, Math.round(cyc.x), Math.round(cyc.y - 30), '#bae6fd', '#090d16', 3.5);
+            drawOutlinedText(
+              ctx,
+              cyc.name,
+              Math.round(cyc.x),
+              Math.round(cyc.y - 30),
+              '#7dd3fc',
+              '#090d16',
+              3
+            );
           }
         });
       });
 
-      VolleyballGame.pushRenderItems(renderList, isNight);
-
+      // 玩家角色本體
       renderList.push({
         sortY: player.y + 14,
         draw: () => {
+          const px = Math.round(player.x);
+          const py = Math.round(player.y);
+
+          // 軟雪糕速度提升光環
           if (player.boostTimer > 0) {
-            ctx.strokeStyle = 'rgba(255, 212, 59, 0.9)';
-            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(255, 212, 59, 0.85)';
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.ellipse(player.x, player.y + 16, 20, 9, 0, 0, Math.PI * 2);
+            ctx.ellipse(px, py + 12, 18, 9, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
+
+          // 瞬間傳送光柱特效
           if (player.teleportFlash > 0) {
-            ctx.strokeStyle = `rgba(56, 189, 248, ${player.teleportFlash})`;
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(player.x, player.y, (1.2 - player.teleportFlash) * 48, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, player.teleportFlash * 1.4);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(px - 16, py - 68, 32, 84);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(px - 8, py - 68, 16, 84);
+            ctx.restore();
           }
-          drawPlayerSprite(ctx, player.x, player.y, player.dir, player.stepFrame);
+
+          const frames = Sprites.player[player.dir] || Sprites.player.down;
+          const sprite = frames[player.stepFrame % frames.length];
+          ctx.drawImage(
+            sprite,
+            Math.round(px - TILE_SIZE / 2),
+            Math.round(py - TILE_SIZE / 2 - 4),
+            TILE_SIZE,
+            TILE_SIZE
+          );
+
+          ctx.font = '900 12px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          drawOutlinedText(ctx, '冒險者 (你)', px, Math.round(py - TILE_SIZE / 2 - 8), '#ffd43b', '#090d16', 3.5);
         }
       });
 
+      // 執行 Y 軸景深排序並繪製所有立體物件
       renderList.sort((a, b) => a.sortY - b.sortY);
-      renderList.forEach(item => item.draw(ctx));
-
-      // 5. 東北高架港鐵列車
-      if (train.x < 53.5 * TILE_SIZE) {
-        const tx = train.x;
-        const ty = train.y - 16;
-        for (let c = 0; c < 3; c++) {
-          const cx = tx + c * 92;
-          if (cx < 33.2 * TILE_SIZE) continue;
-          ctx.fillStyle = '#f8fafc';
-          ctx.fillRect(cx, ty, 88, 28);
-          ctx.strokeStyle = '#090d16';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(cx, ty, 88, 28);
-          ctx.fillStyle = '#e03131';
-          ctx.fillRect(cx, ty + 11, 88, 6);
-          ctx.fillStyle = isNight ? '#fef08a' : '#1e293b';
-          for (let wx = cx + 8; wx < cx + 76; wx += 18) {
-            ctx.fillRect(wx, ty + 4, 12, 6);
-          }
-        }
+      for (let i = 0; i < renderList.length; i++) {
+        renderList[i].draw(ctx);
       }
 
-      // 6. 夜晚與黃昏環境光照疊加層
-      if (ambient.darkness > 0.01) {
-        ctx.fillStyle = ambient.color;
-        ctx.fillRect(camera.x, camera.y, viewW, viewH);
+      // 8. 渲染世界地標懸浮名牌
+      World.worldLabels.forEach(lbl => {
+        const lx = Math.round(lbl.tx * TILE_SIZE);
+        const ly = Math.round(lbl.ty * TILE_SIZE);
+        ctx.font = '900 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        drawOutlinedText(ctx, lbl.title, lx, ly, '#ffd43b', '#090d16', 4);
+        ctx.font = '700 10px "Press Start 2P", monospace';
+        drawOutlinedText(ctx, lbl.sub, lx, ly + 13, '#e0f2fe', '#090d16', 3);
+      });
 
-        if (isNight) {
+      // 9. 渲染靠近可互動設施時的懸浮提示框
+      if (near && !isAnyModalOpen()) {
+        let promptText = '';
+        let promptX = player.x;
+        let promptY = player.y - 44;
+
+        if (near.kind === 'hotspot') {
+          promptText = near.data.prompt;
+          promptX = near.data.tx * TILE_SIZE;
+          promptY = near.data.ty * TILE_SIZE - 26;
+        } else if (near.kind === 'npc' || near.kind === 'cyclist') {
+          promptText = `按 [E] 與 ${near.data.name} 傾計`;
+          promptX = near.data.x;
+          promptY = near.data.y - 42;
+        }
+
+        if (promptText) {
+          const floatY = Math.sin(time * 0.008) * 3;
           ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
-          World.streetLamps.forEach(([lx, ly]) => {
-            const gx = lx * TILE_SIZE;
-            const gy = ly * TILE_SIZE - 36;
-            const grad = ctx.createRadialGradient(gx, gy, 4, gx, gy, 72);
-            grad.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
-            grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(gx, gy, 72, 0, Math.PI * 2);
-            ctx.fill();
-          });
+          ctx.font = '900 13px "Noto Sans TC", sans-serif';
+          const textW = ctx.measureText(promptText).width;
+          const boxW = textW + 22;
+          const boxH = 26;
+          const bx = Math.round(promptX - boxW / 2);
+          const by = Math.round(promptY - boxH + floatY);
 
-          const pGrad = ctx.createRadialGradient(player.x, player.y, 8, player.x, player.y, 110);
-          pGrad.addColorStop(0, 'rgba(255, 250, 220, 0.25)');
-          pGrad.addColorStop(1, 'rgba(255, 250, 220, 0)');
-          ctx.fillStyle = pGrad;
-          ctx.beginPath();
-          ctx.arc(player.x, player.y, 110, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+          ctx.fillRect(bx, by, boxW, boxH);
+          ctx.strokeStyle = '#ffd43b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, boxW, boxH);
+
+          ctx.fillStyle = '#ffd43b';
+          ctx.textAlign = 'center';
+          ctx.fillText(promptText, Math.round(promptX), by + 18);
           ctx.restore();
         }
       }
 
-      // 7. 地標清晰立體招牌
-      World.worldLabels.forEach(lbl => {
-        const lx = lbl.tx * TILE_SIZE;
-        const ly = lbl.ty * TILE_SIZE;
-        ctx.font = '900 17px "Noto Sans TC", sans-serif';
-        ctx.textAlign = 'center';
-        drawOutlinedText(ctx, lbl.title, lx, ly, '#ffd43b', '#090d16', 5);
-        ctx.font = '700 11px "Press Start 2P", monospace';
-        drawOutlinedText(ctx, lbl.sub, lx, ly + 17, '#ffffff', '#090d16', 3.5);
-      });
+      // 10. 渲染動態日夜環境光影與夜景暖光
+      const ambient = WorldTime.getAmbientOverlay();
+      if (ambient.darkness > 0.01) {
+        ctx.fillStyle = ambient.color;
+        ctx.fillRect(camX, camY, viewW, viewH);
 
-      // 8. 互動提示氣泡
-      if (activeTarget && !isModalOpen) {
-        const bob = Math.sin(time * 0.008) * 3;
-        const bx = activeTarget.x;
-        const by = activeTarget.y - 16 + bob;
-
-        ctx.font = '900 14px "Noto Sans TC", sans-serif';
-        const textW = ctx.measureText(activeTarget.prompt).width;
-        const boxW = textW + 24;
-        const boxH = 30;
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.96)';
-        ctx.fillRect(bx - boxW / 2, by - boxH, boxW, boxH);
-        ctx.strokeStyle = '#ffd43b';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(bx - boxW / 2, by - boxH, boxW, boxH);
-
-        ctx.fillStyle = '#ffd43b';
-        ctx.beginPath();
-        ctx.moveTo(bx - 6, by);
-        ctx.lineTo(bx + 6, by);
-        ctx.lineTo(bx, by + 7);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'center';
-        ctx.fillText(activeTarget.prompt, bx, by - 10);
+        // 夜晚／黃昏街燈暖色光暈
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        World.streetLamps.forEach(([lx, ly]) => {
+          const px = lx * TILE_SIZE;
+          const py = ly * TILE_SIZE - 44;
+          const grad = ctx.createRadialGradient(px, py, 4, px, py, 76);
+          grad.addColorStop(0, `rgba(254, 240, 138, ${0.34 * ambient.darkness})`);
+          grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(px, py, 76, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
       }
 
       ctx.restore();
 
-      renderMinimap(time);
+      // 11. 同步更新右上角 16-bit 迷你地圖
+      drawMinimap();
     }
 
-    function renderMinimap(time) {
+    function drawMinimap() {
       const mw = minimapCanvas.width;
       const mh = minimapCanvas.height;
-      const cw = mw / MAP_W;
-      const ch = mh / MAP_H;
+      const sx = mw / MAP_W;
+      const sy = mh / MAP_H;
 
-      minimapCtx.clearRect(0, 0, mw, mh);
+      mctx.fillStyle = '#155e96';
+      mctx.fillRect(0, 0, mw, mh);
 
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
           const t = World.ground[y][x];
-          if (t === TILE.WATER) minimapCtx.fillStyle = '#155e96';
-          else if (t === TILE.CLIFF) minimapCtx.fillStyle = '#6c757d';
-          else if (t === TILE.ROAD) minimapCtx.fillStyle = '#333b48';
-          else if (t === TILE.SIDEWALK || t === TILE.PARK_PATH) minimapCtx.fillStyle = '#b5aca0';
-          else if (t === TILE.PIER) minimapCtx.fillStyle = '#9c6238';
-          else if (t === TILE.POOL_WATER) minimapCtx.fillStyle = '#0284c7';
-          else if (t === TILE.POOL_DECK) minimapCtx.fillStyle = '#e2e8f0';
-          else if (t === TILE.MOUNTAIN) minimapCtx.fillStyle = '#194d26';
-          else if (t === TILE.TRACK) minimapCtx.fillStyle = '#495057';
-          else minimapCtx.fillStyle = '#3f9b4c';
+          if (t === TILE.WATER) continue;
+          if (t === TILE.GRASS || t === TILE.FLOWER) mctx.fillStyle = '#3f9b4c';
+          else if (t === TILE.ROAD) mctx.fillStyle = '#475569';
+          else if (t === TILE.SIDEWALK || t === TILE.PARK_PATH) mctx.fillStyle = '#cbd5e1';
+          else if (t === TILE.PIER) mctx.fillStyle = '#a86e44';
+          else if (t === TILE.POOL_DECK) mctx.fillStyle = '#f8fafc';
+          else if (t === TILE.POOL_WATER) mctx.fillStyle = '#38bdf8';
+          else if (t === TILE.TRACK) mctx.fillStyle = '#dc2626';
+          else mctx.fillStyle = '#94a3b8';
 
-          minimapCtx.fillRect(x * cw, y * ch, Math.ceil(cw), Math.ceil(ch));
+          mctx.fillRect(Math.floor(x * sx), Math.floor(y * sy), Math.ceil(sx), Math.ceil(sy));
         }
       }
 
-      minimapCtx.fillStyle = '#f8fafc';
+      // 建築物縮圖（維多利中學以醒目藍金色標示）
       World.structures.forEach(s => {
-        if (!s.id.startsWith('tree_') && !s.id.startsWith('bench_')) {
-          minimapCtx.fillRect(s.tx * cw, s.ty * ch, s.tw * cw, s.th * ch);
-        }
+        if (s.id.startsWith('tree') || s.id.startsWith('bench') || s.id === 'school_courtyard_props') return;
+        mctx.fillStyle = s.id === 'victary_school' ? '#38bdf8' : '#e2e8f0';
+        mctx.fillRect(Math.floor(s.tx * sx), Math.floor(s.ty * sy), Math.ceil(s.tw * sx), Math.ceil(s.th * sy));
       });
 
-      const blink = Math.floor(time / 250) % 2 === 0;
-      const px = (player.x / TILE_SIZE) * cw;
-      const py = (player.y / TILE_SIZE) * ch;
-      minimapCtx.fillStyle = blink ? '#ff3b3b' : '#ffd43b';
-      minimapCtx.beginPath();
-      minimapCtx.arc(px, py, 3.6, 0, Math.PI * 2);
-      minimapCtx.fill();
-      minimapCtx.strokeStyle = '#ffffff';
-      minimapCtx.lineWidth = 1.2;
-      minimapCtx.stroke();
+      // 玩家紅點定位
+      const ppx = (player.x / TILE_SIZE) * sx;
+      const ppy = (player.y / TILE_SIZE) * sy;
+      mctx.fillStyle = '#ff3b3b';
+      mctx.beginPath();
+      mctx.arc(ppx, ppy, 3.2, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.strokeStyle = '#ffffff';
+      mctx.lineWidth = 1.2;
+      mctx.stroke();
     }
 
-    // ============================================================================
-    // 11. 主遊戲迴圈啟動 (window.onload)
-    // ============================================================================
-    let lastTimestamp = 0;
+    // 立即同步初始時間顯示
+    document.getElementById('clock-display').textContent = WorldTime.getFormatted();
 
-    function gameLoop(timestamp) {
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
-      lastTimestamp = timestamp;
+    let lastTimestamp = performance.now();
+    function gameLoop(now) {
+      try {
+        const dt = Math.min(0.05, (now - lastTimestamp) / 1000);
+        lastTimestamp = now;
 
-      updateSimulation(dt);
-      renderWorld(timestamp);
+        update(dt);
+        render(now);
+      } catch (err) {
+        console.error('Victary Island render error:', err);
+      }
 
       requestAnimationFrame(gameLoop);
     }
 
-    window.onload = function () {
-      showToast('🏝️ 歡迎嚟到維他利島！公園東北角新增咗遊客簽名板，碼頭拱門亦已開通！');
-      requestAnimationFrame(gameLoop);
-    };
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      render(performance.now());
+    });
+
+    requestAnimationFrame(gameLoop);
   </script>
 </body>
 </html>
