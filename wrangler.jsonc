@@ -14,6 +14,10 @@
     {
       "binding": "SIGNATURES_KV",
       "id": "3f86e136de4d4885915c5419f1b559ee"
+    },
+    {
+      "binding": "BEST_TEACHER_KV",
+      "id": "d5dcbf3112504cf887be57d6b41df250"
     }
   ],
   "durable_objects": {
