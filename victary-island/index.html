@@ -5841,18 +5841,22 @@
         }
       }
 
-      // 更新島民與橘貓（4方向自動切換 + 行人路防穿牆檢查）
+      // 更新島民與橘貓（4方向自動切換 + 行人路防穿牆檢查 + 撞障礙自動繞路）
       npcs.forEach(npc => {
-        const target = npc.waypoints[npc.wpIndex];
-        const tx = target[0] * TILE_SIZE;
-        const ty = target[1] * TILE_SIZE;
+        // 有繞路點就先行去繞路點（例如俾燈柱擋路，側邊繞過先再返主路線）
+        const target = npc.detour || npc.waypoints[npc.wpIndex];
+        const tx = npc.detour ? target.x : target[0] * TILE_SIZE;
+        const ty = npc.detour ? target.y : target[1] * TILE_SIZE;
         const dx = tx - npc.x;
         const dy = ty - npc.y;
         const dist = Math.hypot(dx, dy);
 
         if (dist < 4) {
-          npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
-          npc.dodgeDir = 0;
+          if (npc.detour) {
+            npc.detour = null; // 繞完，返主路線
+          } else {
+            npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+          }
         } else {
           if (Math.abs(dx) > Math.abs(dy)) {
             npc.dir = dx < 0 ? 'left' : 'right';
@@ -5865,38 +5869,31 @@
           if (checkBoxCollision(nx, ny, 9, -2, 12)) {
             npc.x = nx;
             npc.y = ny;
-            npc.dodgeDir = 0;
+          } else if (dx !== 0 && Math.abs(dx) >= stepDist * 0.4 && checkBoxCollision(npc.x + Math.sign(dx) * Math.min(stepDist, Math.abs(dx)), npc.y, 9, -2, 12)) {
+            // 沿軸滑行：步幅唔可以過目標軸距離（過咗會喺目標線兩邊彈嚟彈去），
+            // 而且嗰軸剩餘距離太短嗰陣唔好滑 — 交俾下面嘅繞路處理，唔好原地蠕動
+            npc.x += Math.sign(dx) * Math.min(stepDist, Math.abs(dx));
+          } else if (dy !== 0 && Math.abs(dy) >= stepDist * 0.4 && checkBoxCollision(npc.x, npc.y + Math.sign(dy) * Math.min(stepDist, Math.abs(dy)), 9, -2, 12)) {
+            npc.y += Math.sign(dy) * Math.min(stepDist, Math.abs(dy));
+          } else if (npc.detour) {
+            // 繞路點都去唔到：放棄繞路，跳下一個主航點，點都唔會黐死喺原地
+            npc.detour = null;
+            npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
           } else {
-            // 撞到障礙：先試全速沿軸滑行（用全步唔用比例步，否則貼牆嗰軸得返龜速蠕動，睇落似黐死）
+            // 正面撞住障礙（例如燈柱）：喺側邊 0.55 格開個繞路點，行過去再返主路線。
+            // 用「目標點」繞路而唔係逐格側步，咁幀率點跳（dt 大細不一）都唔會震嚟震去。
             const horiz = Math.abs(dx) >= Math.abs(dy);
-            const fwdStep = horiz ? Math.sign(dx) * stepDist : Math.sign(dy) * stepDist;
-            let moved = false;
-            if (npc.dodgeDir) {
-              // 已經繞緊障礙（例如燈柱）：堅持同一個方向繞，唔好俾滑行拉返轉頭
-              const cands = horiz
-                ? [[npc.x + fwdStep, npc.y], [npc.x, npc.y + npc.dodgeDir * stepDist], [npc.x + fwdStep, npc.y + npc.dodgeDir * stepDist]]
-                : [[npc.x, npc.y + fwdStep], [npc.x + npc.dodgeDir * stepDist, npc.y], [npc.x + npc.dodgeDir * stepDist, npc.y + fwdStep]];
-              for (const [cx, cy] of cands) {
-                if (checkBoxCollision(cx, cy, 9, -2, 12)) { npc.x = cx; npc.y = cy; moved = true; break; }
-              }
-            } else if (dx !== 0 && checkBoxCollision(npc.x + Math.sign(dx) * stepDist, npc.y, 9, -2, 12)) {
-              npc.x += Math.sign(dx) * stepDist;
-              moved = true;
-            } else if (dy !== 0 && checkBoxCollision(npc.x, npc.y + Math.sign(dy) * stepDist, 9, -2, 12)) {
-              npc.y += Math.sign(dy) * stepDist;
-              moved = true;
-            } else {
-              // 正面撞住細障礙：記住繞行方向，側步繞過去
-              for (const sgn of [1, -1]) {
-                const cx = horiz ? npc.x : npc.x + sgn * stepDist;
-                const cy = horiz ? npc.y + sgn * stepDist : npc.y;
-                if (checkBoxCollision(cx, cy, 9, -2, 12)) {
-                  npc.x = cx; npc.y = cy; npc.dodgeDir = sgn; moved = true; break;
-                }
+            let placed = false;
+            for (const sgn of [1, -1]) {
+              const cx = horiz ? npc.x : npc.x + sgn * 0.55 * TILE_SIZE;
+              const cy = horiz ? npc.y + sgn * 0.55 * TILE_SIZE : npc.y;
+              if (checkBoxCollision(cx, cy, 9, -2, 12)) {
+                npc.detour = { x: cx, y: cy };
+                placed = true;
+                break;
               }
             }
-            if (!moved) {
-              npc.dodgeDir = 0;
+            if (!placed) {
               npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
             }
           }
