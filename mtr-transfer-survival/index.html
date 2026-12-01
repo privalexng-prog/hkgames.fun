@@ -203,6 +203,93 @@
       background: #475569;
       border-radius: 3px;
     }
+
+    /* ============================================================
+       MOBILE LAYOUT (phones & narrow windows, max-width: 768px)
+       Desktop appearance above this breakpoint is unchanged.
+       Touch devices that enter the fullscreen arena already get
+       the html.is-touch-device rules above; these rules cover the
+       header, menu, result screen, leaderboard modal and any
+       small non-fullscreen window so nothing overflows sideways.
+       ============================================================ */
+    @media (max-width: 768px) {
+      body {
+        padding: 0.375rem;
+        justify-content: flex-start;
+      }
+
+      /* Cabinet header wraps instead of squeezing off-screen */
+      header {
+        flex-wrap: wrap;
+        row-gap: 0.375rem;
+      }
+      header h1 {
+        font-size: 1.05rem !important;
+      }
+
+      /* Every pixel button becomes a comfortable touch target */
+      .pixel-btn {
+        min-height: 40px;
+      }
+
+      /* Game arena always fits the phone width, no horizontal scroll */
+      #gameScreen,
+      #gameArenaFrame {
+        width: 100%;
+        max-width: 100%;
+      }
+      #gameCanvas {
+        width: 100%;
+        height: auto;
+      }
+
+      /* In-arena floating quick actions stay thumb-sized */
+      #mobileFloatingHeader button {
+        min-height: 40px;
+        padding: 0.5rem 0.875rem;
+      }
+
+      /* Pause button keeps clear of the arena edge on small screens */
+      #btnPauseGame {
+        top: 0.5rem;
+        right: 0.5rem;
+      }
+
+      /* Leaderboard modal uses the whole small screen */
+      #leaderboardModal {
+        padding: 0.375rem;
+      }
+      #leaderboardModal .pixel-box {
+        max-height: 96dvh;
+      }
+      #lbListContainer {
+        padding: 0.5rem;
+      }
+
+      /* Result certificate screen fits the phone width */
+      #resultScreen {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      /* Very small phones: shrink the virtual pad so it covers less of the game */
+      #joystickZone {
+        width: 8.75rem;
+        height: 8.75rem;
+        bottom: 0.5rem;
+        left: 0.5rem;
+      }
+      #joystickBase {
+        width: 6.25rem;
+        height: 6.25rem;
+      }
+
+      /* 16px input text stops iOS Safari auto-zoom when the field is focused */
+      #usernameInput {
+        font-size: 16px;
+      }
+    }
   </style>
 </head>
 <body class="p-2 sm:p-4">
@@ -474,6 +561,11 @@
         <canvas id="gameCanvas" width="800" height="450" class="w-full h-auto block"></canvas>
         <!-- Subtle Retro CRT Scanlines -->
         <div class="crt-scanlines absolute inset-0"></div>
+
+        <!-- Pause / Resume (mid-run only, P key works too) -->
+        <button type="button" id="btnPauseGame" class="hidden absolute top-2 right-2 z-30 pixel-btn bg-slate-700/95 text-white px-3 py-2 rounded text-sm font-black items-center gap-1" title="暫停 / 繼續 (P)">
+          <span id="pauseBtnIcon">⏸</span><span id="pauseBtnLabel">暫停</span>
+        </button>
 
         <!-- Overlapping Roblox-Style Virtual Controls -->
         <div id="mobileControls" class="hidden absolute inset-0 z-20 pointer-events-none select-none">
@@ -2555,6 +2647,7 @@
 
     // States: 'MENU' | 'COUNTDOWN' | 'PLAYING' | 'WIN_CUTSCENE' | 'LOSE_CUTSCENE' | 'RESULT'
     let gameState = 'MENU';
+    let isPaused = false;
     let world = null;
     let lastTimestamp = 0;
 
@@ -3149,6 +3242,7 @@
       if (world.countdownTimer <= 0) {
         world.countdownTimer = 0;
         gameState = 'PLAYING';
+        updatePauseButton();
         audio.playCountdownBeep(true);
         audio.startBgm();
         addPopup(world.player.x + 25, world.player.y - 42, '🚆 衝呀！！GO!', '#facc15', '#000000', 1.1);
@@ -4613,10 +4707,13 @@
         renderHUD();
         renderCountdownOverlay();
       } else if (gameState === 'PLAYING' && world) {
-        updateSimulation(dt);
+        // When paused, updateSimulation() is skipped entirely: the countdown
+        // timer, player, obstacles and scoring all freeze, but the frozen
+        // frame keeps rendering underneath the pause overlay.
+        if (!isPaused) updateSimulation(dt);
 
         ctx.save();
-        if (world.shakeTimer > 0) {
+        if (!isPaused && world.shakeTimer > 0) {
           const dx = (Math.random() - 0.5) * world.shakeIntensity * 2;
           const dy = (Math.random() - 0.5) * world.shakeIntensity * 2;
           ctx.translate(dx, dy);
@@ -4626,6 +4723,7 @@
         ctx.restore();
 
         renderHUD();
+        if (isPaused) renderPauseOverlay();
       } else if ((gameState === 'WIN_CUTSCENE' || gameState === 'LOSE_CUTSCENE') && world) {
         updateCutscene(dt);
         renderTrainCutscene(gameState === 'WIN_CUTSCENE');
@@ -4635,9 +4733,69 @@
     }
 
     // ============================================================================
+    // PAUSE (mid-run only): updateSimulation() is the single place that advances
+    // the 30s timer, the player, obstacles and scoring, so gating it in
+    // gameLoop freezes the whole run. Pause can only engage in 'PLAYING' —
+    // menu, countdown, cutscenes and the result screen ignore it.
+    // ============================================================================
+    function renderPauseOverlay() {
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fillRect(W / 2 - 170, H / 2 - 52, 340, 104);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(W / 2 - 170, H / 2 - 52, 340, 104);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 26px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⏸ 已暫停 PAUSED', W / 2, H / 2 - 8);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 14px "Noto Sans TC", sans-serif';
+      ctx.fillText('撳 ▶ 繼續掣 或 P 鍵繼續', W / 2, H / 2 + 28);
+    }
+
+    function updatePauseButton() {
+      const btn = document.getElementById('btnPauseGame');
+      if (!btn) return;
+      const icon = document.getElementById('pauseBtnIcon');
+      const label = document.getElementById('pauseBtnLabel');
+      if (icon) icon.textContent = isPaused ? '▶' : '⏸';
+      if (label) label.textContent = isPaused ? '繼續' : '暫停';
+      const inRun = gameState === 'PLAYING';
+      btn.classList.toggle('hidden', !inRun);
+      btn.classList.toggle('flex', inRun);
+    }
+
+    function setPaused(next) {
+      if (gameState !== 'PLAYING' || !world) {
+        isPaused = false;
+        updatePauseButton();
+        return;
+      }
+      isPaused = !!next;
+      resetAllInputs();
+      if (isPaused) {
+        audio.stopBgm();
+      } else {
+        audio.startBgm();
+      }
+      updatePauseButton();
+    }
+
+    function togglePause() {
+      setPaused(!isPaused);
+    }
+
+    // ============================================================================
     // 9. HIGH-RESOLUTION CERTIFICATE GENERATOR & CLOUD SCORE SUBMISSION
     // ============================================================================
     function startTrainCutscene(cleared) {
+      isPaused = false;
+      updatePauseButton();
       audio.stopBgm();
       audio.focusMode = false;
       resetAllInputs();
@@ -5064,6 +5222,8 @@
 
     function showMenu() {
       gameState = 'MENU';
+      isPaused = false;
+      updatePauseButton();
       audio.stopBgm();
       audio.focusMode = false;
       resetAllInputs();
@@ -5083,6 +5243,8 @@
 
       initGame();
       gameState = 'COUNTDOWN';
+      isPaused = false;
+      updatePauseButton();
 
       if (isTouchOrTabletDevice()) {
         document.documentElement.classList.add('is-touch-device');
@@ -5239,6 +5401,7 @@
     });
 
     document.getElementById('btnStartGame').addEventListener('click', startNewRun);
+    document.getElementById('btnPauseGame').addEventListener('click', togglePause);
     document.getElementById('btnPlayAgain').addEventListener('click', startNewRun);
     document.getElementById('btnBackToMenu').addEventListener('click', showMenu);
     document.getElementById('btnResultToMenu').addEventListener('click', showMenu);
@@ -5282,6 +5445,7 @@
       if (e.code === 'Space') keys.jump = true;
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys.sprint = true;
       if (e.code === 'KeyE' || e.code === 'KeyF') triggerCharacterSkill();
+      if (e.code === 'KeyP') togglePause();
     });
 
     window.addEventListener('keyup', e => {

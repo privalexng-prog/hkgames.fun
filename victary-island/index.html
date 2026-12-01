@@ -178,6 +178,29 @@
       color: #ecfdf5;
     }
 
+    /* 遊戲暫停提示覆蓋層（唔擋操作，純顯示） */
+    #pause-overlay {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 70;
+      display: none;
+      background: rgba(9, 13, 22, 0.88);
+      border: 3px solid #ffd43b;
+      border-radius: 8px;
+      box-shadow: 0 6px 0 #090d16;
+      color: #ffd43b;
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      padding: 18px 34px;
+      pointer-events: none;
+    }
+    #pause-overlay.open {
+      display: block;
+    }
+
     /* 16-bit 悠閒音樂歌單迷你播放器 */
     .music-player-bar {
       padding: 6px 10px;
@@ -1293,6 +1316,7 @@
     <!-- 16-bit 悠閒音樂歌單控制列 -->
     <div class="music-player-bar" id="music-bar">
       <button id="bgm-toggle-btn" class="music-mini-btn hud-btn-music" type="button" title="播放/暫停 16-bit 悠閒音樂 (B)">🎵 音樂:開</button>
+      <button id="pause-toggle-btn" class="music-mini-btn" type="button" title="暫停/繼續遊戲 (P)">⏸ 暫停</button>
       <button id="bgm-prev-btn" class="music-mini-btn" type="button" title="上一首">⏮</button>
       <span id="music-track-label" class="music-track-info">♪ 01. 維多利海風 (點擊畫面播放)</span>
       <button id="bgm-next-btn" class="music-mini-btn" type="button" title="下一首 (N)">⏭</button>
@@ -1312,6 +1336,9 @@
 
   <!-- 浮動提示訊息容器 -->
   <div id="toast-container"></div>
+
+  <!-- 遊戲暫停提示 -->
+  <div id="pause-overlay">⏸ 已暫停 PAUSED</div>
 
   <!-- 維多利海濱排球場互動對戰計分列 -->
   <div id="volleyball-hud">
@@ -4418,7 +4445,7 @@
         dir: 'down',
         x: 41.8 * TILE_SIZE,
         y: 14.0 * TILE_SIZE,
-        waypoints: [[41.8, 13.0], [41.8, 29.85], [35.0, 29.85], [35.0, 13.0]],
+        waypoints: [[41.8, 12.6], [41.8, 29.85], [35.0, 29.85], [35.0, 12.6]],
         wpIndex: 1,
         speed: 132,
         frameColor: '#0d9488',
@@ -4894,6 +4921,13 @@
         if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
         e.preventDefault();
         toggleControlsVisibility();
+      }
+
+      if (code === 'KeyP') {
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+        e.preventDefault();
+        togglePause();
       }
 
       if (code === 'Escape') {
@@ -5393,6 +5427,10 @@
       const on = ChillBGM.toggle();
       showToast(on ? `🎵 已開啟悠閒音樂：${ChillBGM.getCurrentTitle()}` : '🔇 已暫停背景音樂');
     });
+    document.getElementById('pause-toggle-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      togglePause();
+    });
     document.getElementById('bgm-prev-btn').addEventListener('click', () => {
       SoundFX.unlock();
       const title = ChillBGM.nextTrack(-1);
@@ -5628,10 +5666,45 @@
       return checkBoxCollision(px, py, 11, -2, 14);
     }
 
+    // 車輛／單車專用：檢查行進方向正前方近距離（0.9 格內、橫向 0.5 格內）有冇行人
+    // （玩家或島民），有就回傳 true 等車輛停低讓人過，唔會撞穿人
+    function personAhead(x, y, dirX, dirY) {
+      const aheadDist = TILE_SIZE * 0.9;
+      const lateralTol = TILE_SIZE * 0.5;
+      const hit = (p) => {
+        if (!p) return false;
+        const rx = p.x - x;
+        const ry = p.y - y;
+        const forward = rx * dirX + ry * dirY;
+        if (forward <= 0 || forward > aheadDist) return false;
+        const lateral = Math.abs(rx * dirY - ry * dirX);
+        return lateral < lateralTol;
+      };
+      if (hit(player)) return true;
+      if (typeof npcs !== 'undefined' && Array.isArray(npcs)) {
+        for (let i = 0; i < npcs.length; i++) {
+          if (hit(npcs[i])) return true;
+        }
+      }
+      return false;
+    }
+
     let stepSoundCooldown = 0;
     let clockUiTimer = 0;
 
+    // 遊戲暫停狀態（P 鍵或暫停掣切換）：暫停時凍結成個 update，但 render 照常運行
+    let isPaused = false;
+    function togglePause() {
+      isPaused = !isPaused;
+      const btn = document.getElementById('pause-toggle-btn');
+      if (btn) btn.textContent = isPaused ? '▶ 繼續' : '⏸ 暫停';
+      const overlay = document.getElementById('pause-overlay');
+      if (overlay) overlay.classList.toggle('open', isPaused);
+      showToast(isPaused ? '⏸ 遊戲已暫停' : '▶ 遊戲繼續');
+    }
+
     function update(dt) {
+      if (isPaused) return;
       WorldTime.update(dt);
       clockUiTimer += dt;
       if (clockUiTimer >= 0.5) {
@@ -5765,8 +5838,23 @@
             cyc.dir = dy < 0 ? 'up' : 'down';
           }
           const stepDist = Math.min(dist, cyc.speed * dt);
-          cyc.x += (dx / dist) * stepDist;
-          cyc.y += (dy / dist) * stepDist;
+          const mvx = dx / dist;
+          const mvy = dy / dist;
+          // 前方有行人就停低讓人過；撞牆就沿牆滑行，三路唔通先跳下一個路點（同行人 NPC 規則一致）
+          if (!personAhead(cyc.x, cyc.y, mvx, mvy)) {
+            const nx = cyc.x + mvx * stepDist;
+            const ny = cyc.y + mvy * stepDist;
+            if (checkBoxCollision(nx, ny, 9, -2, 12)) {
+              cyc.x = nx;
+              cyc.y = ny;
+            } else if (nx !== cyc.x && checkBoxCollision(nx, cyc.y, 9, -2, 12)) {
+              cyc.x = nx;
+            } else if (ny !== cyc.y && checkBoxCollision(cyc.x, ny, 9, -2, 12)) {
+              cyc.y = ny;
+            } else {
+              cyc.wpIndex = (cyc.wpIndex + 1) % cyc.waypoints.length;
+            }
+          }
         }
       });
 
@@ -5813,8 +5901,23 @@
           const yieldFactor = (distToPlayer < TILE_SIZE * 2.1 && dot > 0) ? 0.25 : 1.0;
 
           const stepDist = Math.min(dist, c.speed * yieldFactor * dt);
-          c.x += (dx / dist) * stepDist;
-          c.y += (dy / dist) * stepDist;
+          const mvx = dx / dist;
+          const mvy = dy / dist;
+          // 前方有行人就成架停低讓人過；車身碰撞箱已逐段核對環島路線，撞牆就沿牆滑行，三路唔通先跳下一個路點
+          if (!personAhead(c.x, c.y, mvx, mvy)) {
+            const nx = c.x + mvx * stepDist;
+            const ny = c.y + mvy * stepDist;
+            if (checkBoxCollision(nx, ny, 14, -2, 12)) {
+              c.x = nx;
+              c.y = ny;
+            } else if (nx !== c.x && checkBoxCollision(nx, c.y, 14, -2, 12)) {
+              c.x = nx;
+            } else if (ny !== c.y && checkBoxCollision(c.x, ny, 14, -2, 12)) {
+              c.y = ny;
+            } else {
+              c.wpIndex = (c.wpIndex + 1) % c.waypoints.length;
+            }
+          }
         }
       });
 

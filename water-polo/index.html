@@ -924,6 +924,7 @@
         <button id="btn-mp-lobby" class="retro-mini-btn" style="border-color:#ffd541;color:#ffd541;" title="1v1 好友房間對戰">🌐 1v1連機</button>
         <button id="btn-toggle-pad" class="retro-mini-btn" title="切換虛擬按鍵">🎮 手掣</button>
         <button id="btn-toggle-audio" class="retro-mini-btn" title="開關音效與晶片音樂">🔊 音效</button>
+        <button id="btn-pause" class="retro-mini-btn" title="暫停 / 繼續 (P)">⏸ 暫停</button>
         <button id="btn-help" class="retro-mini-btn">❓ 玩法</button>
         <button id="btn-home" class="retro-mini-btn hidden">🏠 主頁</button>
       </div>
@@ -1885,6 +1886,7 @@
 
     const game = {
       screen: 'menu', // 'menu' | 'countdown' | 'playing' | 'period_break' | 'penalty_shot' | 'shootout' | 'goal_celeb' | 'summary'
+      paused: false, // 本地暫停（⏸掣 / P 鍵）：只凍結單機比賽；連機 1v1 時停用，唔會影響 WebSocket 同步或遠端對手
       mode: 'classic7',
       effectiveRules: 'classic7', // 'classic7' | 'classic5' | 'beach'
       time: 0,
@@ -2768,6 +2770,8 @@
       game.periodTime = 60;
       game.scoreRed = 0;
       game.scoreBlue = 0;
+      game.paused = false;
+      updatePauseButton();
       game.stats = { goals: 0, blocks: 0, steals: 0 };
       game.ripples = [];
       game.splashes = [];
@@ -3641,10 +3645,31 @@
     // ============================================================================
     // 10. PHYSICS, COUNTDOWN/SWIM-OFF, PENALTY DUEL & AI UPDATE LOOP
     // ============================================================================
-    function updateGame(rawDt) {
-      game.time += rawDt;
-      updateParticles(rawDt);
+    // ==========================================================================
+    // ⏸ 本地暫停（單機專用）：⏸掣 / P 鍵切換，凍結比賽時鐘、球員/AI、波物理與入球
+    // 連機安全：1v1 連機（mp.active）時 togglePause 直接無效、暫停掣亦會 disable，
+    // 所以暫停永遠唔會截停 WebSocket ping、主機權威同步（state snapshot）或遠端對手。
+    // ==========================================================================
+    const PAUSABLE_SCREENS = ['countdown', 'playing', 'period_break', 'penalty_shot', 'shootout', 'goal_celeb'];
 
+    function updatePauseButton() {
+      const btn = document.getElementById('btn-pause');
+      if (!btn) return;
+      btn.disabled = mp.active;
+      btn.textContent = game.paused ? '▶ 繼續' : '⏸ 暫停';
+      btn.title = mp.active ? '連機對戰中不可暫停' : '暫停 / 繼續 (P)';
+    }
+
+    function togglePause() {
+      if (mp.active) return; // 連機中唔准暫停：唔好試圖暫停遠端對手或干擾 socket
+      if (!PAUSABLE_SCREENS.includes(game.screen)) return;
+      game.paused = !game.paused;
+      updatePauseButton();
+      audio.sfxClick();
+    }
+
+    function updateGame(rawDt) {
+      // WebSocket 保活 ping 唔受暫停影響（位置喺暫停閘門之前，socket 永遠唔會因暫停而斷）
       if (mp.active && mp.ws && mp.ws.readyState === WebSocket.OPEN) {
         mp.pingTimer += rawDt;
         if (mp.pingTimer >= 2.0) {
@@ -3652,6 +3677,14 @@
           sendMpMessage({ type: 'ping', ts: performance.now() });
         }
       }
+
+      // ⏸ 暫停閘門：跳過所有比賽狀態更新（時鐘/球員/波/入球全凍結），renderGame 照常繪製並疊加暫停畫面
+      if (game.paused) {
+        return;
+      }
+
+      game.time += rawDt;
+      updateParticles(rawDt);
 
       if (game.screen === 'menu' || game.screen === 'summary') {
         return;
@@ -5358,6 +5391,16 @@
         drawOutlinedText(ctx, game.goalBannerText, LOGICAL_W / 2, 304, 34, '#ffd541', '#d92638', 5);
         drawOutlinedText(ctx, `紅隊 ${game.scoreRed}  -  ${game.scoreBlue} 藍隊`, LOGICAL_W / 2, 342, 20, '#ffffff', '#061324', 3);
       }
+
+      if (game.paused) {
+        drawPixelRect(ctx, 0, 0, LOGICAL_W, LOGICAL_H, 'rgba(6, 19, 36, 0.55)');
+        drawPixelRect(ctx, 310, 245, 500, 120, 'rgba(6, 19, 36, 0.92)');
+        ctx.strokeStyle = '#ffd541';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(310, 245, 500, 120);
+        drawOutlinedText(ctx, '⏸ 已暫停 PAUSED', LOGICAL_W / 2, 298, 34, '#ffd541', '#061324', 5);
+        drawOutlinedText(ctx, '按 P 鍵或「▶ 繼續」按鈕恢復比賽', LOGICAL_W / 2, 338, 17, '#ffffff', '#061324', 3);
+      }
     }
 
     function renderShootoutHUD() {
@@ -5572,6 +5615,8 @@
         disconnectMultiplayer();
       }
       game.screen = 'menu';
+      game.paused = false;
+      updatePauseButton();
       game.shootout.active = false;
       document.getElementById('summary-overlay').classList.add('hidden');
       document.getElementById('menu-overlay').classList.remove('hidden');
@@ -5658,6 +5703,10 @@
       e.target.textContent = on ? '🔊 音效' : '🔇 靜音';
     });
 
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      togglePause();
+    });
+
     document.getElementById('btn-help').addEventListener('click', () => {
       document.getElementById('help-modal').classList.remove('hidden');
       audio.sfxClick();
@@ -5686,6 +5735,7 @@
       if (code === 'KeyJ' || code === 'KeyZ') keys.pass = true;
       if (code === 'KeyK' || code === 'KeyX' || code === 'Space') keys.shoot = true;
       if (code === 'KeyL' || code === 'ShiftLeft' || code === 'ShiftRight') keys.sprint = true;
+      if (code === 'KeyP') togglePause();
     });
 
     window.addEventListener('keyup', e => {

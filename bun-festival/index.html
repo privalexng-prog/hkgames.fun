@@ -237,6 +237,9 @@
         <button id="btnMute" title="音效開關" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
           🔊 聲效
         </button>
+        <button id="btnPause" title="暫停 / 繼續 (P)" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[9px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
+          ⏸ 暫停
+        </button>
       </div>
     </div>
   </header>
@@ -418,6 +421,18 @@
   </div>
 
   <!-- GAME OVER OVERLAY (Safely padded below #topSystemBar on all devices) -->
+  <!-- Pause Overlay (只喺 PLAYING 時以 ⏸ 掣 / P 鍵觸發，計時完全凍結) -->
+  <div id="pauseScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[calc(max(0.35rem,env(safe-area-inset-top))+2.5rem)] sm:px-5 sm:pb-5 sm:pt-[calc(max(0.35rem,env(safe-area-inset-top))+2.85rem)] bg-slate-950/75 backdrop-blur-[2px] pointer-events-auto">
+    <div class="pixel-box w-full max-w-xs p-4 sm:p-6 flex flex-col gap-3.5 text-center">
+      <h2 class="text-xl sm:text-2xl font-black text-amber-300 pixel-text">⏸ 已暫停 PAUSED</h2>
+      <p class="text-xs text-slate-300">計時器同包山都停晒，放心休息下先。</p>
+      <button id="btnResume" class="pixel-btn px-5 py-3 text-sm sm:text-base font-black tracking-wider whitespace-nowrap">
+        ▶ 繼續
+      </button>
+      <p class="text-[10px] text-slate-400">按 P 鍵都可以繼續</p>
+    </div>
+  </div>
+
   <div id="gameOverScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[calc(max(0.35rem,env(safe-area-inset-top))+2.5rem)] sm:px-5 sm:pb-5 sm:pt-[calc(max(0.35rem,env(safe-area-inset-top))+2.85rem)] bg-slate-950/75 backdrop-blur-[2px] pointer-events-auto">
     <div class="pixel-box w-full max-w-xl max-h-full overflow-y-auto custom-scroll p-4 sm:p-6 flex flex-col gap-3.5">
 
@@ -2101,6 +2116,7 @@
 
         // State machine: TITLE_SCREEN | COUNTDOWN | PLAYING | GAME_OVER
         this.state = 'TITLE_SCREEN';
+        this.paused = false;
         this.matchDuration = 90.0;
         this.timeLeft = 90.0;
         this.countdownTimer = 0;
@@ -2155,6 +2171,7 @@
           if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
             this.input.slide = true;
           }
+          if (e.code === 'KeyP' && !e.repeat) this.togglePause();
         });
 
         window.addEventListener('keyup', (e) => {
@@ -2178,6 +2195,23 @@
         document.getElementById('btnToggleTouch').addEventListener('click', () => {
           this.touchControls.toggleVisibility();
         });
+
+        // Pause / Resume Buttons (⏸ 掣與遮罩上嘅 ▶ 繼續掣)
+        document.getElementById('btnPause').addEventListener('click', () => this.togglePause());
+        document.getElementById('btnResume').addEventListener('click', () => this.togglePause());
+      }
+
+      // 暫停 / 繼續：只喺 PLAYING 狀態生效，暫停期間 update() 完全凍結（純本機，唔影響排行榜 API）
+      setPaused(value) {
+        this.paused = value && this.state === 'PLAYING';
+        document.getElementById('pauseScreen').classList.toggle('hidden', !this.paused);
+        document.getElementById('btnPause').textContent = this.paused ? '▶ 繼續' : '⏸ 暫停';
+        if (this.paused) this.touchControls.resetInputs();
+      }
+
+      togglePause() {
+        if (this.state !== 'PLAYING') return;
+        this.setPaused(!this.paused);
       }
 
       async refreshOnlineLeaderboard() {
@@ -2244,6 +2278,7 @@
 
         // Start 5-second pre-game countdown before the gong sounds!
         this.state = 'COUNTDOWN';
+        this.setPaused(false);
         this.countdownTimer = 5.0;
         this.lastCountdownDigit = 6;
         this.timeLeft = this.matchDuration;
@@ -2541,6 +2576,8 @@
       }
 
       update(dt) {
+        // 暫停時完全凍結：90 秒計時、攀爬、危險與動畫都唔郁（gameLoop 照常 render 當前格）
+        if (this.paused) return;
         this.elapsedTime += dt;
         this.updateFireworks(dt);
 
