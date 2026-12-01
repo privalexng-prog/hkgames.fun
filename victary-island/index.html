@@ -3966,6 +3966,11 @@
         }
       });
 
+      // 街燈燈柱基座實體碰撞（燈柱好幼，只擋底部基座範圍，唔會造成空氣牆）
+      streetLamps.forEach(([lx, ly]) => {
+        addSolidRect(lx - 0.085, ly - 0.09, 0.17, 0.18);
+      });
+
       // 12. 世界地標清晰招牌名牌
       const worldLabels = [
         { tx: 12, ty: 5.5, title: '多利游泳池', sub: 'Dolly Swimming Pool' },
@@ -5725,6 +5730,11 @@
           const ny = npc.y + (dy / dist) * stepDist;
           if (checkBoxCollision(nx, ny, 9, -2, 12)) {
             npc.x = nx;
+            npc.y = ny;
+          } else if (checkBoxCollision(nx, npc.y, 9, -2, 12)) {
+            // 撞牆時改沿牆滑行（先試橫移），唔再成段路徑放棄
+            npc.x = nx;
+          } else if (checkBoxCollision(npc.x, ny, 9, -2, 12)) {
             npc.y = ny;
           } else {
             npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
