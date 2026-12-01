@@ -5087,7 +5087,7 @@
     });
 
     // ============================================================================
-    // 6.5 維多利公園遊客簽名板 (Signature Board) 系統（支援 localStorage 永久保存）
+    // 6.5 維多利公園遊客簽名板 (Signature Board) 系統（雲端 KV 同步 + localStorage 快取/離線後備）
     // ============================================================================
     const SIG_STORAGE_KEY = 'victary_island_guestbook_v1';
     const defaultSignatures = [
@@ -5121,10 +5121,43 @@
       }
     }
 
+    // ☁️ 雲端簽名板：worker.js 嘅 /api/signatures（SIGNATURES_KV）
+    const SIG_API_URL = '/api/signatures';
+    let cloudSignatures = null; // null = 未載入/離線，改用本機記錄
+
+    function mapCloudSignature(s) {
+      return {
+        name: s.name || '',
+        badge: s.badge || '🏝️ 到此一遊',
+        color: s.color || '#fef08a',
+        msg: s.message || '',
+        time: s.date || ''
+      };
+    }
+
+    async function fetchCloudSignatures() {
+      try {
+        const res = await fetch(SIG_API_URL);
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.signatures)) {
+          cloudSignatures = data.signatures.map(mapCloudSignature);
+          saveSignatures(cloudSignatures); // 順手同步做本機快取
+          return true;
+        }
+      } catch (err) {
+        // 離線/無法連接時靜默改用本機記錄
+      }
+      return false;
+    }
+
+    // 頁面載入時先喺背景攞一次雲端簽名，第一次開板就已經係最新
+    fetchCloudSignatures();
+
     function renderSignatureWall() {
       const board = document.getElementById('sig-corkboard');
       const countEl = document.getElementById('sig-total-count');
-      const list = loadSignatures();
+      const list = cloudSignatures !== null ? cloudSignatures : loadSignatures();
       countEl.textContent = `共 ${list.length} 張遊客簽名`;
       board.innerHTML = '';
 
@@ -5158,6 +5191,10 @@
       SoundFX.blip();
       renderSignatureWall();
       signatureModal.classList.add('open');
+      // 背景更新雲端簽名，攞到就即刻重畫簽名牆
+      fetchCloudSignatures().then(ok => {
+        if (ok && signatureModal.classList.contains('open')) renderSignatureWall();
+      });
     }
 
     function closeSignatureModal() {
@@ -5197,7 +5234,7 @@
       });
     });
 
-    document.getElementById('sig-form').addEventListener('submit', (e) => {
+    document.getElementById('sig-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nameInput = document.getElementById('sig-name-input');
       const msgInput = document.getElementById('sig-msg-input');
@@ -5205,16 +5242,39 @@
       const msgVal = (msgInput.value || '').trim();
       if (!nameVal || !msgVal) return;
 
-      const list = loadSignatures();
-      const nowTime = WorldTime.getFormatted();
-      list.unshift({
+      const localEntry = {
         name: nameVal,
         badge: selectedSigBadge,
         color: selectedSigColor,
         msg: msgVal,
-        time: `島上 ${nowTime}`
-      });
-      saveSignatures(list);
+        time: `島上 ${WorldTime.getFormatted()}`
+      };
+
+      // 先貼上雲端簽名板，所有遊客都睇到；失敗（離線）先退回本機儲存
+      let posted = false;
+      try {
+        const res = await fetch(SIG_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: nameVal, message: msgVal, badge: selectedSigBadge, color: selectedSigColor })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.signatures)) {
+            cloudSignatures = data.signatures.map(mapCloudSignature);
+            saveSignatures(cloudSignatures);
+            posted = true;
+          }
+        }
+      } catch (err) {
+        // 離線時靜默改用本機記錄
+      }
+      if (!posted) {
+        const list = loadSignatures();
+        list.unshift(localEntry);
+        saveSignatures(list);
+        if (cloudSignatures !== null) cloudSignatures.unshift(localEntry);
+      }
       msgInput.value = '';
       renderSignatureWall();
       SoundFX.pinNote();
@@ -5792,6 +5852,7 @@
 
         if (dist < 4) {
           npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+          npc.dodgeDir = 0;
         } else {
           if (Math.abs(dx) > Math.abs(dy)) {
             npc.dir = dx < 0 ? 'left' : 'right';
@@ -5804,13 +5865,40 @@
           if (checkBoxCollision(nx, ny, 9, -2, 12)) {
             npc.x = nx;
             npc.y = ny;
-          } else if (checkBoxCollision(nx, npc.y, 9, -2, 12)) {
-            // 撞牆時改沿牆滑行（先試橫移），唔再成段路徑放棄
-            npc.x = nx;
-          } else if (checkBoxCollision(npc.x, ny, 9, -2, 12)) {
-            npc.y = ny;
+            npc.dodgeDir = 0;
           } else {
-            npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+            // 撞到障礙：先試全速沿軸滑行（用全步唔用比例步，否則貼牆嗰軸得返龜速蠕動，睇落似黐死）
+            const horiz = Math.abs(dx) >= Math.abs(dy);
+            const fwdStep = horiz ? Math.sign(dx) * stepDist : Math.sign(dy) * stepDist;
+            let moved = false;
+            if (npc.dodgeDir) {
+              // 已經繞緊障礙（例如燈柱）：堅持同一個方向繞，唔好俾滑行拉返轉頭
+              const cands = horiz
+                ? [[npc.x + fwdStep, npc.y], [npc.x, npc.y + npc.dodgeDir * stepDist], [npc.x + fwdStep, npc.y + npc.dodgeDir * stepDist]]
+                : [[npc.x, npc.y + fwdStep], [npc.x + npc.dodgeDir * stepDist, npc.y], [npc.x + npc.dodgeDir * stepDist, npc.y + fwdStep]];
+              for (const [cx, cy] of cands) {
+                if (checkBoxCollision(cx, cy, 9, -2, 12)) { npc.x = cx; npc.y = cy; moved = true; break; }
+              }
+            } else if (dx !== 0 && checkBoxCollision(npc.x + Math.sign(dx) * stepDist, npc.y, 9, -2, 12)) {
+              npc.x += Math.sign(dx) * stepDist;
+              moved = true;
+            } else if (dy !== 0 && checkBoxCollision(npc.x, npc.y + Math.sign(dy) * stepDist, 9, -2, 12)) {
+              npc.y += Math.sign(dy) * stepDist;
+              moved = true;
+            } else {
+              // 正面撞住細障礙：記住繞行方向，側步繞過去
+              for (const sgn of [1, -1]) {
+                const cx = horiz ? npc.x : npc.x + sgn * stepDist;
+                const cy = horiz ? npc.y + sgn * stepDist : npc.y;
+                if (checkBoxCollision(cx, cy, 9, -2, 12)) {
+                  npc.x = cx; npc.y = cy; npc.dodgeDir = sgn; moved = true; break;
+                }
+              }
+            }
+            if (!moved) {
+              npc.dodgeDir = 0;
+              npc.wpIndex = (npc.wpIndex + 1) % npc.waypoints.length;
+            }
           }
           npc.stepTimer += dt;
           if (npc.stepTimer >= 0.18) {
