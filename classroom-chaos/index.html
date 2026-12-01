@@ -3344,7 +3344,7 @@
           listEl.innerHTML = '';
 
           try {
-            const res = await fetch('/api/leaderboard', {
+            const res = await fetch('/api/leaderboard?game=classroom_chaos', {
               method: 'GET',
               headers: { 'Accept': 'application/json' }
             });
@@ -3426,7 +3426,7 @@
           };
 
           try {
-            const res = await fetch('/api/leaderboard', {
+            const res = await fetch('/api/leaderboard?game=classroom_chaos', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)

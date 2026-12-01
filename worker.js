@@ -248,6 +248,63 @@ async function handleBunSubmitScore(request, env) {
 }
 
 // ============================================================================
+// 課室大亂鬥：全球代課榮譽榜（共用 LEADERBOARD_KV）
+// ============================================================================
+const CLASSROOM_LB_KV_KEY = 'lb:classroom_chaos:best-teacher';
+
+function sortClassroomEntries(list) {
+  return list.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return (a.timestamp || 0) - (b.timestamp || 0);
+  });
+}
+
+async function handleClassroomLeaderboard(request, env) {
+  const corsHeaders = getBunCorsHeaders();
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+  if (!env.LEADERBOARD_KV) {
+    return new Response(JSON.stringify({ ok: false, error: '尚未綁定 LEADERBOARD_KV' }), { status: 500, headers: corsHeaders });
+  }
+
+  if (request.method === 'GET') {
+    const raw = await env.LEADERBOARD_KV.get(CLASSROOM_LB_KV_KEY);
+    const entries = raw ? JSON.parse(raw) : [];
+    return new Response(JSON.stringify({ ok: true, entries: sortClassroomEntries(entries) }), { headers: corsHeaders });
+  }
+
+  if (request.method === 'POST') {
+    try {
+      const body = await request.json();
+      const name = String(body.name || '').trim().slice(0, 16);
+      if (!name) {
+        return new Response(JSON.stringify({ ok: false, error: '未提供老師名稱' }), { status: 400, headers: corsHeaders });
+      }
+      const entry = {
+        id: String(body.id || `${Date.now()}`).slice(0, 40),
+        name,
+        score: Math.max(0, Math.floor(Number(body.score) || 0)),
+        scolded: Math.max(0, Math.floor(Number(body.scolded) || 0)),
+        maxCombo: Math.max(0, Math.floor(Number(body.maxCombo) || 0)),
+        rank: String(body.rank || 'C').slice(0, 4),
+        timestamp: Number(body.timestamp) || Date.now()
+      };
+      const raw = await env.LEADERBOARD_KV.get(CLASSROOM_LB_KV_KEY);
+      const entries = raw ? JSON.parse(raw) : [];
+      entries.push(entry);
+      const topEntries = sortClassroomEntries(entries).slice(0, 100);
+      await env.LEADERBOARD_KV.put(CLASSROOM_LB_KV_KEY, JSON.stringify(topEntries));
+      return new Response(JSON.stringify({ ok: true, entries: topEntries }), { headers: corsHeaders });
+    } catch (err) {
+      return new Response(JSON.stringify({ ok: false, error: '資料格式錯誤' }), { status: 400, headers: corsHeaders });
+    }
+  }
+
+  return new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), { status: 405, headers: corsHeaders });
+}
+
+// ============================================================================
 // 維他利島公園：遊客簽名板（到此一遊）全球雲端 API（共用 LEADERBOARD_KV）
 // ============================================================================
 // ============================================================================
@@ -339,6 +396,9 @@ export default {
 
     // 1. 排行榜路由（自動區分「長洲搶包山」與「地鐵轉車生存戰」）
     if (url.pathname === '/api/leaderboard' || url.pathname === '/api/leaderboard/') {
+      if (url.searchParams.get('game') === 'classroom_chaos') {
+        return handleClassroomLeaderboard(request, env);
+      }
       const isMtrQuery =
         url.searchParams.has('station') ||
         url.searchParams.has('difficulty') ||
