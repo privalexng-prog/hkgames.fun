@@ -582,6 +582,51 @@
       margin: 10px 0 0;
     }
 
+    /* 夜市串燒小遊戲視窗 */
+    #skewer-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.78);
+      z-index: 68;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    #skewer-modal.open {
+      display: flex;
+    }
+
+    .skewer-window {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 4px solid #ffd43b;
+      box-shadow: 0 0 0 4px #090d16, 0 16px 36px rgba(0, 0, 0, 0.8);
+      border-radius: 8px;
+      color: #f8fafc;
+      animation: popUp 0.18s ease-out;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .skewer-desc {
+      font-size: 13px;
+      color: #e2e8f0;
+      margin: 0 0 10px;
+      line-height: 1.5;
+    }
+
+    #skewer-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      background: #292524;
+    }
+
     #rpg-dialog-box {
       width: 100%;
       max-width: 680px;
@@ -1427,6 +1472,7 @@
     <div id="status-pills">
       <div id="speed-pill" class="status-pill">🍦 軟雪糕加速中：<span id="speed-timer">15</span>s</div>
       <div id="fish-pill" class="status-pill">🎣 釣獲寶物：<span id="fish-count">0</span> 件</div>
+      <div id="errand-pill" class="status-pill">📦 跑腿中：<span id="errand-text"></span></div>
     </div>
   </div>
 
@@ -1510,6 +1556,22 @@
         <a id="photo-download-btn" class="rpg-btn rpg-btn-primary" href="#" download="victary-island-photo.png">💾 儲存相片</a>
       </div>
       <p class="photo-tip">iPhone / iPad：撳「儲存相片」開到張圖之後，長按圖片揀「儲存圖片」，就可以分享去 IG 打卡啦！</p>
+    </div>
+  </div>
+
+  <!-- 夜市串燒小遊戲視窗 -->
+  <div id="skewer-modal" role="dialog" aria-modal="true">
+    <div class="skewer-window">
+      <div class="photo-header">
+        <h2>🔥 夜市串燒挑戰</h2>
+        <button id="skewer-close-btn" class="rpg-btn rpg-btn-secondary" type="button">離開 [ESC]</button>
+      </div>
+      <p class="skewer-desc">指針會喺燒烤爐上左右掃，等佢入到<b style="color:#facc15">金色區</b>嗰陣撳「燒！」或者按空白鍵出手！每局 3 串，總分 200 或以上有獎：移動加速 12 秒！</p>
+      <canvas id="skewer-canvas" width="520" height="240"></canvas>
+      <div class="photo-actions">
+        <button id="skewer-fire-btn" class="rpg-btn rpg-btn-primary" type="button">🔥 燒！[SPACE]</button>
+      </div>
+      <p class="photo-tip" id="skewer-status">第 1 / 3 串 · 分數：0</p>
     </div>
   </div>
 
@@ -3962,6 +4024,9 @@
         th: 4.9
       };
 
+      // 12 月限定開關：聖誕燈飾（唐樓燈串 + 公園聖誕樹）
+      const IS_DECEMBER = new Date().getMonth() === 11;
+
       // 9. 寫實港式唐樓商店街
       const tongLauConfigs = [
         { tx: 36, ty: 12, tw: 5, th: 5, wall: '#b8a99a', shade: '#8c7e70', awning: '#991b1b', signBg: '#7f1d1d', shopName: '🍜 龍灣米線風雲', seed: 1 },
@@ -3987,6 +4052,29 @@
             ctx.strokeRect(px + 4, py + 4, pw - 8, ph - 4);
 
             ArtHelper.drawCorrugatedAwning(ctx, px, py + ph - 72, pw, 14, b.awning, '#1e293b');
+
+            // 12 月限定：簷下聖誕燈串，彩色燈泡隨時間閃爍
+            if (IS_DECEMBER) {
+              const bulbCols = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#e879f9'];
+              const ly = py + ph - 52;
+              ctx.strokeStyle = 'rgba(9, 13, 22, 0.65)';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.moveTo(px + 8, ly);
+              ctx.quadraticCurveTo(px + pw / 2, ly + 13, px + pw - 8, ly);
+              ctx.stroke();
+              for (let bi = 0; bi <= 10; bi++) {
+                const bt = bi / 10;
+                const bx = px + 8 + (pw - 16) * bt;
+                const by = ly + Math.sin(bt * Math.PI) * 11 + 3;
+                ctx.fillStyle = bulbCols[(bi + b.seed) % bulbCols.length];
+                ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 0.006 + bi * 1.7 + b.seed);
+                ctx.beginPath();
+                ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalAlpha = 1;
+            }
 
             ctx.fillStyle = b.signBg;
             ctx.fillRect(px + 12, py + ph - 92, pw - 24, 22);
@@ -4050,6 +4138,144 @@
           }
         });
       });
+
+      // 11. 維多利夜市檔口（黃昏/夜晚先出現；實體碰撞由主程式按時段開關）
+      const nightMarketStalls = [
+        { tx: 34, ty: 10.9, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
+        { tx: 36, ty: 10.9, tw: 2, th: 2.3, name: '🔥 即燒串燒檔', canopy: '#ea580c', foodCol: '#b45309', seed: 2 },
+        { tx: 45, ty: 10.9, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 }
+      ];
+      nightMarketStalls.forEach(s => {
+        structures.push({
+          id: `nightstall_${s.seed}`,
+          name: s.name,
+          tx: s.tx, ty: s.ty, tw: s.tw, th: s.th,
+          draw(ctx, px, py, pw, ph, time, isNight) {
+            if (!isNight) return;
+            const base = py + ph;
+            // 地面暖光
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.13)';
+            ctx.beginPath(); ctx.ellipse(px + pw / 2, base - 4, pw * 0.62, 15, 0, 0, Math.PI * 2); ctx.fill();
+            // 檔身木櫃
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(px + 6, base - 34, pw - 12, 34);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(px + 6, base - 34, pw - 12, 6);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 6, base - 34, pw - 12, 34);
+            // 櫃面食物（圓點小食 + 蒸氣）
+            ctx.fillStyle = s.foodCol;
+            for (let fi = 0; fi < 6; fi++) {
+              ctx.beginPath();
+              ctx.arc(px + 18 + fi * ((pw - 36) / 5), base - 40, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
+            for (let si = 0; si < 3; si++) {
+              const sy2 = base - 52 - ((time * 0.02 + si * 14) % 26);
+              ctx.beginPath();
+              ctx.arc(px + 24 + si * 26 + Math.sin(time * 0.004 + si) * 3, sy2, 4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            // 兩支檔柱 + 條紋帳篷頂
+            ctx.fillStyle = '#57534e';
+            ctx.fillRect(px + 4, base - 96, 5, 62);
+            ctx.fillRect(px + pw - 9, base - 96, 5, 62);
+            for (let ci = 0; ci < 8; ci++) {
+              ctx.fillStyle = ci % 2 === 0 ? s.canopy : '#f8fafc';
+              ctx.fillRect(px + ci * (pw / 8), base - 108, pw / 8, 15);
+            }
+            ctx.strokeStyle = '#090d16';
+            ctx.strokeRect(px, base - 108, pw, 15);
+            // 招牌
+            ctx.fillStyle = '#fef9c3';
+            ctx.fillRect(px + pw / 2 - 52, base - 88, 104, 19);
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + pw / 2 - 52, base - 88, 104, 19);
+            ctx.fillStyle = '#7c2d12';
+            ctx.font = '900 11px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(s.name, px + pw / 2, base - 74);
+            // 帳篷邊燈泡（暖黃閃爍）
+            for (let bi = 0; bi <= 6; bi++) {
+              const bx = px + 6 + bi * ((pw - 12) / 6);
+              ctx.fillStyle = '#fde047';
+              ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 0.008 + bi * 1.3 + s.seed);
+              ctx.beginPath();
+              ctx.arc(bx, base - 90, 2.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+        });
+      });
+
+      // 12 月限定：公園聖誕樹（噴泉西面草地，12 月先出現）
+      if (IS_DECEMBER) {
+        structures.push({
+          id: 'christmas_tree',
+          name: '維多利公園聖誕樹',
+          tx: 21, ty: 20, tw: 3, th: 3,
+          solidRect: { tx: 22.2, ty: 22.35, tw: 0.6, th: 0.45 },
+          draw(ctx, px, py, pw, ph, time, isNight) {
+            const cx = px + pw / 2;
+            const gy = py + ph * 0.95;
+            // 雪白地墊 + 禮物盒
+            ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+            ctx.beginPath(); ctx.ellipse(cx, gy, pw * 0.47, 12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#b91c1c'; ctx.fillRect(px + 20, gy - 16, 20, 13);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(px + 28, gy - 16, 4, 13); ctx.fillRect(px + 20, gy - 10, 20, 3);
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(px + pw - 42, gy - 14, 17, 11);
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(px + pw - 35, gy - 14, 3, 11);
+            // 樹幹
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(cx - 6, gy - 22, 12, 18);
+            // 三層樹身
+            const tiers = [
+              { apex: gy - ph * 0.52, base: gy - ph * 0.04, w: pw * 0.86 },
+              { apex: gy - ph * 0.74, base: gy - ph * 0.28, w: pw * 0.66 },
+              { apex: gy - ph * 0.94, base: gy - ph * 0.50, w: pw * 0.44 }
+            ];
+            tiers.forEach(tr => {
+              ctx.fillStyle = '#166534';
+              ctx.beginPath();
+              ctx.moveTo(cx, tr.apex);
+              ctx.lineTo(cx - tr.w / 2, tr.base);
+              ctx.lineTo(cx + tr.w / 2, tr.base);
+              ctx.closePath(); ctx.fill();
+              ctx.fillStyle = '#15803d';
+              ctx.beginPath();
+              ctx.moveTo(cx, tr.apex);
+              ctx.lineTo(cx - tr.w / 2, tr.base);
+              ctx.lineTo(cx, tr.base);
+              ctx.closePath(); ctx.fill();
+            });
+            // 彩色掛飾（閃爍）
+            const baubleCols = ['#ef4444', '#facc15', '#38bdf8', '#e879f9', '#f8fafc'];
+            const baubles = [[-0.26, 0.16], [0.2, 0.2], [-0.1, 0.3], [0.3, 0.38], [-0.3, 0.42], [0.08, 0.48], [-0.14, 0.58], [0.18, 0.62], [0, 0.7]];
+            baubles.forEach(([fx, fy], i) => {
+              ctx.fillStyle = baubleCols[i % baubleCols.length];
+              ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 0.007 + i * 1.9);
+              ctx.beginPath();
+              ctx.arc(cx + fx * pw, gy - fy * ph, 3.4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+            // 樹頂金星
+            const starGlow = 0.7 + 0.3 * Math.sin(time * 0.005);
+            ctx.fillStyle = '#facc15';
+            ctx.globalAlpha = starGlow;
+            ctx.beginPath();
+            ctx.arc(cx, gy - ph * 0.97, isNight ? 7 : 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.fillRect(cx - 1.5, gy - ph * 0.97 - 8, 3, 16);
+            ctx.fillRect(cx - 8, gy - ph * 0.97 - 1.5, 16, 3);
+          }
+        });
+      }
 
       // 寫入建築碰撞箱（支援整格 solidBoxes 與精準像素 solidRect）
       structures.forEach(s => {
@@ -4314,6 +4540,16 @@
           type: 'photo',
           photoName: '維多利市政大樓 · 鐘樓',
           photoCaption: '島上地標，宏偉鐘樓。'
+        },
+        {
+          id: 'nightmarket',
+          tx: 36.5, ty: 12.6, radius: 1.7,
+          spawnTx: 36.5, spawnTy: 11.9,
+          prompt: '按 [E] 行維多利夜市 🌙',
+          icon: '🌙',
+          title: '維多利夜市',
+          subtitle: '老虎山站前 · 黃昏後開市',
+          type: 'nightmarket'
         }
       ];
 
@@ -5098,6 +5334,12 @@
         toggleControlsVisibility();
       }
 
+      if (code === 'Space' && skewerModal.classList.contains('open')) {
+        e.preventDefault();
+        skewerFire();
+        return;
+      }
+
       if (code === 'KeyP') {
         const activeTag = document.activeElement && document.activeElement.tagName;
         if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
@@ -5112,6 +5354,7 @@
           closeTeleportModal();
           closeSignatureModal();
           closePhotoModal();
+          closeSkewerGame();
         } else if (VolleyballGame.isJoined) {
           VolleyballGame.leaveMatch();
         }
@@ -5209,13 +5452,17 @@
     const photoModal = document.getElementById('photo-modal');
     const photoCanvas = document.getElementById('photo-canvas');
     const photoDownloadBtn = document.getElementById('photo-download-btn');
+    const skewerModal = document.getElementById('skewer-modal');
+    const skewerCanvas = document.getElementById('skewer-canvas');
+    const skewerStatus = document.getElementById('skewer-status');
 
     function isAnyModalOpen() {
       return dialogOverlay.classList.contains('open') ||
              newspaperModal.classList.contains('open') ||
              teleportModal.classList.contains('open') ||
              signatureModal.classList.contains('open') ||
-             photoModal.classList.contains('open');
+             photoModal.classList.contains('open') ||
+             skewerModal.classList.contains('open');
     }
 
     let dialogLinkAnim = null;
@@ -5537,6 +5784,252 @@
       const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
       c.textAlign = 'right';
       c.fillText(`${dateStr} · hkgames.fun`, PW - 30, 576);
+    }
+
+    // ============================================================================
+    // 6.07 NPC 跑腿任務：島民委託送貨，送到有加速獎勵；委託人頭頂有 ❗，收貨人有 ⭐
+    // ============================================================================
+    const Errands = {
+      active: null,
+      cooldowns: {},
+      defs: [
+        {
+          giver: '買餸芬姐', receiver: '晨運陳伯', item: '一袋餸菜',
+          ask: '「後生仔，幫吓手啦！呢袋餸菜趕住送去公園俾晨運陳伯，我個檔走唔開呀。送到佢手上就得，唔該晒！」',
+          thanks: '「哎呀，收到啦！芬姐啲餸菜最靚㗎，多謝你跑一趟！俾啲能量你 — 移動加速 12 秒，繼續做好事啦！」'
+        },
+        {
+          giver: '趕返工陳生', receiver: '港鐵站務員阿明', item: '一把雨傘',
+          ask: '「弊！我漏咗把遮喺站務員阿明嗰邊，我要衝去搭車啦！你可唔可以幫我拎返去俾阿明呀？唔該！」',
+          thanks: '「多謝你送返把遮嚟！陳生成日都咁大頭蝦㗎啦。俾啲能量你 — 移動加速 12 秒！」'
+        }
+      ],
+      giverDef(name) {
+        return this.defs.find(d => d.giver === name) || null;
+      },
+      canOffer(name) {
+        if (this.active) return false;
+        if (!this.giverDef(name)) return false;
+        return Date.now() > (this.cooldowns[name] || 0);
+      },
+      start(def) {
+        this.active = def;
+        document.getElementById('errand-text').textContent = `${def.item} → ${def.receiver}`;
+        document.getElementById('errand-pill').classList.add('active');
+      },
+      complete() {
+        const def = this.active;
+        this.active = null;
+        this.cooldowns[def.giver] = Date.now() + 120000;
+        document.getElementById('errand-pill').classList.remove('active');
+        player.boostTimer = Math.max(player.boostTimer, 12);
+        return def;
+      }
+    };
+
+    // ============================================================================
+    // 6.08 維多利夜市：黃昏後開市（檔口碰撞同步開關）+ 串燒檔即燒挑戰
+    // ============================================================================
+    const MARKET_STALL_TILES = [[34, 13], [35, 13], [45, 13], [46, 13]];
+    let marketCollisionOn = false;
+
+    function triggerNightMarket() {
+      if (!WorldTime.isNightOrDusk()) {
+        openDialog({
+          icon: '🌙',
+          title: '維多利夜市（未開市）',
+          subtitle: '老虎山站前空地 · 黃昏後開市',
+          text: '夜市要等黃昏入夜先開市！到時魚蛋檔、串燒檔同雞蛋仔檔會亮燈營業，串燒檔仲有即燒挑戰玩。\n\n（撳 [T] 可以跳去下一個時段，快啲等到夜晚）'
+        });
+        return;
+      }
+      openSkewerGame();
+    }
+
+    let skewerState = null;
+    let skewerRaf = null;
+    let skewerLastTs = null;
+
+    function openSkewerGame() {
+      SoundFX.blip();
+      skewerState = { round: 1, score: 0, pos: 0, dir: 1, phase: 'aim', phaseTimer: 0, lastResult: '' };
+      skewerStatus.textContent = '第 1 / 3 串 · 分數：0';
+      skewerModal.classList.add('open');
+      skewerLastTs = null;
+      if (skewerRaf) cancelAnimationFrame(skewerRaf);
+      skewerRaf = requestAnimationFrame(skewerLoop);
+    }
+
+    function closeSkewerGame() {
+      if (skewerRaf) {
+        cancelAnimationFrame(skewerRaf);
+        skewerRaf = null;
+      }
+      if (skewerModal.classList.contains('open')) {
+        SoundFX.close();
+        skewerModal.classList.remove('open');
+      }
+    }
+
+    document.getElementById('skewer-close-btn').addEventListener('click', closeSkewerGame);
+    document.getElementById('skewer-fire-btn').addEventListener('click', () => skewerFire());
+    skewerModal.addEventListener('click', (e) => {
+      if (e.target === skewerModal) closeSkewerGame();
+    });
+
+    function skewerZones(round) {
+      const goldHalf = [0.07, 0.06, 0.05][round - 1] || 0.05;
+      return { gold: [0.5 - goldHalf, 0.5 + goldHalf], silver: [0.32, 0.68] };
+    }
+
+    function skewerFire() {
+      if (!skewerState || skewerState.phase !== 'aim') return;
+      const z = skewerZones(skewerState.round);
+      const p = skewerState.pos;
+      let gained = 0;
+      if (p >= z.gold[0] && p <= z.gold[1]) {
+        gained = 120;
+        skewerState.lastResult = '🔥 完美！外脆內嫩 +120';
+      } else if (p >= z.silver[0] && p <= z.silver[1]) {
+        gained = 50;
+        skewerState.lastResult = '👌 唔錯，熟得啱啱好 +50';
+      } else {
+        gained = 0;
+        skewerState.lastResult = '💨 燒燶咗…… +0';
+      }
+      skewerState.score += gained;
+      skewerState.phase = 'result';
+      skewerState.phaseTimer = 1.0;
+      SoundFX.blip();
+    }
+
+    function skewerLoop(ts) {
+      if (!skewerModal.classList.contains('open')) {
+        skewerRaf = null;
+        return;
+      }
+      if (skewerLastTs === null) skewerLastTs = ts;
+      const dt = Math.min(0.05, (ts - skewerLastTs) / 1000);
+      skewerLastTs = ts;
+      const st = skewerState;
+      if (st.phase === 'aim') {
+        const speed = 0.55 + (st.round - 1) * 0.18;
+        st.pos += st.dir * speed * dt;
+        if (st.pos > 1) { st.pos = 1; st.dir = -1; }
+        if (st.pos < 0) { st.pos = 0; st.dir = 1; }
+      } else if (st.phase === 'result') {
+        st.phaseTimer -= dt;
+        if (st.phaseTimer <= 0) {
+          if (st.round >= 3) {
+            st.phase = 'done';
+            st.phaseTimer = 1.6;
+            if (st.score >= 200) {
+              player.boostTimer = Math.max(player.boostTimer, 12);
+              showToast(`🏆 串燒挑戰 ${st.score} 分！獲得夜市美食家獎勵：移動加速 12 秒！`);
+            } else {
+              showToast(`串燒挑戰完成：${st.score} 分 — 差少少先有獎，再嚟過！`);
+            }
+          } else {
+            st.round += 1;
+            st.pos = 0;
+            st.dir = 1;
+            st.phase = 'aim';
+            st.lastResult = '';
+          }
+          skewerStatus.textContent = `第 ${Math.min(3, st.round)} / 3 串 · 分數：${st.score}`;
+        }
+      } else if (st.phase === 'done') {
+        st.phaseTimer -= dt;
+        if (st.phaseTimer <= 0) {
+          closeSkewerGame();
+          return;
+        }
+      }
+      drawSkewerGame();
+      skewerRaf = requestAnimationFrame(skewerLoop);
+    }
+
+    function drawSkewerGame() {
+      const c = skewerCanvas.getContext('2d');
+      const W = skewerCanvas.width;
+      const H = skewerCanvas.height;
+      const st = skewerState;
+      c.fillStyle = '#292524';
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = '#1c1917';
+      c.fillRect(0, 150, W, 90);
+      // 炭火
+      for (let i = 0; i < 26; i++) {
+        const fx = 26 + i * 18.5;
+        const flick = 0.5 + 0.5 * Math.sin(performance.now() * 0.012 + i * 2.3);
+        c.fillStyle = flick > 0.55 ? '#ea580c' : '#7c2d12';
+        c.fillRect(fx, 196 + (i % 3) * 6, 12, 7);
+      }
+      // 三串串燒（燒緊嗰串有金圈）
+      for (let sIdx = 0; sIdx < 3; sIdx++) {
+        const sx = 130 + sIdx * 130;
+        const active = st && sIdx === st.round - 1 && st.phase !== 'done';
+        c.strokeStyle = '#d6d3d1';
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(sx - 52, 168);
+        c.lineTo(sx + 58, 128);
+        c.stroke();
+        const cols = ['#b45309', '#dc2626', '#16a34a', '#b45309', '#eab308'];
+        for (let b = 0; b < 5; b++) {
+          c.fillStyle = cols[b];
+          c.beginPath();
+          c.arc(sx - 36 + b * 19, 160 - b * 7.3, active ? 11 : 9, 0, Math.PI * 2);
+          c.fill();
+        }
+        if (active) {
+          c.strokeStyle = '#facc15';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(sx, 146, 30 + Math.sin(performance.now() * 0.01) * 3, 0, Math.PI * 2);
+          c.stroke();
+        }
+      }
+      // 計時條：銀區 + 金區 + 指針
+      const barX = 40;
+      const barW = W - 80;
+      const barY = 40;
+      const barH = 22;
+      const z = skewerZones(st ? st.round : 1);
+      c.fillStyle = '#44403c';
+      c.fillRect(barX, barY, barW, barH);
+      c.fillStyle = '#a8a29e';
+      c.fillRect(barX + z.silver[0] * barW, barY, (z.silver[1] - z.silver[0]) * barW, barH);
+      c.fillStyle = '#facc15';
+      c.fillRect(barX + z.gold[0] * barW, barY, (z.gold[1] - z.gold[0]) * barW, barH);
+      c.strokeStyle = '#0c0a09';
+      c.lineWidth = 2;
+      c.strokeRect(barX, barY, barW, barH);
+      if (st && st.phase !== 'done') {
+        const nx = barX + st.pos * barW;
+        c.fillStyle = '#ef4444';
+        c.fillRect(nx - 3, barY - 10, 6, barH + 20);
+        c.beginPath();
+        c.moveTo(nx - 8, barY - 16);
+        c.lineTo(nx + 8, barY - 16);
+        c.lineTo(nx, barY - 6);
+        c.closePath();
+        c.fill();
+      }
+      c.textAlign = 'center';
+      if (st && st.phase === 'result') {
+        c.font = '900 21px "Noto Sans TC", sans-serif';
+        c.fillStyle = '#fef08a';
+        c.fillText(st.lastResult, W / 2, 96);
+      } else if (st && st.phase === 'done') {
+        c.font = '900 23px "Noto Sans TC", sans-serif';
+        c.fillStyle = '#fef08a';
+        c.fillText(`🏁 總分：${st.score} 分${st.score >= 200 ? ' — 有獎！🏆' : ''}`, W / 2, 96);
+      } else {
+        c.font = '900 15px "Noto Sans TC", sans-serif';
+        c.fillStyle = '#e7e5e4';
+        c.fillText('等指針入到金色區，先好撳「燒！」', W / 2, 96);
+      }
     }
 
     function openNewspaper() {
@@ -6115,6 +6608,8 @@
           VolleyballGame.joinMatch();
         } else if (h.type === 'photo') {
           openPhotoSpot(h);
+        } else if (h.type === 'nightmarket') {
+          triggerNightMarket();
         } else {
           openDialog({
             icon: h.icon,
@@ -6128,6 +6623,31 @@
         }
       } else if (target.kind === 'npc' || target.kind === 'cyclist') {
         const person = target.data;
+        // 跑腿任務：交貨俾收貨人
+        if (Errands.active && person.name === Errands.active.receiver) {
+          const doneDef = Errands.complete();
+          showToast(`📦 跑腿完成！${doneDef.item}已送到 ${doneDef.receiver} 手上`);
+          openDialog({
+            icon: person.icon,
+            title: person.name,
+            subtitle: '跑腿任務完成 📦',
+            text: doneDef.thanks
+          });
+          return;
+        }
+        // 跑腿任務：委託人派貨
+        if (Errands.canOffer(person.name)) {
+          const def = Errands.giverDef(person.name);
+          Errands.start(def);
+          showToast(`📦 接咗跑腿：將${def.item}送去俾 ${def.receiver}`);
+          openDialog({
+            icon: person.icon,
+            title: person.name,
+            subtitle: '跑腿任務 📦',
+            text: def.ask
+          });
+          return;
+        }
         const line = person.dialogues[Math.floor(Math.random() * person.dialogues.length)];
         openDialog({
           icon: person.icon,
@@ -6241,6 +6761,15 @@
     function update(dt) {
       if (isPaused) return;
       WorldTime.update(dt);
+
+      // 夜市開市/收市：同步檔口實體碰撞（黃昏開市先有檔口阻路）
+      const mktOpen = WorldTime.isNightOrDusk();
+      if (mktOpen !== marketCollisionOn) {
+        marketCollisionOn = mktOpen;
+        MARKET_STALL_TILES.forEach(([mTx, mTy]) => {
+          World.solid[mTy][mTx] = mktOpen;
+        });
+      }
       clockUiTimer += dt;
       if (clockUiTimer >= 0.5) {
         clockUiTimer = 0;
@@ -7010,6 +7539,13 @@
               '#090d16',
               3
             );
+            // 跑腿任務標記：委託人 ❗ / 收貨人 ⭐
+            if (!photoCleanRender && Errands.canOffer(npc.name)) {
+              drawOutlinedText(ctx, '❗', Math.round(npc.x), Math.round(npc.y - TILE_SIZE / 2 - 25), '#ffd43b', '#090d16', 3.5);
+            }
+            if (!photoCleanRender && Errands.active && Errands.active.receiver === npc.name) {
+              drawOutlinedText(ctx, '⭐', Math.round(npc.x), Math.round(npc.y - TILE_SIZE / 2 - 25), '#ffd43b', '#090d16', 3.5);
+            }
           }
         });
       });
