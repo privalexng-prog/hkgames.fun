@@ -1258,6 +1258,25 @@
         </div>
       </div>
     </a>
+
+    <!-- GAME 5: MYSTERY (COMING SOON) -->
+    <div class="game-card coming-soon" data-tags="soon" onclick="wiggleCard(this)">
+      <div class="thumb">
+        <canvas id="mysteryCanvas" width="160" height="92"></canvas>
+        <span class="badge soon">??? • COMING SOON</span>
+        <div class="mystery-box">?</div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">？？？</div>
+        <p class="card-desc">
+          【COMING SOON • 開發中】下一隻遊戲已經秘密製作中……主題係咩？唔話你知住，估中都冇獎，密切留意啦！
+        </p>
+        <div class="card-footer">
+          <span>神秘新作 • 即將推出</span>
+          <span class="soon-cta">🔒 COMING SOON</span>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- FOOTER CREDITS -->
@@ -2045,6 +2064,54 @@
         ctx.fillRect(136, 18, 8, 5);
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(136, 21, 8, 2);
+      }
+
+      // 4. Mystery Locked Cartridge Pixel Art Scene
+      const mysteryCanvas = document.getElementById('mysteryCanvas');
+      if (mysteryCanvas) {
+        const ctx = mysteryCanvas.getContext('2d');
+        const W = mysteryCanvas.width;
+        const H = mysteryCanvas.height;
+
+        // 神秘深藍夜空底色＋地面
+        ctx.fillStyle = '#181824';
+        ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#23233a';
+        ctx.fillRect(0, H - 16, W, 16);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(0, H - 16, W, 2);
+
+        // 像素星星
+        const stars = [[12, 10], [34, 22], [52, 8], [140, 14], [122, 26], [148, 36], [24, 42], [66, 14], [96, 10], [108, 30], [44, 34], [84, 26]];
+        ctx.fillStyle = '#facc15';
+        stars.forEach(([sx, sy]) => ctx.fillRect(sx, sy, 2, 2));
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        stars.forEach(([sx, sy]) => ctx.fillRect(sx + 14, sy + 12, 1, 1));
+
+        // 中央巨型像素問號（5x8 格，每格 5px，先畫深色陰影再畫黃色主體）
+        const qMap = [
+          '.XXX.',
+          'X...X',
+          '....X',
+          '...X.',
+          '..X..',
+          '..X..',
+          '.....',
+          '..X..'
+        ];
+        const cell = 5;
+        const qx = Math.round(W / 2 - (5 * cell) / 2);
+        const qy = 16;
+        const drawQ = (ox, oy, color) => {
+          ctx.fillStyle = color;
+          qMap.forEach((row, ry) => {
+            [...row].forEach((c, rx) => {
+              if (c === 'X') ctx.fillRect(qx + ox + rx * cell, qy + oy + ry * cell, cell, cell);
+            });
+          });
+        };
+        drawQ(3, 3, '#090d16');
+        drawQ(0, 0, '#facc15');
       }
     })();
   </script>

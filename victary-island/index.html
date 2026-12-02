@@ -3266,15 +3266,6 @@
             for (let gx = gateX + 8; gx < gateX + gateW - 6; gx += 8) {
               ctx.fillRect(gx, gateY + 6, 3, 66);
             }
-            // 校門上「COMING SOON」小掛牌
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(gateX + 8, gateY + 26, gateW - 16, 18);
-            ctx.strokeStyle = '#090d16';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(gateX + 8, gateY + 26, gateW - 16, 18);
-            ctx.fillStyle = '#090d16';
-            ctx.font = '900 9px "Press Start 2P", monospace';
-            ctx.fillText('SOON', px + pw / 2, gateY + 39);
           }
         },
         {
