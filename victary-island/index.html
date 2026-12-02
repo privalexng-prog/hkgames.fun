@@ -6309,6 +6309,12 @@
       showToast(`✨ 已瞬間傳送至「${labelName}」！`);
     }
 
+    // 傳送選單只保留重點地點：有遊戲連結嘅傳送門（中學/碼頭/泳池/地鐵站/市政大樓）+ 中央公園
+    const TELEPORT_SPOT_IDS = ['school', 'pier', 'pool', 'mtr', 'cityhall', 'photo_fountain'];
+    const TELEPORT_LABELS = {
+      photo_fountain: { name: '維多利中央公園', desc: '中央噴泉 · 島民休憩草地' }
+    };
+
     function drawTeleportBlueprint() {
       const tpCanvas = document.getElementById('teleport-canvas');
       const tctx = tpCanvas.getContext('2d');
@@ -6356,7 +6362,7 @@
         tctx.strokeRect(s.tx * sx, s.ty * sy, s.tw * sx, s.th * sy);
       });
 
-      World.hotspots.forEach(h => {
+      World.hotspots.filter(h => TELEPORT_SPOT_IDS.includes(h.id)).forEach(h => {
         const px = h.spawnTx * sx;
         const py = h.spawnTy * sy;
         tctx.fillStyle = '#ffd43b';
@@ -6385,7 +6391,9 @@
 
       const listEl = document.getElementById('teleport-list');
       listEl.innerHTML = '';
-      World.hotspots.forEach(h => {
+      World.hotspots.filter(h => TELEPORT_SPOT_IDS.includes(h.id)).forEach(h => {
+        const spotName = (TELEPORT_LABELS[h.id] || {}).name || h.title.split('（')[0];
+        const spotDesc = (TELEPORT_LABELS[h.id] || {}).desc || h.subtitle;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tp-spot-btn';
@@ -6393,13 +6401,13 @@
           <div class="tp-spot-info">
             <span class="tp-spot-icon">${h.icon}</span>
             <div>
-              <span class="tp-spot-name">${h.title.split('（')[0]}</span>
-              <span class="tp-spot-desc">${h.subtitle}</span>
+              <span class="tp-spot-name">${spotName}</span>
+              <span class="tp-spot-desc">${spotDesc}</span>
             </div>
           </div>
           <span class="tp-go-badge">傳送 GO</span>
         `;
-        btn.addEventListener('click', () => teleportTo(h.spawnTx, h.spawnTy, h.title.split('（')[0]));
+        btn.addEventListener('click', () => teleportTo(h.spawnTx, h.spawnTy, spotName));
         listEl.appendChild(btn);
       });
 
