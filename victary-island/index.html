@@ -480,6 +480,42 @@
       display: flex;
     }
 
+    /* 天星小輪過海動畫（維多利碼頭 → 長洲） */
+    #ferry-ride-overlay {
+      position: fixed;
+      inset: 0;
+      background: #06283d;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #ferry-ride-overlay.open {
+      display: flex;
+    }
+
+    #ferry-ride-canvas {
+      width: min(100vw, 177.78vh);
+      max-height: 100vh;
+      image-rendering: pixelated;
+      background: #7dd3fc;
+    }
+
+    #ferry-ride-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      text-align: center;
+      font-family: 'Noto Sans TC', sans-serif;
+      font-weight: 900;
+      font-size: 15px;
+      color: #ffffff;
+      text-shadow: 2px 2px 0 #090d16;
+      pointer-events: none;
+    }
+
     #rpg-dialog-box {
       width: 100%;
       max-width: 680px;
@@ -1388,6 +1424,12 @@
         </button>
       </div>
     </div>
+  </div>
+
+  <!-- 天星小輪過海動畫（維多利碼頭 → 長洲） -->
+  <div id="ferry-ride-overlay">
+    <canvas id="ferry-ride-canvas" width="960" height="540"></canvas>
+    <div id="ferry-ride-caption">⛴️ 天星小輪前往長洲中……（點一下或按任何鍵跳過）</div>
   </div>
 
   <!-- 藍圖式「維他利島 傳送地圖 (TELEPORT MAP)」視窗 -->
@@ -4033,7 +4075,8 @@
           subtitle: 'hkgames.fun/bun-festival · 渡輪服務',
           desc: '海風吹拂住維多利碼頭！綠白色雙頭天星渡輪已經泊好岸。\n\n是否立即乘搭渡輪前往長洲分站，挑戰《搶包山大作戰》？',
           linkText: '⛴️ 乘搭渡輪前往長洲',
-          linkUrl: 'https://hkgames.fun/bun-festival'
+          linkUrl: 'https://hkgames.fun/bun-festival',
+          anim: 'ferry'
         },
         {
           id: 'fishing',
@@ -5029,7 +5072,10 @@
              signatureModal.classList.contains('open');
     }
 
-    function openDialog({ icon, title, subtitle, text, linkText = null, linkUrl = null }) {
+    let dialogLinkAnim = null;
+
+    function openDialog({ icon, title, subtitle, text, linkText = null, linkUrl = null, anim = null }) {
+      dialogLinkAnim = anim;
       SoundFX.blip();
       dialogIcon.textContent = icon || '💬';
       dialogTitle.textContent = title || '維他利島訊息';
@@ -5049,6 +5095,7 @@
     }
 
     function closeDialog() {
+      dialogLinkAnim = null;
       if (dialogOverlay.classList.contains('open')) {
         SoundFX.close();
         dialogOverlay.classList.remove('open');
@@ -5059,6 +5106,202 @@
     dialogOverlay.addEventListener('click', (e) => {
       if (e.target === dialogOverlay) closeDialog();
     });
+
+    // 帶動畫的跳轉按鈕（天星小輪）：先播過海動畫，再跳轉去目的地
+    dialogLinkBtn.addEventListener('click', (e) => {
+      if (dialogLinkAnim === 'ferry') {
+        e.preventDefault();
+        const targetUrl = dialogLinkBtn.href;
+        closeDialog();
+        playFerryRide(targetUrl);
+      }
+    });
+
+    // ============================================================================
+    // 6.05 天星小輪過海動畫：玩家行上船 → 渡輪駛離維多利碼頭 → 望住長洲包山抵達後跳轉
+    // ============================================================================
+    const ferryOverlay = document.getElementById('ferry-ride-overlay');
+    const ferryCanvas = document.getElementById('ferry-ride-canvas');
+    let ferryRideRunning = false;
+
+    function playFerryRide(targetUrl) {
+      if (ferryRideRunning) return;
+      ferryRideRunning = true;
+      ferryOverlay.classList.add('open');
+      const ctx = ferryCanvas.getContext('2d');
+      const W = ferryCanvas.width;
+      const H = ferryCanvas.height;
+      const DURATION = 4200;
+      let startTs = null;
+      let finished = false;
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        window.location.href = targetUrl;
+      };
+      ferryOverlay.addEventListener('click', finish);
+      window.addEventListener('keydown', finish);
+      setTimeout(finish, 6000); // 保底：就算動畫幀停咗，6 秒後都會跳轉，唔會卡住玩家
+
+      const frame = (ts) => {
+        if (finished) return;
+        if (startTs === null) startTs = ts;
+        const t = Math.min(1, (ts - startTs) / DURATION);
+        drawFerryRideScene(ctx, W, H, t, ts);
+        if (t < 1) requestAnimationFrame(frame);
+        else finish();
+      };
+      requestAnimationFrame(frame);
+    }
+
+    function drawFerryRideScene(ctx, W, H, t, time) {
+      const horizon = 302;
+
+      // 天空（分段色帶，16-bit 風格）
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, 0, W, 110);
+      ctx.fillStyle = '#7dd3fc'; ctx.fillRect(0, 110, W, 100);
+      ctx.fillStyle = '#bae6fd'; ctx.fillRect(0, 210, W, horizon - 210);
+
+      // 太陽
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(838, 74, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(838, 74, 22, 0, Math.PI * 2); ctx.fill();
+
+      // 雲（緩慢漂移）
+      const cloud = (cx, cy, s) => {
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.fillRect(cx, cy, 74 * s, 14 * s);
+        ctx.fillRect(cx + 12 * s, cy - 9 * s, 42 * s, 9 * s);
+        ctx.fillRect(cx + 22 * s, cy + 14 * s, 34 * s, 6 * s);
+      };
+      cloud(((time * 0.008) % (W + 220)) - 180, 52, 1);
+      cloud(((time * 0.005 + 420) % (W + 260)) - 200, 118, 0.7);
+
+      // 海鷗
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      const gull = (gx, gy, ph) => {
+        const w = Math.sin(time * 0.012 + ph) * 4;
+        ctx.beginPath();
+        ctx.moveTo(gx - 11, gy + w);
+        ctx.quadraticCurveTo(gx - 4, gy - 4, gx, gy);
+        ctx.quadraticCurveTo(gx + 4, gy - 4, gx + 11, gy + w);
+        ctx.stroke();
+      };
+      gull(180 + Math.sin(time * 0.0006) * 30, 92, 0);
+      gull(268 + Math.sin(time * 0.0006 + 2) * 26, 128, 2.4);
+
+      // 長洲剪影（右邊，隨航程逐漸接近放大，仲有包山）
+      const islScale = 0.82 + t * 0.38;
+      const islX = W - 218 * islScale - 8;
+      const islBase = horizon + 6;
+      ctx.fillStyle = '#166534';
+      ctx.beginPath(); ctx.ellipse(islX + 108 * islScale, islBase, 118 * islScale, 44 * islScale, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath(); ctx.ellipse(islX + 60 * islScale, islBase, 66 * islScale, 30 * islScale, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(islX + 66 * islScale, islBase - 34 * islScale, 20 * islScale, 13 * islScale);
+      ctx.fillRect(islX + 96 * islScale, islBase - 28 * islScale, 16 * islScale, 11 * islScale);
+      ctx.fillStyle = '#991b1b';
+      ctx.fillRect(islX + 63 * islScale, islBase - 38 * islScale, 26 * islScale, 5 * islScale);
+      ctx.fillRect(islX + 94 * islScale, islBase - 31 * islScale, 20 * islScale, 4 * islScale);
+      const bunX = islX + 150 * islScale;
+      const bunBase = islBase - 6 * islScale;
+      ctx.fillStyle = '#d6d3d1';
+      for (let r = 0; r < 6; r++) {
+        const rowW = (30 - r * 4) * islScale;
+        const rowY = bunBase - r * 8 * islScale;
+        for (let bx = -rowW / 2; bx < rowW / 2; bx += 7 * islScale) {
+          ctx.beginPath(); ctx.arc(bunX + bx, rowY, 3.4 * islScale, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath(); ctx.arc(bunX, bunBase - 52 * islScale, 4.5 * islScale, 0, Math.PI * 2); ctx.fill();
+
+      // 海洋（沿用島上水面配色 #155e96 / #1b72b5 / #4dabf7 / #a5d8ff）
+      ctx.fillStyle = '#155e96'; ctx.fillRect(0, horizon, W, H - horizon);
+      ctx.fillStyle = '#1b72b5'; ctx.fillRect(0, horizon + 52, W, 60);
+      ctx.fillStyle = '#155e96'; ctx.fillRect(0, horizon + 112, W, H - horizon - 112);
+      ctx.fillStyle = '#4dabf7';
+      const waveOff = (time * 0.06) % 46;
+      for (let r = 0; r < 5; r++) {
+        const wy = horizon + 18 + r * 44;
+        for (let wx = -46 + ((r % 2) * 23) + waveOff; wx < W; wx += 46) {
+          ctx.fillRect(wx, wy, 16, 3);
+        }
+      }
+      ctx.fillStyle = '#a5d8ff';
+      for (let r = 0; r < 4; r++) {
+        const wy = horizon + 36 + r * 48;
+        for (let wx = -30 + ((r % 2) * 31) + ((time * 0.045) % 62); wx < W; wx += 62) {
+          ctx.fillRect(wx, wy, 8, 2);
+        }
+      }
+
+      // 左邊木碼頭
+      ctx.fillStyle = '#78350f'; ctx.fillRect(0, 330, 132, 12);
+      ctx.fillStyle = '#92400e'; ctx.fillRect(0, 326, 132, 5);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(10, 342, 10, 66);
+      ctx.fillRect(112, 342, 10, 66);
+
+      // 渡輪航程：停靠 → 緩緩駛向長洲（沿用遊戲本身嘅天星小輪畫法）
+      const sail = Math.max(0, Math.min(1, (t - 0.16) / 0.72));
+      const ease = sail * sail * (3 - 2 * sail);
+      const ferryW = 300;
+      const ferryH = 190;
+      const ferryX = 108 + ease * (W - 108 - ferryW - 96);
+      const ferryY = 208;
+      if (sail > 0 && sail < 1) {
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+        const wakeLen = 60 + ease * 90;
+        for (let i = 0; i < 5; i++) {
+          const wx = ferryX - 12 - i * (wakeLen / 5) - ((time * 0.05) % 18);
+          ctx.fillRect(wx, 396 + Math.sin(time * 0.01 + i) * 3, 26 - i * 3, 4);
+        }
+      }
+      ArtHelper.drawRealisticFerry(ctx, ferryX, ferryY, ferryW, ferryH, time, false);
+
+      // 玩家：先沿碼頭行上船，再企喺上層甲板睇海
+      const bob = Math.sin(time * 0.0035) * 2.5;
+      const cy = ferryY + bob + ferryH * 0.62;
+      const deckFeetY = cy - 62;
+      const board = Math.max(0, Math.min(1, (t - 0.02) / 0.14));
+      let plX;
+      let plFeetY;
+      let plSprite;
+      if (board < 1) {
+        const walkFrames = Sprites.player.right || Sprites.player.down;
+        plSprite = walkFrames[Math.floor(time / 160) % walkFrames.length];
+        plX = 58 + board * (ferryX + ferryW / 2 - 27 - 58);
+        plFeetY = 326 + board * (deckFeetY - 326) + Math.abs(Math.sin(time * 0.02)) * -2;
+      } else {
+        plSprite = (Sprites.player.down || Sprites.player.right)[0];
+        plX = ferryX + ferryW / 2 - 27;
+        plFeetY = deckFeetY;
+      }
+      ctx.drawImage(plSprite, Math.round(plX), Math.round(plFeetY - 54), 54, 54);
+      ctx.font = '900 12px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'center';
+      drawOutlinedText(ctx, '冒險者 (你)', Math.round(plX + 27), Math.round(plFeetY - 60), '#ffd43b', '#090d16', 3.5);
+
+      // 標題字
+      ctx.font = '900 21px "Noto Sans TC", sans-serif';
+      ctx.textAlign = 'left';
+      drawOutlinedText(ctx, '⛴ 前往長洲 · CHEUNG CHAU', 22, 40, '#ffffff', '#090d16', 4);
+
+      // 開場淡入 + 結尾淡出（白光抵達）
+      if (t < 0.06) {
+        ctx.fillStyle = `rgba(6, 40, 61, ${(1 - t / 0.06).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (t > 0.88) {
+        ctx.fillStyle = `rgba(248, 250, 252, ${(((t - 0.88) / 0.12) * 0.92).toFixed(3)})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
 
     function openNewspaper() {
       SoundFX.blip();
@@ -5641,7 +5884,8 @@
             subtitle: h.subtitle,
             text: h.desc,
             linkText: h.linkText,
-            linkUrl: h.linkUrl
+            linkUrl: h.linkUrl,
+            anim: h.anim || null
           });
         }
       } else if (target.kind === 'npc' || target.kind === 'cyclist') {
