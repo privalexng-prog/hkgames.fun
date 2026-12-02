@@ -516,6 +516,72 @@
       pointer-events: none;
     }
 
+    /* 打卡相片（明信片）視窗 */
+    #photo-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.78);
+      z-index: 67;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    #photo-modal.open {
+      display: flex;
+    }
+
+    .photo-window {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: #1e293b;
+      border: 4px solid #ffd43b;
+      box-shadow: 0 0 0 4px #090d16, 0 16px 36px rgba(0, 0, 0, 0.8);
+      border-radius: 8px;
+      color: #f8fafc;
+      animation: popUp 0.18s ease-out;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .photo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .photo-header h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 900;
+      color: #ffd43b;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    #photo-canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      background: #f8fafc;
+    }
+
+    .photo-actions {
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .photo-tip {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin: 10px 0 0;
+    }
+
     #rpg-dialog-box {
       width: 100%;
       max-width: 680px;
@@ -1430,6 +1496,21 @@
   <div id="ferry-ride-overlay">
     <canvas id="ferry-ride-canvas" width="960" height="540"></canvas>
     <div id="ferry-ride-caption">⛴️ 天星小輪前往長洲中……（點一下或按任何鍵跳過）</div>
+  </div>
+
+  <!-- 打卡相片（明信片）視窗 -->
+  <div id="photo-modal" role="dialog" aria-modal="true">
+    <div class="photo-window">
+      <div class="photo-header">
+        <h2>📸 維他利島打卡相</h2>
+        <button id="photo-close-btn" class="rpg-btn rpg-btn-secondary" type="button">關閉 [ESC]</button>
+      </div>
+      <canvas id="photo-canvas" width="760" height="600"></canvas>
+      <div class="photo-actions">
+        <a id="photo-download-btn" class="rpg-btn rpg-btn-primary" href="#" download="victary-island-photo.png">💾 儲存相片</a>
+      </div>
+      <p class="photo-tip">iPhone / iPad：撳「儲存相片」開到張圖之後，長按圖片揀「儲存圖片」，就可以分享去 IG 打卡啦！</p>
+    </div>
   </div>
 
   <!-- 藍圖式「維他利島 傳送地圖 (TELEPORT MAP)」視窗 -->
@@ -4173,6 +4254,66 @@
           title: '維多利海濱排球場',
           subtitle: '日間街坊細佬對戰 · 隨時落場切磋',
           type: 'volleyball'
+        },
+        {
+          id: 'photo_ferry',
+          tx: 12.5, ty: 34.5, radius: 1.5,
+          spawnTx: 12.5, spawnTy: 34.5,
+          prompt: '按 [E] 喺天星小輪前打卡 📸',
+          icon: '📸',
+          title: '打卡位 · 天星小輪',
+          subtitle: '維他利島打卡熱點 📸',
+          type: 'photo',
+          photoName: '維多利碼頭 · 天星小輪',
+          photoCaption: '海風、渡輪，仲有去長洲搶包山嘅約定。'
+        },
+        {
+          id: 'photo_fountain',
+          tx: 27.0, ty: 25.6, radius: 1.5,
+          spawnTx: 27.0, spawnTy: 25.6,
+          prompt: '按 [E] 喺中央噴泉前打卡 📸',
+          icon: '📸',
+          title: '打卡位 · 中央噴泉',
+          subtitle: '維他利島打卡熱點 📸',
+          type: 'photo',
+          photoName: '維多利公園 · 中央噴泉',
+          photoCaption: '公園正中心，島民約會勝地。'
+        },
+        {
+          id: 'photo_mtr',
+          tx: 35.0, ty: 15.2, radius: 1.5,
+          spawnTx: 35.0, spawnTy: 15.2,
+          prompt: '按 [E] 喺地鐵站前打卡 📸',
+          icon: '📸',
+          title: '打卡位 · 老虎山地鐵站',
+          subtitle: '維他利島打卡熱點 📸',
+          type: 'photo',
+          photoName: '老虎山地鐵站',
+          photoCaption: '趕返工之前，都要打張卡。'
+        },
+        {
+          id: 'photo_school',
+          tx: 13.5, ty: 22.0, radius: 1.5,
+          spawnTx: 13.5, spawnTy: 22.0,
+          prompt: '按 [E] 喺中學校門打卡 📸',
+          icon: '📸',
+          title: '打卡位 · 維多利中學',
+          subtitle: '維他利島打卡熱點 📸',
+          type: 'photo',
+          photoName: '維多利中學校門',
+          photoCaption: '校門口留影，青春嘅味道。'
+        },
+        {
+          id: 'photo_cityhall',
+          tx: 26.5, ty: 16.6, radius: 1.5,
+          spawnTx: 26.5, spawnTy: 16.6,
+          prompt: '按 [E] 喺市政大樓前打卡 📸',
+          icon: '📸',
+          title: '打卡位 · 市政大樓',
+          subtitle: '維他利島打卡熱點 📸',
+          type: 'photo',
+          photoName: '維多利市政大樓 · 鐘樓',
+          photoCaption: '島上地標，宏偉鐘樓。'
         }
       ];
 
@@ -4970,6 +5111,7 @@
           closeNewspaper();
           closeTeleportModal();
           closeSignatureModal();
+          closePhotoModal();
         } else if (VolleyballGame.isJoined) {
           VolleyballGame.leaveMatch();
         }
@@ -5064,12 +5206,16 @@
     const newsCloseBtn = document.getElementById('news-close-btn');
     const teleportModal = document.getElementById('teleport-modal');
     const signatureModal = document.getElementById('signature-modal');
+    const photoModal = document.getElementById('photo-modal');
+    const photoCanvas = document.getElementById('photo-canvas');
+    const photoDownloadBtn = document.getElementById('photo-download-btn');
 
     function isAnyModalOpen() {
       return dialogOverlay.classList.contains('open') ||
              newspaperModal.classList.contains('open') ||
              teleportModal.classList.contains('open') ||
-             signatureModal.classList.contains('open');
+             signatureModal.classList.contains('open') ||
+             photoModal.classList.contains('open');
     }
 
     let dialogLinkAnim = null;
@@ -5301,6 +5447,90 @@
         ctx.fillStyle = `rgba(248, 250, 252, ${(((t - 0.88) / 0.12) * 0.92).toFixed(3)})`;
         ctx.fillRect(0, 0, W, H);
       }
+    }
+
+    // ============================================================================
+    // 6.06 打卡相片：將目前遊戲畫面裱成明信片，可儲存再分享
+    // ============================================================================
+    function openPhotoSpot(h) {
+      SoundFX.blip();
+      drawPostcard(h);
+      try {
+        photoDownloadBtn.href = photoCanvas.toDataURL('image/png');
+        photoDownloadBtn.download = `victary-${h.id}.png`;
+      } catch (err) {
+        photoDownloadBtn.href = '#';
+      }
+      photoModal.classList.add('open');
+    }
+
+    function closePhotoModal() {
+      if (photoModal.classList.contains('open')) {
+        SoundFX.close();
+        photoModal.classList.remove('open');
+      }
+    }
+
+    document.getElementById('photo-close-btn').addEventListener('click', closePhotoModal);
+    photoModal.addEventListener('click', (e) => {
+      if (e.target === photoModal) closePhotoModal();
+    });
+
+    function drawPostcard(h) {
+      const c = photoCanvas.getContext('2d');
+      const PW = photoCanvas.width;
+      const PH = photoCanvas.height;
+
+      // 白色相紙（拍立得風格）
+      c.fillStyle = '#f8fafc';
+      c.fillRect(0, 0, PW, PH);
+
+      // 相片區：擷取目前遊戲畫面，置中裁成固定比例
+      const photoX = 28;
+      const photoY = 28;
+      const photoW = PW - 56;
+      const photoH = 470;
+      const targetRatio = photoW / photoH;
+      let sw = canvas.width;
+      let sh = canvas.height;
+      let sx = 0;
+      let sy = 0;
+      if (sw / sh > targetRatio) {
+        sw = sh * targetRatio;
+        sx = (canvas.width - sw) / 2;
+      } else {
+        sh = sw / targetRatio;
+        sy = (canvas.height - sh) / 2;
+      }
+      c.fillStyle = '#0f172a';
+      c.fillRect(photoX - 3, photoY - 3, photoW + 6, photoH + 6);
+      c.drawImage(canvas, sx, sy, sw, sh, photoX, photoY, photoW, photoH);
+
+      // 右上角紅色打卡印章
+      c.save();
+      c.translate(PW - 92, 88);
+      c.rotate(0.22);
+      c.strokeStyle = '#dc2626';
+      c.lineWidth = 3;
+      c.strokeRect(-52, -20, 104, 40);
+      c.fillStyle = '#dc2626';
+      c.font = '900 17px "Noto Sans TC", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('到此一遊', 0, 6);
+      c.restore();
+
+      // 底部：景點名 + 一句描述 + 日期
+      c.fillStyle = '#0f172a';
+      c.textAlign = 'left';
+      c.font = '900 25px "Noto Sans TC", sans-serif';
+      c.fillText(`📍 ${h.photoName}`, 30, 548);
+      c.font = '700 15px "Noto Sans TC", sans-serif';
+      c.fillStyle = '#475569';
+      c.fillText(h.photoCaption || '', 30, 576);
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+      c.textAlign = 'right';
+      c.fillText(`${dateStr} · hkgames.fun`, PW - 30, 576);
     }
 
     function openNewspaper() {
@@ -5877,6 +6107,8 @@
           triggerFishing();
         } else if (h.type === 'volleyball') {
           VolleyballGame.joinMatch();
+        } else if (h.type === 'photo') {
+          openPhotoSpot(h);
         } else {
           openDialog({
             icon: h.icon,
