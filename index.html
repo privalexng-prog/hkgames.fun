@@ -811,6 +811,63 @@
       color: #fca5a5;
     }    
 
+    /* Pixel Classroom Chaos Sign Overlay */
+    .classroom-sign {
+      position: relative;
+      z-index: 2;
+      background: #14532d;
+      border: 4px solid #facc15;
+      box-shadow:
+        inset 0 0 0 2px #166534,
+        4px 4px 0px rgba(0, 0, 0, 0.7);
+      padding: 10px 18px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .game-card:hover .classroom-sign {
+      transform: scale(1.04);
+    }
+
+    .classroom-sign .zh {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      display: block;
+      color: #ffffff;
+      text-shadow: 2px 2px 0px #052e16;
+    }
+
+    .classroom-sign .en {
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #fde047;
+    }
+
+    .badge.soon {
+      background: #d97706;
+      color: #ffffff;
+      border-color: #181824;
+    }
+
+    .soon-cta {
+      background: var(--pill-bg);
+      color: var(--text-main);
+      padding: 5px 10px;
+      border: 2px solid var(--border-dark);
+      box-shadow: 2px 2px 0px var(--border-dark);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .game-card:hover .soon-cta {
+      background: var(--accent-yellow);
+      color: #181824;
+    }
+
     /* Mystery Cartridge White Square with Black Question Mark */
     .mystery-box {
       position: relative;
@@ -1180,25 +1237,27 @@
       </div>
     </a>
 
-    <!-- GAME 4: MYSTERY SLOT ??? -->
+    <!-- GAME 4: CLASSROOM CHAOS (COMING SOON) -->
     <div class="game-card coming-soon" data-tags="soon" onclick="wiggleCard(this)">
       <div class="thumb">
-        <canvas id="mysteryCanvas" width="160" height="92"></canvas>
-        <span class="badge">LOCKED</span>
-        <div class="mystery-box">?</div>
+        <canvas id="classroomCanvas" width="160" height="92"></canvas>
+        <span class="badge soon">LOCKED • COMING SOON</span>
+        <div class="classroom-sign">
+          <span class="zh">課室大亂鬥</span>
+          <span class="en">CLASSROOM CHAOS</span>
+        </div>
       </div>
       <div class="card-body">
-        <div class="card-title">???</div>
+        <div class="card-title">課室大亂鬥</div>
         <p class="card-desc">
-          ????????????????????????
+          【COMING SOON • 開發中】小息鐘聲一響，課室即刻變戰場！趁 Miss 未行入嚟之前，閃避滿天飛嘅粉筆擦、紙飛機同書包，喺失控課室入面生存落去！
         </p>
         <div class="card-footer">
-          <span>STAGE ???</span>
-          <span>COMING SOON</span>
+          <span>校園混戰 • 即將推出</span>
+          <span class="soon-cta">🔒 COMING SOON</span>
         </div>
       </div>
     </div>
-
   </main>
 
   <!-- FOOTER CREDITS -->
@@ -1890,21 +1949,102 @@
       }
 
       // 3. Mystery Locked Cartridge Pixel Art Scene
-      const mysCanvas = document.getElementById('mysteryCanvas');
-      if (mysCanvas) {
-        const ctx = mysCanvas.getContext('2d');
-        const W = mysCanvas.width;
-        const H = mysCanvas.height;
+      // 3. Classroom Chaos 16-Bit Pixel Art Scene
+      const classCanvas = document.getElementById('classroomCanvas');
+      if (classCanvas) {
+        const ctx = classCanvas.getContext('2d');
+        const W = classCanvas.width;
+        const H = classCanvas.height;
 
-        ctx.fillStyle = '#1e1b2e';
-        ctx.fillRect(0, 0, W, H);
+        // 課室牆身（上米黃、下薄荷綠經典港式學校配色）
+        ctx.fillStyle = '#fef3c7';
+        ctx.fillRect(0, 0, W, 46);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.fillRect(0, 46, W, 24);
+        ctx.fillStyle = '#059669';
+        ctx.fillRect(0, 45, W, 2);
 
-        for (let y = 0; y < H; y += 8) {
-          for (let x = 0; x < W; x += 8) {
-            ctx.fillStyle = ((x + y) / 8) % 2 === 0 ? '#27233a' : '#181526';
-            ctx.fillRect(x, y, 7, 7);
-          }
+        // 左右課室玻璃窗
+        [6, 128].forEach((wx) => {
+          ctx.fillStyle = '#38bdf8';
+          ctx.fillRect(wx, 12, 26, 30);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(wx + 12, 12, 2, 30);
+          ctx.fillRect(wx, 26, 26, 2);
+          ctx.strokeStyle = '#92400e';
+          ctx.strokeRect(wx + 0.5, 12.5, 25, 29);
+        });
+
+        // 天花板光管
+        ctx.fillStyle = '#1f2937';
+        ctx.fillRect(0, 0, W, 7);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(22, 2, 36, 3);
+        ctx.fillRect(102, 2, 36, 3);
+
+        // 中央大黑板及木框
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(38, 12, 84, 42);
+        ctx.fillStyle = '#14532d';
+        ctx.fillRect(41, 15, 78, 36);
+        // 黑板粉筆字跡與粉筆擦
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.fillRect(46, 20, 22, 2);
+        ctx.fillRect(46, 25, 16, 2);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(92, 21, 20, 2);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(45, 48, 8, 3);
+
+        // 課室地板
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(0, 70, W, 22);
+        ctx.fillStyle = '#64748b';
+        for (let fx = 0; fx < W; fx += 16) {
+          ctx.fillRect(fx, 70, 1, 22);
         }
+
+        // 搗蛋學生 Sprite（白校服＋深藍校褲）
+        const drawStudent = (sx, sy, hairColor) => {
+          ctx.fillStyle = hairColor;
+          ctx.fillRect(sx + 2, sy, 6, 3);
+          ctx.fillStyle = '#fed7aa';
+          ctx.fillRect(sx + 2, sy + 3, 6, 4);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(sx + 1, sy + 7, 8, 6);
+          ctx.fillStyle = '#1e3a8a';
+          ctx.fillRect(sx + 2, sy + 13, 6, 4);
+        };
+        drawStudent(22, 56, '#181824');
+        drawStudent(128, 57, '#451a03');
+
+        // 經典港式木書檯（前景兩排）
+        [14, 58, 102, 134].forEach((dx) => {
+          ctx.fillStyle = '#b45309';
+          ctx.fillRect(dx, 72, 20, 4);
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(dx + 1, 71, 18, 2);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(dx + 2, 76, 2, 12);
+          ctx.fillRect(dx + 16, 76, 2, 12);
+        });
+
+        // 飛緊嘅紙飛機（左上）
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(16, 20, 10, 2);
+        ctx.fillRect(19, 18, 6, 2);
+        ctx.fillRect(18, 22, 5, 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(12, 21, 3, 1);
+
+        // 飛過半空嘅粉筆擦＋白粉塵軌跡（右上）
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(124, 24, 3, 2);
+        ctx.fillRect(130, 21, 4, 2);
+        ctx.fillStyle = '#f97316';
+        ctx.fillRect(136, 18, 8, 5);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(136, 21, 8, 2);
       }
     })();
   </script>
