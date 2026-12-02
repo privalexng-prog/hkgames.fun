@@ -5300,7 +5300,12 @@
             ];
             const spot = spawnSpots[Math.floor(Math.random() * spawnSpots.length)];
             const kinds = ['FLASH', 'SPIDERMAN', 'HULK', 'IRONMAN', 'THOR', 'KUNGFU', 'TIMESTOP', 'BANANA', 'ESPRESSO', 'PAMIC', 'BOMB', 'MEGAPHONE', 'GOLDCHALK'];
-            const kind = kinds[Math.floor(Math.random() * kinds.length)];
+            let kind = kinds[Math.floor(Math.random() * kinds.length)];
+            // 平衡調整：雷神索爾太 OP，THOR 出現率下調 70%（抽中 THOR 時有 70% 機會改出其他道具）
+            if (kind === 'THOR' && Math.random() < 0.7) {
+              const others = kinds.filter(k => k !== 'THOR');
+              kind = others[Math.floor(Math.random() * others.length)];
+            }
             this.powerups.push({ x: spot.x, y: spot.y, kind, life: 13.0 });
 
             const names = {
