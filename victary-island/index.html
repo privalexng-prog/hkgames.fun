@@ -1470,7 +1470,7 @@
     </div>
 
     <div id="status-pills">
-      <div id="speed-pill" class="status-pill">🍦 軟雪糕加速中：<span id="speed-timer">15</span>s</div>
+      <div id="speed-pill" class="status-pill"><span id="speed-label">🍦 軟雪糕加速中</span>：<span id="speed-timer">15</span>s</div>
       <div id="fish-pill" class="status-pill">🎣 釣獲寶物：<span id="fish-count">0</span> 件</div>
       <div id="errand-pill" class="status-pill">📦 跑腿中：<span id="errand-text"></span></div>
     </div>
@@ -4069,9 +4069,7 @@
                 const by = ly + Math.sin(bt * Math.PI) * 11 + 3;
                 ctx.fillStyle = bulbCols[(bi + b.seed) % bulbCols.length];
                 ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 0.006 + bi * 1.7 + b.seed);
-                ctx.beginPath();
-                ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.fillRect(bx - 2.5, by - 2.5, 5, 5);
               }
               ctx.globalAlpha = 1;
             }
@@ -4140,10 +4138,11 @@
       });
 
       // 11. 維多利夜市檔口（黃昏/夜晚先出現；實體碰撞由主程式按時段開關）
+      // 夜市搬去維多利海濱沙灘（唔再阻住地鐵站前街道）；全部用方格像素畫法，貼合 16-bit 風格
       const nightMarketStalls = [
-        { tx: 34, ty: 10.9, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
-        { tx: 36, ty: 10.9, tw: 2, th: 2.3, name: '🔥 即燒串燒檔', canopy: '#ea580c', foodCol: '#b45309', seed: 2 },
-        { tx: 45, ty: 10.9, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 }
+        { tx: 13, ty: 30.7, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
+        { tx: 16, ty: 30.7, tw: 2, th: 2.3, name: '🔥 即燒串燒檔', canopy: '#ea580c', foodCol: '#b45309', seed: 2 },
+        { tx: 19, ty: 30.7, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 }
       ];
       nightMarketStalls.forEach(s => {
         structures.push({
@@ -4153,32 +4152,37 @@
           draw(ctx, px, py, pw, ph, time, isNight) {
             if (!isNight) return;
             const base = py + ph;
-            // 地面暖光
-            ctx.fillStyle = 'rgba(253, 224, 71, 0.13)';
-            ctx.beginPath(); ctx.ellipse(px + pw / 2, base - 4, pw * 0.62, 15, 0, 0, Math.PI * 2); ctx.fill();
-            // 檔身木櫃
+            // 地面暖光（階梯方格，像素風）
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.10)';
+            ctx.fillRect(px - 8, base - 8, pw + 16, 8);
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
+            ctx.fillRect(px + 4, base - 14, pw - 8, 7);
+            // 檔身木櫃（橫紋木板）
             ctx.fillStyle = '#92400e';
             ctx.fillRect(px + 6, base - 34, pw - 12, 34);
             ctx.fillStyle = '#78350f';
-            ctx.fillRect(px + 6, base - 34, pw - 12, 6);
+            ctx.fillRect(px + 6, base - 34, pw - 12, 5);
+            ctx.fillRect(px + 6, base - 20, pw - 12, 3);
             ctx.strokeStyle = '#090d16';
             ctx.lineWidth = 2;
             ctx.strokeRect(px + 6, base - 34, pw - 12, 34);
-            // 櫃面食物（圓點小食 + 蒸氣）
-            ctx.fillStyle = s.foodCol;
+            // 櫃面食物：竹籤（幼長方）+ 方格小食 + 方格蒸氣
             for (let fi = 0; fi < 6; fi++) {
-              ctx.beginPath();
-              ctx.arc(px + 18 + fi * ((pw - 36) / 5), base - 40, 4.5, 0, Math.PI * 2);
-              ctx.fill();
+              const fx = px + 16 + fi * ((pw - 32) / 5);
+              ctx.fillStyle = '#d6d3d1';
+              ctx.fillRect(fx - 1, base - 48, 2, 10);
+              ctx.fillStyle = s.foodCol;
+              ctx.fillRect(fx - 4, base - 46, 8, 8);
+              ctx.fillStyle = 'rgba(255,255,255,0.35)';
+              ctx.fillRect(fx - 4, base - 46, 8, 2);
             }
             ctx.fillStyle = 'rgba(248, 250, 252, 0.35)';
             for (let si = 0; si < 3; si++) {
-              const sy2 = base - 52 - ((time * 0.02 + si * 14) % 26);
-              ctx.beginPath();
-              ctx.arc(px + 24 + si * 26 + Math.sin(time * 0.004 + si) * 3, sy2, 4, 0, Math.PI * 2);
-              ctx.fill();
+              const sy2 = base - 56 - ((time * 0.02 + si * 14) % 26);
+              const sx2 = px + 24 + si * 26 + Math.round(Math.sin(time * 0.004 + si) * 3);
+              ctx.fillRect(sx2 - 3, sy2 - 3, 6, 6);
             }
-            // 兩支檔柱 + 條紋帳篷頂
+            // 兩支檔柱 + 條紋帳篷頂（方格）
             ctx.fillStyle = '#57534e';
             ctx.fillRect(px + 4, base - 96, 5, 62);
             ctx.fillRect(px + pw - 9, base - 96, 5, 62);
@@ -4198,14 +4202,12 @@
             ctx.font = '900 11px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(s.name, px + pw / 2, base - 74);
-            // 帳篷邊燈泡（暖黃閃爍）
+            // 帳篷邊燈泡（方格像素燈，暖黃閃爍）
             for (let bi = 0; bi <= 6; bi++) {
               const bx = px + 6 + bi * ((pw - 12) / 6);
               ctx.fillStyle = '#fde047';
               ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 0.008 + bi * 1.3 + s.seed);
-              ctx.beginPath();
-              ctx.arc(bx, base - 90, 2.8, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.fillRect(bx - 2.5, base - 93, 5, 5);
             }
             ctx.globalAlpha = 1;
           }
@@ -4220,59 +4222,51 @@
           tx: 21, ty: 20, tw: 3, th: 3,
           solidRect: { tx: 22.2, ty: 22.35, tw: 0.6, th: 0.45 },
           draw(ctx, px, py, pw, ph, time, isNight) {
+            // 全方格像素畫法（跟返島上其他物件嘅 16-bit 風格，唔用圓/三角平滑形狀）
             const cx = px + pw / 2;
-            const gy = py + ph * 0.95;
-            // 雪白地墊 + 禮物盒
-            ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
-            ctx.beginPath(); ctx.ellipse(cx, gy, pw * 0.47, 12, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#b91c1c'; ctx.fillRect(px + 20, gy - 16, 20, 13);
-            ctx.fillStyle = '#facc15'; ctx.fillRect(px + 28, gy - 16, 4, 13); ctx.fillRect(px + 20, gy - 10, 20, 3);
-            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(px + pw - 42, gy - 14, 17, 11);
-            ctx.fillStyle = '#f8fafc'; ctx.fillRect(px + pw - 35, gy - 14, 3, 11);
+            const gy = py + ph - 6;
+            const u = pw / 24; // 像素格單位
+            const R = (gx, gyOff, gw, gh, col) => {
+              ctx.fillStyle = col;
+              ctx.fillRect(cx + gx * u, gy - gyOff * u, gw * u, gh * u);
+            };
+            // 雪白地墊（階梯方格）+ 禮物盒
+            R(-11, 2, 22, 2, 'rgba(248, 250, 252, 0.92)');
+            R(-9, 3, 18, 1, 'rgba(248, 250, 252, 0.92)');
+            R(-10, 5, 4, 3, '#b91c1c');
+            R(-8.4, 5, 0.8, 3, '#facc15');
+            R(-10, 3.8, 4, 0.7, '#facc15');
+            R(6.4, 4.6, 3.4, 2.6, '#1d4ed8');
+            R(7.7, 4.6, 0.7, 2.6, '#f8fafc');
             // 樹幹
-            ctx.fillStyle = '#78350f';
-            ctx.fillRect(cx - 6, gy - 22, 12, 18);
-            // 三層樹身
+            R(-1.2, 5, 2.4, 3, '#78350f');
+            R(-1.2, 5, 1, 3, '#92400e');
+            // 階梯樹身（每層用唔同闊度嘅方格疊出嚟，左邊深綠做陰影）
             const tiers = [
-              { apex: gy - ph * 0.52, base: gy - ph * 0.04, w: pw * 0.86 },
-              { apex: gy - ph * 0.74, base: gy - ph * 0.28, w: pw * 0.66 },
-              { apex: gy - ph * 0.94, base: gy - ph * 0.50, w: pw * 0.44 }
+              { w: 20, y: 5, h: 3 }, { w: 18, y: 8, h: 2 },
+              { w: 15, y: 10, h: 3 }, { w: 13, y: 13, h: 2 },
+              { w: 10, y: 15, h: 3 }, { w: 8, y: 18, h: 2 },
+              { w: 5, y: 20, h: 2 }
             ];
             tiers.forEach(tr => {
-              ctx.fillStyle = '#166534';
-              ctx.beginPath();
-              ctx.moveTo(cx, tr.apex);
-              ctx.lineTo(cx - tr.w / 2, tr.base);
-              ctx.lineTo(cx + tr.w / 2, tr.base);
-              ctx.closePath(); ctx.fill();
-              ctx.fillStyle = '#15803d';
-              ctx.beginPath();
-              ctx.moveTo(cx, tr.apex);
-              ctx.lineTo(cx - tr.w / 2, tr.base);
-              ctx.lineTo(cx, tr.base);
-              ctx.closePath(); ctx.fill();
+              R(-tr.w / 2, tr.y + tr.h, tr.w, tr.h, '#166534');
+              R(-tr.w / 2, tr.y + tr.h, tr.w * 0.42, tr.h, '#14532d');
+              R(-tr.w / 2, tr.y + tr.h, tr.w, 0.7, '#15803d');
             });
-            // 彩色掛飾（閃爍）
+            // 方格掛飾（閃爍）
             const baubleCols = ['#ef4444', '#facc15', '#38bdf8', '#e879f9', '#f8fafc'];
-            const baubles = [[-0.26, 0.16], [0.2, 0.2], [-0.1, 0.3], [0.3, 0.38], [-0.3, 0.42], [0.08, 0.48], [-0.14, 0.58], [0.18, 0.62], [0, 0.7]];
-            baubles.forEach(([fx, fy], i) => {
-              ctx.fillStyle = baubleCols[i % baubleCols.length];
+            const baubles = [[-6, 7], [4, 6.4], [-2, 9], [7, 11], [-8, 12], [1, 12.4], [-4, 14], [5, 16], [-1.5, 17], [2.5, 19]];
+            baubles.forEach(([bx, by], i) => {
               ctx.globalAlpha = 0.55 + 0.45 * Math.sin(time * 0.007 + i * 1.9);
-              ctx.beginPath();
-              ctx.arc(cx + fx * pw, gy - fy * ph, 3.4, 0, Math.PI * 2);
-              ctx.fill();
+              R(bx, by + 1.4, 1.4, 1.4, baubleCols[i % baubleCols.length]);
             });
             ctx.globalAlpha = 1;
-            // 樹頂金星
-            const starGlow = 0.7 + 0.3 * Math.sin(time * 0.005);
-            ctx.fillStyle = '#facc15';
-            ctx.globalAlpha = starGlow;
-            ctx.beginPath();
-            ctx.arc(cx, gy - ph * 0.97, isNight ? 7 : 5.5, 0, Math.PI * 2);
-            ctx.fill();
+            // 樹頂金星（方格十字星）
+            ctx.globalAlpha = 0.7 + 0.3 * Math.sin(time * 0.005);
+            R(-0.7, 23.4, 1.4, 1.4, '#facc15');
+            R(-0.45, 24.6, 0.9, 3.4, '#facc15');
+            R(-2.2, 22.9, 4.4, 0.9, '#facc15');
             ctx.globalAlpha = 1;
-            ctx.fillRect(cx - 1.5, gy - ph * 0.97 - 8, 3, 16);
-            ctx.fillRect(cx - 8, gy - ph * 0.97 - 1.5, 16, 3);
           }
         });
       }
@@ -4543,12 +4537,12 @@
         },
         {
           id: 'nightmarket',
-          tx: 36.5, ty: 12.6, radius: 1.7,
-          spawnTx: 36.5, spawnTy: 11.9,
-          prompt: '按 [E] 行維多利夜市 🌙',
+          tx: 16.5, ty: 32.3, radius: 1.8,
+          spawnTx: 16.5, spawnTy: 31.8,
+          prompt: '按 [E] 行維多利海濱夜市 🌙',
           icon: '🌙',
-          title: '維多利夜市',
-          subtitle: '老虎山站前 · 黃昏後開市',
+          title: '維多利海濱夜市',
+          subtitle: '維多利海濱沙灘 · 黃昏後開市',
           type: 'nightmarket'
         }
       ];
@@ -5823,6 +5817,8 @@
         this.cooldowns[def.giver] = Date.now() + 120000;
         document.getElementById('errand-pill').classList.remove('active');
         player.boostTimer = Math.max(player.boostTimer, 12);
+        player.boostLabel = '📦 跑腿獎勵加速中';
+        updateStatusPills();
         return def;
       }
     };
@@ -5830,16 +5826,16 @@
     // ============================================================================
     // 6.08 維多利夜市：黃昏後開市（檔口碰撞同步開關）+ 串燒檔即燒挑戰
     // ============================================================================
-    const MARKET_STALL_TILES = [[34, 13], [35, 13], [45, 13], [46, 13]];
+    const MARKET_STALL_TILES = [[13, 33], [14, 33], [16, 33], [17, 33], [19, 33], [20, 33]];
     let marketCollisionOn = false;
 
     function triggerNightMarket() {
       if (!WorldTime.isNightOrDusk()) {
         openDialog({
           icon: '🌙',
-          title: '維多利夜市（未開市）',
-          subtitle: '老虎山站前空地 · 黃昏後開市',
-          text: '夜市要等黃昏入夜先開市！到時魚蛋檔、串燒檔同雞蛋仔檔會亮燈營業，串燒檔仲有即燒挑戰玩。\n\n（撳 [T] 可以跳去下一個時段，快啲等到夜晚）'
+          title: '維多利海濱夜市（未開市）',
+          subtitle: '維多利海濱沙灘 · 黃昏後開市',
+          text: '海濱夜市要等黃昏入夜先開市！到時魚蛋檔、串燒檔同雞蛋仔檔會喺沙灘亮燈營業，串燒檔仲有即燒挑戰玩。\n\n（撳 [T] 可以跳去下一個時段，快啲等到夜晚）'
         });
         return;
       }
@@ -5925,6 +5921,8 @@
             st.phaseTimer = 1.6;
             if (st.score >= 200) {
               player.boostTimer = Math.max(player.boostTimer, 12);
+              player.boostLabel = '🔥 夜市美食家加速中';
+              updateStatusPills();
               showToast(`🏆 串燒挑戰 ${st.score} 分！獲得夜市美食家獎勵：移動加速 12 秒！`);
             } else {
               showToast(`串燒挑戰完成：${st.score} 分 — 差少少先有獎，再嚟過！`);
@@ -6507,6 +6505,7 @@
     function triggerIceCream() {
       SoundFX.iceCream();
       player.boostTimer = 20;
+      player.boostLabel = '🍦 軟雪糕加速中';
       updateStatusPills();
       openDialog({
         icon: '🍦',
@@ -6519,6 +6518,7 @@
     function triggerChaChaanTeng() {
       SoundFX.iceCream();
       player.boostTimer = Math.max(player.boostTimer, 15);
+      player.boostLabel = '🧋 茶餐廳能量加速中';
       updateStatusPills();
       openDialog({
         icon: '🧋',
@@ -6676,6 +6676,7 @@
       if (player.boostTimer > 0) {
         speedPill.classList.add('active');
         speedTimer.textContent = Math.ceil(player.boostTimer);
+        document.getElementById('speed-label').textContent = player.boostLabel || '🍦 軟雪糕加速中';
       } else {
         speedPill.classList.remove('active');
       }
