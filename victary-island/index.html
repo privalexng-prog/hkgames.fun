@@ -4548,7 +4548,7 @@
         {
           id: 'nightmarket',
           tx: 14.5, ty: 26.9, radius: 1.8,
-          spawnTx: 14.5, spawnTy: 26.6,
+          spawnTx: 14.5, spawnTy: 27.4,
           prompt: '按 [E] 行維多利夜市 🌙',
           icon: '🌙',
           title: '維多利夜市',
@@ -6775,14 +6775,21 @@
       if (isPaused) return;
       WorldTime.update(dt);
 
-      // 夜市開市/收市：同步檔口實體碰撞（黃昏開市先有檔口阻路）
+      // 夜市開市/收市：同步檔口實體碰撞（黃昏開市先有檔口阻路）。
+      // 逐格檢查：玩家企緊嗰格唔會變實體，避免黃昏開市嗰刻或者傳送入夜市嗰陣俾檔口夾住出唔返嚟。
       const mktOpen = WorldTime.isNightOrDusk();
-      if (mktOpen !== marketCollisionOn) {
-        marketCollisionOn = mktOpen;
-        MARKET_STALL_TILES.forEach(([mTx, mTy]) => {
-          World.solid[mTy][mTx] = mktOpen;
-        });
-      }
+      marketCollisionOn = mktOpen;
+      MARKET_STALL_TILES.forEach(([mTx, mTy]) => {
+        let target = mktOpen;
+        if (target) {
+          const tileL = mTx * TILE_SIZE;
+          const tileT = mTy * TILE_SIZE;
+          const overlap = player.x + 11 > tileL && player.x - 11 < tileL + TILE_SIZE &&
+                          player.y + 14 > tileT && player.y - 2 < tileT + TILE_SIZE;
+          if (overlap) target = false;
+        }
+        if (World.solid[mTy][mTx] !== target) World.solid[mTy][mTx] = target;
+      });
       clockUiTimer += dt;
       if (clockUiTimer >= 0.5) {
         clockUiTimer = 0;
