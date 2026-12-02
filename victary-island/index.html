@@ -603,14 +603,22 @@
       max-width: 560px;
       max-height: 92dvh;
       overflow-y: auto;
-      background: #1e293b;
-      border: 4px solid #ffd43b;
-      box-shadow: 0 0 0 4px #090d16, 0 16px 36px rgba(0, 0, 0, 0.8);
-      border-radius: 8px;
+      background: var(--ui-bg);
+      border: 3px solid var(--ui-border-light);
+      box-shadow:
+        0 0 0 3px var(--ui-border-dark),
+        inset 0 0 0 2px var(--ui-border-mid),
+        0 6px 14px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
       color: #f8fafc;
       animation: popUp 0.18s ease-out;
       padding: 14px;
       text-align: center;
+    }
+
+    .skewer-window h2 {
+      font-family: var(--pixel-font);
+      letter-spacing: 1px;
     }
 
     .skewer-desc {
@@ -623,7 +631,9 @@
     #skewer-canvas {
       width: 100%;
       height: auto;
-      border-radius: 4px;
+      border-radius: 0;
+      border: 3px solid #57534e;
+      box-shadow: 0 0 0 2px #090d16, inset 0 0 0 2px #090d16;
       background: #292524;
     }
 
@@ -4138,11 +4148,11 @@
       });
 
       // 11. 維多利夜市檔口（黃昏/夜晚先出現；實體碰撞由主程式按時段開關）
-      // 夜市搬去維多利海濱沙灘（唔再阻住地鐵站前街道）；全部用方格像素畫法，貼合 16-bit 風格
+      // 夜市設喺維多利中學旁邊嘅廣場（唔阻街、唔疊住排球場）；全部用方格像素畫法，貼合 16-bit 風格
       const nightMarketStalls = [
-        { tx: 13, ty: 30.7, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
-        { tx: 16, ty: 30.7, tw: 2, th: 2.3, name: '🔥 即燒串燒檔', canopy: '#ea580c', foodCol: '#b45309', seed: 2 },
-        { tx: 19, ty: 30.7, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 }
+        { tx: 12, ty: 24, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
+        { tx: 14, ty: 24, tw: 2, th: 2.3, name: '🔥 即燒串燒檔', canopy: '#ea580c', foodCol: '#b45309', seed: 2 },
+        { tx: 16, ty: 24, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 }
       ];
       nightMarketStalls.forEach(s => {
         structures.push({
@@ -4537,12 +4547,12 @@
         },
         {
           id: 'nightmarket',
-          tx: 16.5, ty: 32.3, radius: 1.8,
-          spawnTx: 16.5, spawnTy: 31.8,
-          prompt: '按 [E] 行維多利海濱夜市 🌙',
+          tx: 14.5, ty: 26.9, radius: 1.8,
+          spawnTx: 14.5, spawnTy: 26.6,
+          prompt: '按 [E] 行維多利夜市 🌙',
           icon: '🌙',
-          title: '維多利海濱夜市',
-          subtitle: '維多利海濱沙灘 · 黃昏後開市',
+          title: '維多利夜市',
+          subtitle: '維多利中學旁廣場 · 黃昏後開市',
           type: 'nightmarket'
         }
       ];
@@ -5826,16 +5836,16 @@
     // ============================================================================
     // 6.08 維多利夜市：黃昏後開市（檔口碰撞同步開關）+ 串燒檔即燒挑戰
     // ============================================================================
-    const MARKET_STALL_TILES = [[13, 33], [14, 33], [16, 33], [17, 33], [19, 33], [20, 33]];
+    const MARKET_STALL_TILES = [[12, 26], [13, 26], [14, 26], [15, 26], [16, 26], [17, 26]];
     let marketCollisionOn = false;
 
     function triggerNightMarket() {
       if (!WorldTime.isNightOrDusk()) {
         openDialog({
           icon: '🌙',
-          title: '維多利海濱夜市（未開市）',
-          subtitle: '維多利海濱沙灘 · 黃昏後開市',
-          text: '海濱夜市要等黃昏入夜先開市！到時魚蛋檔、串燒檔同雞蛋仔檔會喺沙灘亮燈營業，串燒檔仲有即燒挑戰玩。\n\n（撳 [T] 可以跳去下一個時段，快啲等到夜晚）'
+          title: '維多利夜市（未開市）',
+          subtitle: '維多利中學旁廣場 · 黃昏後開市',
+          text: '夜市要等黃昏入夜先開市！到時魚蛋檔、串燒檔同雞蛋仔檔會喺學校隔籬個廣場亮燈營業，串燒檔仲有即燒挑戰玩。\n\n（撳 [T] 可以跳去下一個時段，快啲等到夜晚）'
         });
         return;
       }
@@ -5975,17 +5985,21 @@
         c.stroke();
         const cols = ['#b45309', '#dc2626', '#16a34a', '#b45309', '#eab308'];
         for (let b = 0; b < 5; b++) {
+          const bx2 = sx - 36 + b * 19;
+          const by2 = 160 - b * 7.3;
+          const bs = active ? 17 : 14;
           c.fillStyle = cols[b];
-          c.beginPath();
-          c.arc(sx - 36 + b * 19, 160 - b * 7.3, active ? 11 : 9, 0, Math.PI * 2);
-          c.fill();
+          c.fillRect(bx2 - bs / 2, by2 - bs / 2, bs, bs);
+          c.fillStyle = 'rgba(0,0,0,0.28)';
+          c.fillRect(bx2 - bs / 2, by2 + bs / 2 - 4, bs, 4);
+          c.fillStyle = 'rgba(255,255,255,0.35)';
+          c.fillRect(bx2 - bs / 2, by2 - bs / 2, bs, 3);
         }
         if (active) {
+          const rp = 27 + Math.round(Math.sin(performance.now() * 0.01) * 3);
           c.strokeStyle = '#facc15';
-          c.lineWidth = 2;
-          c.beginPath();
-          c.arc(sx, 146, 30 + Math.sin(performance.now() * 0.01) * 3, 0, Math.PI * 2);
-          c.stroke();
+          c.lineWidth = 3;
+          c.strokeRect(sx - rp, 146 - rp, rp * 2, rp * 2);
         }
       }
       // 計時條：銀區 + 金區 + 指針
@@ -6007,24 +6021,22 @@
         const nx = barX + st.pos * barW;
         c.fillStyle = '#ef4444';
         c.fillRect(nx - 3, barY - 10, 6, barH + 20);
-        c.beginPath();
-        c.moveTo(nx - 8, barY - 16);
-        c.lineTo(nx + 8, barY - 16);
-        c.lineTo(nx, barY - 6);
-        c.closePath();
-        c.fill();
+        // 階梯像素箭嘴（唔用三角平滑形狀）
+        c.fillRect(nx - 8, barY - 17, 16, 4);
+        c.fillRect(nx - 5, barY - 13, 10, 4);
+        c.fillRect(nx - 2, barY - 9, 4, 4);
       }
       c.textAlign = 'center';
       if (st && st.phase === 'result') {
-        c.font = '900 21px "Noto Sans TC", sans-serif';
+        c.font = '21px "DotGothic16", "Noto Sans TC", sans-serif';
         c.fillStyle = '#fef08a';
         c.fillText(st.lastResult, W / 2, 96);
       } else if (st && st.phase === 'done') {
-        c.font = '900 23px "Noto Sans TC", sans-serif';
+        c.font = '23px "DotGothic16", "Noto Sans TC", sans-serif';
         c.fillStyle = '#fef08a';
         c.fillText(`🏁 總分：${st.score} 分${st.score >= 200 ? ' — 有獎！🏆' : ''}`, W / 2, 96);
       } else {
-        c.font = '900 15px "Noto Sans TC", sans-serif';
+        c.font = '15px "DotGothic16", "Noto Sans TC", sans-serif';
         c.fillStyle = '#e7e5e4';
         c.fillText('等指針入到金色區，先好撳「燒！」', W / 2, 96);
       }
