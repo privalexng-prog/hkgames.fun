@@ -5451,9 +5451,15 @@
 
     // ============================================================================
     // 6.06 打卡相片：將目前遊戲畫面裱成明信片，可儲存再分享
+    // 影相時會先重畫一格「淨畫面」：隱藏熱點黃圈、互動提示文字同名牌，張相先唔會有 GUI
     // ============================================================================
+    let photoCleanRender = false;
+
     function openPhotoSpot(h) {
       SoundFX.blip();
+      photoCleanRender = true;
+      render(performance.now());
+      photoCleanRender = false;
       drawPostcard(h);
       try {
         photoDownloadBtn.href = photoCanvas.toDataURL('image/png');
@@ -6867,9 +6873,9 @@
       // 5. 渲染港鐵列車
       drawMtrTrain(ctx, time, isNight);
 
-      // 6. 渲染互動熱點地面發光指示圈
+      // 6. 渲染互動熱點地面發光指示圈（影打卡相嗰格隱藏，唔入鏡）
       const near = getNearestInteractable();
-      World.hotspots.forEach(h => {
+      if (!photoCleanRender) World.hotspots.forEach(h => {
         const hx = h.tx * TILE_SIZE;
         const hy = h.ty * TILE_SIZE;
         const isActive = near && near.kind === 'hotspot' && near.data.id === h.id;
@@ -6995,7 +7001,7 @@
             );
             ctx.font = '700 12px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
-            drawOutlinedText(
+            if (!photoCleanRender) drawOutlinedText(
               ctx,
               npc.name,
               Math.round(npc.x),
@@ -7016,7 +7022,7 @@
             ArtHelper.drawPixelCyclist(ctx, cyc.x, cyc.y, cyc.dir, cyc.frameColor, cyc.helmetColor, time);
             ctx.font = '700 12px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
-            drawOutlinedText(
+            if (!photoCleanRender) drawOutlinedText(
               ctx,
               cyc.name,
               Math.round(cyc.x),
@@ -7068,7 +7074,7 @@
 
           ctx.font = '900 12px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';
-          drawOutlinedText(ctx, '冒險者 (你)', px, Math.round(py - TILE_SIZE / 2 - 8), '#ffd43b', '#090d16', 3.5);
+          if (!photoCleanRender) drawOutlinedText(ctx, '冒險者 (你)', px, Math.round(py - TILE_SIZE / 2 - 8), '#ffd43b', '#090d16', 3.5);
         }
       });
 
@@ -7090,7 +7096,7 @@
       });
 
       // 9. 渲染靠近可互動設施時的懸浮提示框
-      if (near && !isAnyModalOpen()) {
+      if (near && !isAnyModalOpen() && !photoCleanRender) {
         let promptText = '';
         let promptX = player.x;
         let promptY = player.y - 44;
