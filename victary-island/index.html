@@ -329,8 +329,8 @@
       position: fixed;
       bottom: calc(20px + env(safe-area-inset-bottom));
       left: max(20px, env(safe-area-inset-left));
-      width: 120px;
-      height: 120px;
+      width: 156px;
+      height: 156px;
       pointer-events: auto;
       display: flex;
       align-items: center;
@@ -342,8 +342,8 @@
     }
 
     #joystick-base {
-      width: 108px;
-      height: 108px;
+      width: 144px;
+      height: 144px;
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.5);
       border: 3px solid rgba(255, 255, 255, 0.75);
@@ -372,8 +372,8 @@
     }
 
     #joystick-knob {
-      width: 44px;
-      height: 44px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #f8fafc, #cbd5e1 70%, #475569);
       border: 3px solid #090d16;
@@ -1512,16 +1512,16 @@
       #joystick-zone {
         bottom: calc(14px + env(safe-area-inset-bottom));
         left: max(12px, env(safe-area-inset-left));
-        width: 102px;
-        height: 102px;
+        width: 136px;
+        height: 136px;
       }
       #joystick-base {
-        width: 92px;
-        height: 92px;
+        width: 124px;
+        height: 124px;
       }
       #joystick-knob {
-        width: 40px;
-        height: 40px;
+        width: 54px;
+        height: 54px;
       }
       #action-btn {
         bottom: calc(18px + env(safe-area-inset-bottom));
@@ -5899,11 +5899,11 @@
     (() => {
       const zone = document.getElementById('joystick-zone');
       const knob = document.getElementById('joystick-knob');
-      const maxRadius = 34;
       let activePointerId = null;
 
       function updateStick(clientX, clientY) {
         const rect = zone.getBoundingClientRect();
+        const maxRadius = Math.max(20, rect.width / 2 - knob.offsetWidth / 2 - 6);
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         let dx = clientX - cx;
