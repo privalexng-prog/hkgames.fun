@@ -4301,7 +4301,9 @@
       const nightMarketStalls = [
         { tx: 12, ty: 24, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
         { tx: 14, ty: 24, tw: 2, th: 2.3, name: '🔥 即燒串燒檔', canopy: '#ea580c', foodCol: '#b45309', seed: 2 },
-        { tx: 16, ty: 24, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 }
+        { tx: 16, ty: 24, tw: 2, th: 2.3, name: '🧇 雞蛋仔檔', canopy: '#16a34a', foodCol: '#fbbf24', seed: 3 },
+        { tx: 12, ty: 18.6, tw: 2, th: 2.3, name: '🍧 糖水檔', canopy: '#db2777', foodCol: '#f9a8d4', seed: 4 },
+        { tx: 14.7, ty: 18.6, tw: 2, th: 2.3, name: '🧸 雜貨檔', canopy: '#2563eb', foodCol: '#93c5fd', seed: 5 }
       ];
       nightMarketStalls.forEach(s => {
         structures.push({
@@ -4369,6 +4371,90 @@
               ctx.fillRect(bx - 2.5, base - 93, 5, 5);
             }
             ctx.globalAlpha = 1;
+          }
+        });
+      });
+
+      // 夜市廣場裝飾：橫跨廣場嘅燈串（夜晚先亮）
+      structures.push({
+        id: 'plaza_lights',
+        name: '廣場燈串',
+        tx: 11.8, ty: 12.6, tw: 6.4, th: 0.7,
+        draw(ctx, px, py, pw, ph, time, isNight) {
+          if (!isNight) return;
+          const bulbCols = ['#fde047', '#fda4af', '#7dd3fc', '#86efac', '#fcd34d'];
+          for (let s = 0; s < 3; s++) {
+            const y0 = py + 6 + s * 13;
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(px + 2, y0 - 4, 4, 26);
+            ctx.fillRect(px + pw - 6, y0 - 4, 4, 26);
+            for (let i = 0; i <= 16; i++) {
+              const fx = px + (pw * i) / 16;
+              const sag = Math.sin((i / 16) * Math.PI) * 7;
+              ctx.fillStyle = '#1e293b';
+              ctx.fillRect(fx - 1, y0 + sag - 2, 2, 2);
+              const tw = Math.floor(time / 400 + i + s * 2) % 3 === 0;
+              ctx.fillStyle = bulbCols[(i + s) % bulbCols.length];
+              ctx.globalAlpha = tw ? 0.55 : 1;
+              ctx.fillRect(fx - 2.5, y0 + sag, 5, 5);
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+      });
+
+      // 夜市廣場大排檔枱凳（常設）＋ 廣場花槽
+      const plazaTables = [[12.5, 21.2], [16.0, 21.2], [12.5, 22.55], [16.0, 22.55]];
+      plazaTables.forEach(([tx, ty], i) => {
+        structures.push({
+          id: `plaza_table_${i + 1}`,
+          name: '大排檔枱',
+          tx, ty, tw: 1.5, th: 1.2,
+          solidRect: { tx: tx + 0.3, ty: ty + 0.55, tw: 0.9, th: 0.6 },
+          draw(ctx, px, py, pw, ph) {
+            const base = py + ph;
+            // 四張膠凳仔
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(px + 2, base - 16, 12, 10);
+            ctx.fillRect(px + pw - 14, base - 16, 12, 10);
+            ctx.fillRect(px + 2, base - 38, 12, 10);
+            ctx.fillRect(px + pw - 14, base - 38, 12, 10);
+            // 圓枱面（階梯方格扮圓）
+            ctx.fillStyle = '#a7f3d0';
+            ctx.fillRect(px + 10, base - 40, pw - 20, 20);
+            ctx.fillRect(px + 6, base - 36, pw - 12, 12);
+            ctx.strokeStyle = '#065f46';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 10, base - 40, pw - 20, 20);
+            // 枱面小食
+            ctx.fillStyle = '#fb923c';
+            ctx.fillRect(px + 20, base - 34, 8, 6);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(px + pw - 30, base - 32, 9, 7);
+          }
+        });
+      });
+      const plazaPlanters = [[12.1, 13.3], [16.5, 13.3]];
+      plazaPlanters.forEach(([tx, ty], i) => {
+        structures.push({
+          id: `plaza_planter_${i + 1}`,
+          name: '廣場花槽',
+          tx, ty, tw: 1.4, th: 0.9,
+          solidRect: { tx: tx + 0.1, ty: ty + 0.35, tw: 1.2, th: 0.5 },
+          draw(ctx, px, py, pw, ph) {
+            const base = py + ph;
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(px + 2, base - 16, pw - 4, 16);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 2, base - 16, pw - 4, 16);
+            ctx.fillStyle = '#14532d';
+            ctx.fillRect(px + 4, base - 24, pw - 8, 9);
+            const cols = ['#f43f5e', '#facc15', '#e879f9', '#fb923c'];
+            for (let fi = 0; fi < 4; fi++) {
+              ctx.fillStyle = cols[(fi + i) % 4];
+              ctx.fillRect(px + 8 + fi * ((pw - 16) / 3) - 2, base - 28, 5, 5);
+            }
           }
         });
       });
@@ -5092,6 +5178,42 @@
           '「我喺漁村住咗幾十年，呢片海養大我哋幾代人。」',
           '「落雨天魚群最活躍，稀有魚出多啲，記得去碼頭碰下運氣！」',
           '「海鮮檔啲黃金魚餌係我秘製嘅，釣稀有魚一流。」'
+        ]
+      },
+      {
+        name: '食客阿May',
+        icon: '🍧',
+        spriteKey: 'officeLady',
+        dir: 'right',
+        x: 12.4 * TILE_SIZE,
+        y: 21.35 * TILE_SIZE,
+        waypoints: [[12.4, 21.35], [17.55, 21.35], [17.55, 25.1], [12.4, 25.1]],
+        wpIndex: 1,
+        speed: 38,
+        stepFrame: 0,
+        stepTimer: 0,
+        nightOnly: true,
+        dialogues: [
+          '「呢度啲糖水超正，晚晚都嚟食！」',
+          '「串燒檔成日排長龍，你試咗未呀？」'
+        ]
+      },
+      {
+        name: '檔主阿強',
+        icon: '🍢',
+        spriteKey: 'officeMan',
+        dir: 'right',
+        x: 13 * TILE_SIZE,
+        y: 25.6 * TILE_SIZE,
+        waypoints: [[13, 25.6], [16.5, 25.6]],
+        wpIndex: 1,
+        speed: 30,
+        stepFrame: 0,
+        stepTimer: 0,
+        nightOnly: true,
+        dialogues: [
+          '「埋嚟睇埋嚟揀！魚蛋彈牙，串燒即燒！」',
+          '「後生仔，儲夠幣未呀？煙花大會等你嚟放！」'
         ]
       }
     ];
@@ -6204,6 +6326,7 @@
     // 6.08 維多利夜市：黃昏後開市（檔口碰撞同步開關）+ 串燒檔即燒挑戰
     // ============================================================================
     const MARKET_STALL_TILES = [[12, 26], [13, 26], [14, 26], [15, 26], [16, 26], [17, 26]];
+    const DECOR_STALL_TILES = [[12, 20], [13, 20], [14, 20], [15, 20], [16, 20]];
     let marketCollisionOn = false;
 
     function triggerNightMarket() {
@@ -7332,6 +7455,7 @@
       }
 
       for (const npc of npcs) {
+        if (npc.nightOnly && !WorldTime.isNightOrDusk()) continue;
         const d = Math.hypot(player.x - npc.x, player.y - npc.y);
         if (d <= TILE_SIZE * 1.65) {
           return { kind: 'npc', data: npc, dist: d };
@@ -7546,7 +7670,7 @@
       // 逐格檢查：玩家企緊嗰格唔會變實體，避免黃昏開市嗰刻或者傳送入夜市嗰陣俾檔口夾住出唔返嚟。
       const mktOpen = WorldTime.isNightOrDusk();
       marketCollisionOn = mktOpen;
-      MARKET_STALL_TILES.forEach(([mTx, mTy]) => {
+      MARKET_STALL_TILES.concat(DECOR_STALL_TILES).forEach(([mTx, mTy]) => {
         let target = mktOpen;
         if (target) {
           const tileL = mTx * TILE_SIZE;
@@ -7635,6 +7759,7 @@
 
       // 更新島民與橘貓（4方向自動切換 + 行人路防穿牆檢查 + 撞障礙自動繞路）
       npcs.forEach(npc => {
+        if (npc.nightOnly && !WorldTime.isNightOrDusk()) return; // 夜市人流只喺黃昏/夜晚出現
         // 有繞路點就先行去繞路點（例如俾燈柱擋路，側邊繞過先再返主路線）
         const target = npc.detour || npc.waypoints[npc.wpIndex];
         const tx = npc.detour ? target.x : target[0] * TILE_SIZE;
@@ -8303,6 +8428,7 @@
 
       // 島民 NPC 與橘貓波子
       npcs.forEach(npc => {
+        if (npc.nightOnly && !isNight) return;
         renderList.push({
           sortY: npc.y + 14,
           draw: () => {
