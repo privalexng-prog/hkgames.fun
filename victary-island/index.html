@@ -582,6 +582,77 @@
       margin: 10px 0 0;
     }
 
+    /* 釣魚圖鑑視窗 */
+    #album-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.78);
+      z-index: 69;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    #album-modal.open {
+      display: flex;
+    }
+
+    .album-window {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--ui-bg);
+      border: 3px solid var(--ui-border-light);
+      box-shadow:
+        0 0 0 3px var(--ui-border-dark),
+        inset 0 0 0 2px var(--ui-border-mid),
+        0 6px 14px rgba(0, 0, 0, 0.55);
+      border-radius: 6px;
+      color: #f8fafc;
+      animation: popUp 0.18s ease-out;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .album-window h2 {
+      font-family: var(--pixel-font);
+      letter-spacing: 1px;
+    }
+
+    .album-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .album-cell {
+      background: rgba(30, 41, 59, 0.9);
+      border: 2px solid #475569;
+      border-radius: 4px;
+      padding: 8px 4px;
+    }
+
+    .album-cell.locked {
+      opacity: 0.55;
+    }
+
+    .album-emoji {
+      font-size: 22px;
+    }
+
+    .album-name {
+      font-size: 11px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .album-count {
+      font-size: 10px;
+      color: #facc15;
+    }
+
     /* 夜市串燒小遊戲視窗 */
     #skewer-modal {
       position: fixed;
@@ -1465,6 +1536,7 @@
       <div class="hud-btn-group">
         <button id="time-toggle-btn" class="hud-btn hud-btn-time" title="切換日夜時段 (T)">☀️ 切換日夜</button>
         <button id="open-tp-btn" class="hud-btn hud-btn-gold" title="開啟傳送藍圖 (M)">🗺️ 傳送地圖</button>
+        <button id="album-open-btn" class="hud-btn" title="開啟釣魚圖鑑">🐟 圖鑑</button>
         <button id="controls-toggle-btn" class="hud-btn" title="顯示或隱藏虛擬搖桿與互動制 (H)">🎮 虛擬制:開</button>
         <button id="sound-toggle-btn" class="hud-btn" title="開關復古音效">🔊 音效:開</button>
       </div>
@@ -1582,6 +1654,19 @@
         <button id="skewer-fire-btn" class="rpg-btn rpg-btn-primary" type="button">🔥 燒！[SPACE]</button>
       </div>
       <p class="photo-tip" id="skewer-status">第 1 / 3 串 · 分數：0</p>
+    </div>
+  </div>
+
+  <!-- 釣魚圖鑑視窗 -->
+  <div id="album-modal" role="dialog" aria-modal="true">
+    <div class="album-window">
+      <div class="photo-header">
+        <h2>🐟 維他利島釣魚圖鑑</h2>
+        <button id="album-close-btn" class="rpg-btn rpg-btn-secondary" type="button">關閉 [ESC]</button>
+      </div>
+      <p class="skewer-desc" id="album-progress">圖鑑完成度：0 / 25</p>
+      <div id="album-grid" class="album-grid"></div>
+      <p class="photo-tip">🌙 夜行種要等入夜先釣到；集齊 25 種就係維他利島釣魚王！</p>
     </div>
   </div>
 
@@ -5359,6 +5444,7 @@
           closeSignatureModal();
           closePhotoModal();
           closeSkewerGame();
+          closeFishAlbum();
         } else if (VolleyballGame.isJoined) {
           VolleyballGame.leaveMatch();
         }
@@ -5457,6 +5543,7 @@
     const photoCanvas = document.getElementById('photo-canvas');
     const photoDownloadBtn = document.getElementById('photo-download-btn');
     const skewerModal = document.getElementById('skewer-modal');
+    const albumModal = document.getElementById('album-modal');
     const skewerCanvas = document.getElementById('skewer-canvas');
     const skewerStatus = document.getElementById('skewer-status');
 
@@ -5466,7 +5553,8 @@
              teleportModal.classList.contains('open') ||
              signatureModal.classList.contains('open') ||
              photoModal.classList.contains('open') ||
-             skewerModal.classList.contains('open');
+             skewerModal.classList.contains('open') ||
+             albumModal.classList.contains('open');
     }
 
     let dialogLinkAnim = null;
@@ -5881,6 +5969,15 @@
     document.getElementById('skewer-fire-btn').addEventListener('click', () => skewerFire());
     skewerModal.addEventListener('click', (e) => {
       if (e.target === skewerModal) closeSkewerGame();
+    });
+
+    document.getElementById('album-open-btn').addEventListener('click', () => {
+      SoundFX.unlock();
+      openFishAlbum();
+    });
+    document.getElementById('album-close-btn').addEventListener('click', closeFishAlbum);
+    albumModal.addEventListener('click', (e) => {
+      if (e.target === albumModal) closeFishAlbum();
     });
 
     function skewerZones(round) {
@@ -6548,24 +6645,110 @@
       });
     }
 
+    // 釣魚圖鑑：25 種收集（常見/少有/稀有/夜行/寶物），localStorage 持久保存
+    const FISH_ALBUM_KEY = 'victary_fish_album_v1';
+    const RARITY_LABEL = { common: '常見', uncommon: '少有 ★', rare: '稀有 ★★', night: '夜行 🌙', treasure: '寶物 💎' };
+    const FISH_CATALOG = [
+      { id: 'harbour_fish', plain: '維港閃亮小海魚', emoji: '🐟', rarity: 'common', weight: 7, desc: '一條活潑嘅銀色小海魚！影完相之後已經放生返大海。' },
+      { id: 'sardine', plain: '沙甸魚', emoji: '🐟', rarity: 'common', weight: 7, desc: '成群結隊嘅銀色小魚，煎香送飯一流。' },
+      { id: 'rabbitfish', plain: '泥鯭', emoji: '🐟', rarity: 'common', weight: 7, desc: '背鰭有刺，釣到要小心手指！煲粥好鮮甜。' },
+      { id: 'yellow_croaker', plain: '黃花魚', emoji: '🐠', rarity: 'common', weight: 7, desc: '金黃色嘅身，酒樓常客，清蒸最正。' },
+      { id: 'whitebait', plain: '白飯魚', emoji: '🐟', rarity: 'common', weight: 7, desc: '細細條半透明，椒鹽白飯魚係大牌檔名物。' },
+      { id: 'mackerel_scad', plain: '池魚', emoji: '🐟', rarity: 'common', weight: 7, desc: '游得勁快嘅一條，差啲俾佢走甩！' },
+      { id: 'silver_biddy', plain: '銀鱲魚', emoji: '🐠', rarity: 'common', weight: 7, desc: '銀光閃閃，鱗片反晒光。' },
+      { id: 'shrimp', plain: '基圍蝦', emoji: '🦐', rarity: 'common', weight: 7, desc: '唔係魚都俾你釣到，今晚加餸！' },
+      { id: 'golden_koi', plain: '維多利港黃金錦鯉', emoji: '🐠', rarity: 'uncommon', weight: 4, desc: '傳說中好運嘅金色錦鯉！今日玩遊戲一定破紀錄！' },
+      { id: 'grouper', plain: '石斑', emoji: '🐟', rarity: 'uncommon', weight: 4, desc: '礁石區嘅大佬，清蒸石斑係酒席名菜。' },
+      { id: 'red_bigeye', plain: '紅衫魚', emoji: '🐠', rarity: 'uncommon', weight: 4, desc: '紅噹噹好意頭，婆婆買餸最愛。' },
+      { id: 'mullet', plain: '烏頭', emoji: '🐟', rarity: 'uncommon', weight: 4, desc: '灰黑色身，魚塘同海邊都常見。' },
+      { id: 'threadfin', plain: '馬友', emoji: '🐟', rarity: 'uncommon', weight: 4, desc: '有幾條鬚鬚，鹹鮮馬友送飯無敵。' },
+      { id: 'cuttlefish', plain: '墨魚', emoji: '🦑', rarity: 'uncommon', weight: 4, desc: '噴到你成手墨汁！白灼墨魚爽口彈牙。' },
+      { id: 'seahorse', plain: '海馬', emoji: '🐴', rarity: 'uncommon', weight: 4, desc: '真・海馬！（唔好問點解個樣咁似馬，佢真係魚嚟）' },
+      { id: 'giant_grouper', plain: '龍躉', emoji: '🐟', rarity: 'rare', weight: 2, desc: '成隻手臂咁大！碼頭傳說級大物！' },
+      { id: 'tuna', plain: '吞拿魚', emoji: '🐟', rarity: 'rare', weight: 2, desc: '深海高速選手，拉力勁到差啲斷線。' },
+      { id: 'puffer', plain: '河豚', emoji: '🐡', rarity: 'rare', weight: 2, desc: '脹到波咁！有毒㗎，影相放生啦。' },
+      { id: 'flying_fish', plain: '飛魚', emoji: '🐟', rarity: 'rare', weight: 2, desc: '跳出水面滑翔咗幾米先跌返落嚟。' },
+      { id: 'sole', plain: '方利', emoji: '🐠', rarity: 'rare', weight: 2, desc: '扁扁地匿喺沙底，肉質嫩滑，係隱藏高手。' },
+      { id: 'jellyfish', plain: '發光水母', emoji: '🪼', rarity: 'night', weight: 5, desc: '成隻識發光，夜晚嘅海面好似星空。' },
+      { id: 'lanternfish', plain: '深海燈籠魚', emoji: '🐟', rarity: 'night', weight: 5, desc: '自己帶住盞燈上嚟，型到爆。' },
+      { id: 'moon_shrimp', plain: '月光蝦', emoji: '🦐', rarity: 'night', weight: 5, desc: '半透明嘅身反射住月光，夢幻級。' },
+      { id: 'bun_keychain', plain: '平安包造型鎖匙扣', emoji: '🥟', rarity: 'treasure', weight: 4, desc: '唔知邊個去長洲搶包山跌落海嘅紀念品！' },
+      { id: 'game_cart', plain: '復古懷舊遊戲卡帶', emoji: '📼', rarity: 'treasure', weight: 4, desc: '上面隱約寫住「hkgames.fun 經典合集」！' }
+    ];
+    const FishAlbum = {
+      data: {},
+      load() {
+        try { this.data = JSON.parse(localStorage.getItem(FISH_ALBUM_KEY)) || {}; } catch (e) { this.data = {}; }
+      },
+      save() {
+        try { localStorage.setItem(FISH_ALBUM_KEY, JSON.stringify(this.data)); } catch (e) { /* 儲存失敗就靜靜地算 */ }
+      },
+      record(id) {
+        const isNew = !this.data[id];
+        this.data[id] = (this.data[id] || 0) + 1;
+        this.save();
+        return isNew;
+      },
+      progress() {
+        return FISH_CATALOG.filter(f => this.data[f.id] > 0).length;
+      }
+    };
+    FishAlbum.load();
+
     function triggerFishing() {
       SoundFX.fishSplash();
-      const catches = [
-        { name: '維港閃亮小海魚 🐟', desc: '一條活潑嘅銀色小海魚！影完相之後已經放生返大海。' },
-        { name: '平安包造型鎖匙扣 🥟', desc: '唔知邊個去長洲搶包山跌落海嘅紀念品！' },
-        { name: '復古懷舊遊戲卡帶 📼', desc: '上面隱約寫住「hkgames.fun 經典合集」！' },
-        { name: '維多利港黃金錦鯉 🐠', desc: '傳說中好運嘅金色錦鯉！今日玩遊戲一定破紀錄！' }
-      ];
-      const item = catches[Math.floor(Math.random() * catches.length)];
+      const isNight = WorldTime.isNightOrDusk();
+      const pool = FISH_CATALOG.filter(f => f.rarity !== 'night' || isNight);
+      const totalW = pool.reduce((sum, f) => sum + f.weight, 0);
+      let roll = Math.random() * totalW;
+      let item = pool[pool.length - 1];
+      for (const f of pool) {
+        roll -= f.weight;
+        if (roll <= 0) { item = f; break; }
+      }
+      const isNew = FishAlbum.record(item.id);
       player.fishCount += 1;
       updateStatusPills();
-
+      const got = FishAlbum.progress();
+      if (isNew && got === FISH_CATALOG.length) {
+        showToast('🏆 圖鑑完成！你係維他利島釣魚王！');
+      } else if (isNew) {
+        showToast(`🆕 圖鑑新記錄：${item.plain}（${got}/${FISH_CATALOG.length}）`);
+      }
       openDialog({
         icon: '🎣',
         title: '維多利碼頭釣魚收穫！',
-        subtitle: `累計釣獲寶物：${player.fishCount} 件`,
-        text: `浮標猛烈下沉，你用力一拉——\n\n🎉 釣到咗【${item.name}】！\n${item.desc}`
+        subtitle: `累計釣獲：${player.fishCount} 件 · 圖鑑 ${got}/${FISH_CATALOG.length}`,
+        text: `浮標猛烈下沉，你用力一拉——\n\n🎉 釣到咗【${item.plain} ${item.emoji}】！\n${item.desc}\n\n稀有度：${RARITY_LABEL[item.rarity]}${isNew ? ' · 🆕 新記錄！' : ''}`
       });
+    }
+
+    function renderFishAlbum() {
+      const grid = document.getElementById('album-grid');
+      grid.innerHTML = '';
+      FISH_CATALOG.forEach(f => {
+        const n = FishAlbum.data[f.id] || 0;
+        const cell = document.createElement('div');
+        cell.className = 'album-cell' + (n > 0 ? '' : ' locked');
+        cell.innerHTML = n > 0
+          ? `<div class="album-emoji">${f.emoji}</div><div class="album-name">${f.plain}</div><div class="album-count">×${n} · ${RARITY_LABEL[f.rarity]}</div>`
+          : `<div class="album-emoji">❓</div><div class="album-name">？？？</div><div class="album-count">${f.rarity === 'night' ? '夜行 🌙 · 入夜先有' : '未發現'}</div>`;
+        grid.appendChild(cell);
+      });
+      document.getElementById('album-progress').textContent = `圖鑑完成度：${FishAlbum.progress()} / ${FISH_CATALOG.length}`;
+    }
+
+    function openFishAlbum() {
+      SoundFX.blip();
+      renderFishAlbum();
+      albumModal.classList.add('open');
+    }
+
+    function closeFishAlbum() {
+      if (albumModal.classList.contains('open')) {
+        SoundFX.close();
+        albumModal.classList.remove('open');
+      }
     }
 
     function getNearestInteractable() {
