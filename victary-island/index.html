@@ -3983,8 +3983,12 @@
           id: 'fountain',
           name: '維多利公園中央噴泉',
           tx: 25, ty: 19, tw: 4, th: 4,
-          // 貼合圓形噴泉石池底座的精準像素碰撞矩形，避免四角空氣牆
-          solidRect: { tx: 25.45, ty: 20.45, tw: 3.1, th: 1.9 },
+          // 貼合圓形噴泉石池嘅實際繪製範圍（池緣外圈 x 18–174px、y 77–173px），
+          // 之前個框太細，南邊留咗空隙，玩家可以喺池底邊走入去俾噴泉遮住成個人
+          solidRect: { tx: 25.40, ty: 20.58, tw: 3.20, th: 2.00 },
+          // 噴泉圖案底部比成個 4×4 區塊底高 19px，景深排序要跟圖案底部，
+          // 否則企喺噴泉前面嘅玩家會俾噴泉畫面蓋住上半身
+          sortTrim: 19,
           draw(ctx, px, py, pw, ph, time, isNight) {
             ArtHelper.drawRealisticFountain(ctx, px, py, pw, ph, time, isNight);
           }
@@ -8581,7 +8585,7 @@
         const pw = s.tw * TILE_SIZE;
         const ph = s.th * TILE_SIZE;
         renderList.push({
-          sortY: py + ph,
+          sortY: py + ph - (s.sortTrim || 0),
           draw: () => s.draw(ctx, px, py, pw, ph, time, isNight)
         });
       });
