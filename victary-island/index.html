@@ -1692,7 +1692,7 @@
       </div>
       <p class="skewer-desc" id="album-progress">圖鑑完成度：0 / 25</p>
       <div id="album-grid" class="album-grid"></div>
-      <p class="photo-tip">🌙 夜行種要等入夜先釣到；集齊 25 種就係維他利島釣魚王！</p>
+      <p class="photo-tip">🌙 夜行種要等入夜先釣到；史詩/傳說/神話級超罕有，神話級仲要睇天氣！集齊 50 種就係維他利島釣魚王！</p>
     </div>
   </div>
 
@@ -1716,7 +1716,7 @@
         <h2>✊ 包剪揼大戰</h2>
         <button id="rps-close-btn" class="rpg-btn rpg-btn-secondary" type="button">關閉 [ESC]</button>
       </div>
-      <p class="skewer-desc" id="rps-status">揀一樣出啦！贏 +5 幣，平手 +1 幣，連贏 3 次有加速獎</p>
+      <p class="skewer-desc" id="rps-status">揀一樣出啦！贏 +3 幣，平手 +1 幣，連贏 3 次有加速獎</p>
       <div id="rps-stage" style="font-size:44px; margin:12px 0;">❓ vs ❓</div>
       <div class="photo-actions" style="gap:8px; justify-content:center;">
         <button class="rpg-btn rpg-btn-primary" data-rps="rock" type="button">✊ 石頭</button>
@@ -4918,6 +4918,7 @@
       fishCount: 0,
       luckTimer: 0,
       baitCasts: 0,
+      baitCasts3: 0,
       teleportFlash: 0
     };
 
@@ -6193,7 +6194,7 @@
         document.getElementById('errand-pill').classList.remove('active');
         player.boostTimer = Math.max(player.boostTimer, 12);
         player.boostLabel = '📦 跑腿獎勵加速中';
-        Wallet.add(15);
+        Wallet.add(10);
         updateStatusPills();
         return def;
       }
@@ -6258,16 +6259,82 @@
       if (e.target === albumModal) closeFishAlbum();
     });
 
+    // 煙花表演（夜市煙花大會）：火箭升空後爆出像素粒子
+    const Fireworks = {
+      active: 0,
+      particles: [],
+      rockets: [],
+      spawnTimer: 0,
+      start() {
+        this.active = 20;
+        this.spawnTimer = 0;
+        showToast('🎆 煙花大會開始！');
+      },
+      update(dt) {
+        if (this.active <= 0 && this.particles.length === 0 && this.rockets.length === 0) return;
+        if (this.active > 0) {
+          this.active -= dt;
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0) {
+            this.spawnTimer = 0.45 + Math.random() * 0.5;
+            this.rockets.push({
+              x: player.x + (Math.random() - 0.5) * 700,
+              y: player.y + 190,
+              vy: -(330 + Math.random() * 90),
+              targetY: player.y - 130 - Math.random() * 130,
+              color: ['#f43f5e', '#facc15', '#38bdf8', '#4ade80', '#e879f9', '#fb923c'][Math.floor(Math.random() * 6)]
+            });
+          }
+        }
+        this.rockets = this.rockets.filter(r => {
+          r.y += r.vy * dt;
+          if (r.y <= r.targetY) {
+            for (let i = 0; i < 26; i++) {
+              const a = (i / 26) * Math.PI * 2;
+              const sp = 60 + Math.random() * 110;
+              this.particles.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.9 + Math.random() * 0.5, color: r.color });
+            }
+            return false;
+          }
+          return true;
+        });
+        this.particles = this.particles.filter(p => {
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 130 * dt;
+          return p.life > 0;
+        });
+      },
+      draw(ctx) {
+        if (this.rockets.length === 0 && this.particles.length === 0) return;
+        this.rockets.forEach(r => {
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(Math.round(r.x) - 2, Math.round(r.y) - 2, 4, 4);
+        });
+        this.particles.forEach(p => {
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          ctx.fillStyle = p.color;
+          ctx.fillRect(Math.round(p.x) - 2, Math.round(p.y) - 2, 4, 4);
+        });
+        ctx.globalAlpha = 1;
+      }
+    };
+
     // 商店系統：夜市小食檔（market）/ 漁村海鮮檔（village）共用一個視窗
     let shopMode = 'market';
     const SHOP_ITEMS = {
       market: [
-        { name: '咖喱魚蛋 🍢', desc: '食完跑得快：移動加速 12 秒', price: 8, apply() { player.boostTimer = Math.max(player.boostTimer, 12); player.boostLabel = '🍢 魚蛋加速中'; updateStatusPills(); } },
-        { name: '香脆雞蛋仔 🧇', desc: '大滿足：移動加速 25 秒', price: 15, apply() { player.boostTimer = Math.max(player.boostTimer, 25); player.boostLabel = '🧇 雞蛋仔加速中'; updateStatusPills(); } },
-        { name: '維他利魚湯 🍲', desc: '飲完好運嚟：3 分鐘內稀有魚出現率 ×2', price: 20, apply() { player.luckTimer = Math.max(player.luckTimer || 0, 180); } }
+        { name: '咖喱魚蛋 🍢', desc: '食完跑得快：移動加速 12 秒', price: 12, apply() { player.boostTimer = Math.max(player.boostTimer, 12); player.boostLabel = '🍢 魚蛋加速中'; updateStatusPills(); } },
+        { name: '香脆雞蛋仔 🧇', desc: '大滿足：移動加速 25 秒', price: 25, apply() { player.boostTimer = Math.max(player.boostTimer, 25); player.boostLabel = '🧇 雞蛋仔加速中'; updateStatusPills(); } },
+        { name: '維他利魚湯 🍲', desc: '飲完好運嚟：3 分鐘內稀有魚出現率 ×2', price: 35, apply() { player.luckTimer = Math.max(player.luckTimer || 0, 180); } },
+        { name: '鮑魚濃湯 🍲', desc: '豪華版好運：10 分鐘內稀有魚出現率 ×2', price: 90, apply() { player.luckTimer = Math.max(player.luckTimer || 0, 600); } },
+        { name: '黃金魚蛋 👑', desc: '土豪之選：移動加速成 60 秒', price: 120, apply() { player.boostTimer = Math.max(player.boostTimer, 60); player.boostLabel = '👑 黃金魚蛋加速中'; updateStatusPills(); } },
+        { name: '維他利煙花大會 🎆', desc: '全島慶祝：即刻放 20 秒煙花表演！', price: 200, apply() { Fireworks.start(); } }
       ],
       village: [
-        { name: '黃金魚餌 ✨', desc: '阿伯秘製：稀有魚出現率 ×2（5 竿）', price: 25, apply() { player.baitCasts = (player.baitCasts || 0) + 5; } }
+        { name: '黃金魚餌 ✨', desc: '阿伯秘製：稀有魚出現率 ×2（5 竿）', price: 40, apply() { player.baitCasts = (player.baitCasts || 0) + 5; } },
+        { name: '鑽石魚餌 💎', desc: '閃到魚都忍唔住：稀有魚出現率 ×3（10 竿）', price: 150, apply() { player.baitCasts3 = (player.baitCasts3 || 0) + 10; } }
       ]
     };
 
@@ -6296,7 +6363,7 @@
       SoundFX.blip();
       document.getElementById('shop-title').textContent = mode === 'market' ? '🌙 維多利夜市 · 小食檔' : '🦐 漁村海鮮檔';
       document.getElementById('shop-tip').textContent = mode === 'market'
-        ? '賺幣方法：跑腿 +15、賣魚、串燒挑戰 +20、包剪揼贏 +5。'
+        ? '賺幣方法：跑腿 +10、賣魚、串燒挑戰 +10、包剪揼贏 +3。史詩級大魚先係真・收入來源。'
         : '海鮮檔收購重複漁獲（每種留一隻俾圖鑑），唔會賣走你嘅圖鑑記錄。';
       renderShop();
       shopModal.classList.add('open');
@@ -6416,14 +6483,14 @@
         rpsInfo('平手！+1 幣，再嚟！');
       } else if (RPS_BEATS[choice] === npc) {
         rpsStreak += 1;
-        Wallet.add(5);
+        Wallet.add(3);
         if (rpsStreak % 3 === 0) {
           player.boostTimer = Math.max(player.boostTimer, 10);
           player.boostLabel = '✊ 包剪揼連贏加速中';
           updateStatusPills();
-          rpsInfo(`贏！連贏 ${rpsStreak} 次 — +5 幣 + 加速獎勵！`);
+          rpsInfo(`贏！連贏 ${rpsStreak} 次 — +3 幣 + 加速獎勵！`);
         } else {
-          rpsInfo(`贏！+5 幣（連贏 ${rpsStreak}）`);
+          rpsInfo(`贏！+3 幣（連贏 ${rpsStreak}）`);
         }
       } else {
         rpsStreak = 0;
@@ -6489,9 +6556,9 @@
             if (st.score >= 200) {
               player.boostTimer = Math.max(player.boostTimer, 12);
               player.boostLabel = '🔥 夜市美食家加速中';
-              Wallet.add(20);
+              Wallet.add(10);
               updateStatusPills();
-              showToast(`🏆 串燒挑戰 ${st.score} 分！獎勵：移動加速 12 秒 + 20 維他利幣！`);
+              showToast(`🏆 串燒挑戰 ${st.score} 分！獎勵：移動加速 12 秒 + 10 維他利幣！`);
             } else {
               showToast(`串燒挑戰完成：${st.score} 分 — 差少少先有獎，再嚟過！`);
             }
@@ -7108,7 +7175,7 @@
 
     // 釣魚圖鑑：25 種收集（常見/少有/稀有/夜行/寶物），localStorage 持久保存
     const FISH_ALBUM_KEY = 'victary_fish_album_v1';
-    const RARITY_LABEL = { common: '常見', uncommon: '少有 ★', rare: '稀有 ★★', night: '夜行 🌙', treasure: '寶物 💎' };
+    const RARITY_LABEL = { common: '常見', uncommon: '少有 ★', rare: '稀有 ★★', night: '夜行 🌙', treasure: '寶物 💎', epic: '史詩 ★★★', legendary: '傳說 ★★★★', mythic: '神話 ★★★★★' };
     const FISH_CATALOG = [
       { id: 'harbour_fish', plain: '維港閃亮小海魚', emoji: '🐟', rarity: 'common', weight: 7, desc: '一條活潑嘅銀色小海魚！影完相之後已經放生返大海。' },
       { id: 'sardine', plain: '沙甸魚', emoji: '🐟', rarity: 'common', weight: 7, desc: '成群結隊嘅銀色小魚，煎香送飯一流。' },
@@ -7134,7 +7201,32 @@
       { id: 'lanternfish', plain: '深海燈籠魚', emoji: '🐟', rarity: 'night', weight: 5, desc: '自己帶住盞燈上嚟，型到爆。' },
       { id: 'moon_shrimp', plain: '月光蝦', emoji: '🦐', rarity: 'night', weight: 5, desc: '半透明嘅身反射住月光，夢幻級。' },
       { id: 'bun_keychain', plain: '平安包造型鎖匙扣', emoji: '🥟', rarity: 'treasure', weight: 4, desc: '唔知邊個去長洲搶包山跌落海嘅紀念品！' },
-      { id: 'game_cart', plain: '復古懷舊遊戲卡帶', emoji: '📼', rarity: 'treasure', weight: 4, desc: '上面隱約寫住「hkgames.fun 經典合集」！' }
+      { id: 'game_cart', plain: '復古懷舊遊戲卡帶', emoji: '📼', rarity: 'treasure', weight: 4, desc: '上面隱約寫住「hkgames.fun 經典合集」！' },
+      { id: 'wrasse', plain: '蘇眉', emoji: '🐟', rarity: 'epic', weight: 0.18, desc: '瀕危名貴魚！額頭隆起好有霸氣。' },
+      { id: 'sunfish', plain: '翻車魚', emoji: '🐟', rarity: 'epic', weight: 0.18, desc: '個樣好似俾人切咗一半，係海洋最大嘅硬骨魚。' },
+      { id: 'swordfish', plain: '劍魚', emoji: '🐟', rarity: 'epic', weight: 0.18, desc: '把劍咁長嘅嘴，游水快到離譜。' },
+      { id: 'turtle', plain: '海龜', emoji: '🐢', rarity: 'epic', weight: 0.18, desc: '百年海龜！影相放生，福有攸歸。' },
+      { id: 'manta', plain: '魔鬼魚', emoji: '🐠', rarity: 'epic', weight: 0.18, desc: '展開有幾米闊，喺水入面好似飛緊咁。' },
+      { id: 'shark', plain: '大白鯊', emoji: '🦈', rarity: 'epic', weight: 0.18, desc: '嘩！好彩佢食飽咗咋…快啲影相！' },
+      { id: 'dolphin', plain: '中華白海豚', emoji: '🐬', rarity: 'epic', weight: 0.18, desc: '粉紅色嘅香港吉祥物，超級難得！' },
+      { id: 'lobster', plain: '龍蝦王', emoji: '🦞', rarity: 'epic', weight: 0.18, desc: '雙鉗大過你隻手，酒樓賣成千蚊。' },
+      { id: 'kingcrab', plain: '皇帝蟹', emoji: '🦀', rarity: 'epic', weight: 0.18, desc: '蟹入面嘅皇帝，啲腳長到嚇死人。' },
+      { id: 'bluefin', plain: '藍鰭吞拿', emoji: '🐟', rarity: 'epic', weight: 0.18, desc: '壽司界嘅勞斯萊斯，一條值一層樓。' },
+      { id: 'bahaba', plain: '黃唇魚', emoji: '🐟', rarity: 'legendary', weight: 0.05, desc: '傳說中嘅「金錢魚」，魚鰾值金價！' },
+      { id: 'angler', plain: '深海鮟鱇王', emoji: '🐟', rarity: 'legendary', weight: 0.05, desc: '頭頂燈籠大過籃球，係深海霸主。' },
+      { id: 'oarfish', plain: '皇帶魚', emoji: '🐟', rarity: 'legendary', weight: 0.05, desc: '成十米長！古人以為佢係海龍王嘅使者。' },
+      { id: 'squid', plain: '巨型烏賊', emoji: '🦑', rarity: 'legendary', weight: 0.05, desc: '觸手長到可以抱住成艘船。' },
+      { id: 'bluewhale', plain: '藍鯨', emoji: '🐋', rarity: 'legendary', weight: 0.05, desc: '地球史上最大嘅動物，啱啱喺你面前游過！' },
+      { id: 'orca', plain: '虎鯨', emoji: '🐋', rarity: 'legendary', weight: 0.05, desc: '黑白配色型到爆，海洋頂級獵手。' },
+      { id: 'chest', plain: '沉船寶箱', emoji: '🧰', rarity: 'legendary', weight: 0.05, desc: '入面有舊銀幣同珍珠，發達啦！' },
+      { id: 'goldturtle', plain: '黃金海龜', emoji: '🐢', rarity: 'legendary', weight: 0.05, desc: '成隻金色嘅海龜，見到好運十年。' },
+      { id: 'jellyking', plain: '夢幻水母王', emoji: '🪼', rarity: 'legendary', weight: 0.05, desc: '大到好似降落傘，發光靚到癲。' },
+      { id: 'statue', plain: '海底古城石像', emoji: '🗿', rarity: 'legendary', weight: 0.05, desc: '維多利島海底原來有古城？！考古大發現！' },
+      { id: 'dragon', plain: '維港龍王', emoji: '🐉', rarity: 'mythic', weight: 0.03, need: 'nightrain', desc: '風雨交加之夜，龍王真身現形！你係被揀中嘅人。' },
+      { id: 'moontear', plain: '月亮女神的眼淚', emoji: '🫧', rarity: 'mythic', weight: 0.03, need: 'night', desc: '一粒喺月光下發光嘅珍珠，傳說係女神嘅眼淚。' },
+      { id: 'timekoi', plain: '時空錦鯉', emoji: '🐠', rarity: 'mythic', weight: 0.03, desc: '鱗片有星河圖案，據講見到佢可以許願。' },
+      { id: 'rainbowhorse', plain: '彩虹海馬王', emoji: '🐴', rarity: 'mythic', weight: 0.03, need: 'rain', desc: '雨天先出現，七彩鱗片閃到盲。' },
+      { id: 'goldcart', plain: '黃金遊戲卡帶', emoji: '🎮', rarity: 'mythic', weight: 0.03, desc: '純金打造嘅 hkgames.fun 卡帶，全球得一盒！' }
     ];
     const FishAlbum = {
       data: {},
@@ -7156,19 +7248,24 @@
     };
     FishAlbum.load();
 
-    const FISH_PAYOUT = { common: 2, uncommon: 5, rare: 15, night: 12, treasure: 8 };
+    const FISH_PAYOUT = { common: 1, uncommon: 2, rare: 6, night: 5, treasure: 3, epic: 40, legendary: 100, mythic: 250 };
 
     function triggerFishing() {
       SoundFX.fishSplash();
       const isNight = WorldTime.isNightOrDusk();
-      // 稀有倍率：落雨 ×1.5、魚湯好運 ×2、黃金魚餌 ×2（可疊加，只作用於稀有/夜行）
+      // 稀有倍率：落雨 ×1.5、魚湯好運 ×2、黃金魚餌 ×2、鑽石魚餌 ×3（可疊加，只作用於稀有或以上）
       let rareBoost = 1;
       if (Weather.isRaining) rareBoost *= 1.5;
       if (player.luckTimer > 0) rareBoost *= 2;
-      if (player.baitCasts > 0) { rareBoost *= 2; player.baitCasts -= 1; }
+      if (player.baitCasts3 > 0) { rareBoost *= 3; player.baitCasts3 -= 1; }
+      else if (player.baitCasts > 0) { rareBoost *= 2; player.baitCasts -= 1; }
       const pool = FISH_CATALOG
-        .filter(f => f.rarity !== 'night' || isNight)
-        .map(f => ({ f, w: f.weight * ((f.rarity === 'rare' || f.rarity === 'night') ? rareBoost : 1) }));
+        .filter(f => (f.rarity !== 'night' || isNight) &&
+          (!f.need ||
+            (f.need === 'night' && isNight) ||
+            (f.need === 'rain' && Weather.isRaining) ||
+            (f.need === 'nightrain' && isNight && Weather.isRaining)))
+        .map(f => ({ f, w: f.weight * ((f.rarity === 'rare' || f.rarity === 'night' || f.rarity === 'epic' || f.rarity === 'legendary' || f.rarity === 'mythic') ? rareBoost : 1) }));
       const totalW = pool.reduce((sum, p) => sum + p.w, 0);
       let roll = Math.random() * totalW;
       let item = pool[pool.length - 1].f;
@@ -7303,7 +7400,7 @@
         // 跑腿任務：交貨俾收貨人
         if (Errands.active && person.name === Errands.active.receiver) {
           const doneDef = Errands.complete();
-          showToast(`📦 跑腿完成！${doneDef.item}已送到 ${doneDef.receiver} 手上（+15 維他利幣）`);
+          showToast(`📦 跑腿完成！${doneDef.item}已送到 ${doneDef.receiver} 手上（+10 維他利幣）`);
           openDialog({
             icon: person.icon,
             title: person.name,
@@ -7443,6 +7540,7 @@
       if (isPaused) return;
       WorldTime.update(dt);
       Weather.update(dt);
+      Fireworks.update(dt);
 
       // 夜市開市/收市：同步檔口實體碰撞（黃昏開市先有檔口阻路）。
       // 逐格檢查：玩家企緊嗰格唔會變實體，避免黃昏開市嗰刻或者傳送入夜市嗰陣俾檔口夾住出唔返嚟。
@@ -8427,6 +8525,9 @@
         }
         ctx.stroke();
       }
+
+      // 煙花（喺世界層面繪製，喺鏡頭範圍內升空）
+      Fireworks.draw(ctx);
 
       ctx.restore();
 
