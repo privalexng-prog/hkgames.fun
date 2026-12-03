@@ -2233,7 +2233,7 @@
     const TILE_SIZE = TILE_PX * SCALE;
 
     const MAP_W = 54;
-    const MAP_H = 44;
+    const MAP_H = 50;
 
     const TILE = {
       WATER: 0,
@@ -3425,6 +3425,13 @@
       fillRect(0, 30, 12, 10, TILE.WATER, false);
       fillRect(11, 31, 1, 8, TILE.CLIFF, false);
 
+      // 南面擴建：東南岸向南伸出新土地（漁村用地，海堤南移至新岸線）
+      fillRect(34, 38, 15, 8, TILE.GRASS, true);       // 新土地 tx34-48, ty38-45
+      fillRect(36, 41, 12, 2, TILE.PARK_PATH, true);   // 漁村石板廣場
+      fillRect(34, 46, 15, 1, TILE.CLIFF, false);      // 新南面海堤
+      fillRect(49, 38, 1, 9, TILE.CLIFF, false);       // 新土地東面海堤
+      fillRect(33, 39, 1, 7, TILE.CLIFF, false);       // 新土地西面崖壁（水中）
+
       // 3. 東北面港鐵雙軌
       fillRect(32, 7, 21, 1, TILE.TRACK, false);
 
@@ -4368,16 +4375,17 @@
 
       // 維多利漁村：東南岸棚屋群 + 海鮮檔（常設，唔受日夜影響）
       const stiltHouses = [
-        { tx: 37, seed: 1, roof: '#b91c1c' },
-        { tx: 40.5, seed: 2, roof: '#0f766e' },
-        { tx: 44, seed: 3, roof: '#b45309' }
+        { tx: 35, seed: 1, roof: '#b91c1c' },
+        { tx: 38.5, seed: 2, roof: '#0f766e' },
+        { tx: 42, seed: 3, roof: '#b45309' },
+        { tx: 45.5, seed: 4, roof: '#1d4ed8' }
       ];
       stiltHouses.forEach(h => {
         structures.push({
           id: `stilthouse_${h.seed}`,
           name: '漁村棚屋',
-          tx: h.tx, ty: 33.6, tw: 2.2, th: 2.6,
-          solidRect: { tx: h.tx + 0.2, ty: 35.0, tw: 1.8, th: 1.1 },
+          tx: h.tx, ty: 39.8, tw: 2.6, th: 3.4,
+          solidRect: { tx: h.tx + 0.25, ty: 42.0, tw: 2.1, th: 1.15 },
           draw(ctx, px, py, pw, ph, time, isNight) {
             const base = py + ph;
             // 木腳（插入水中）
@@ -4420,8 +4428,8 @@
       structures.push({
         id: 'village_seafood_stall',
         name: '漁村海鮮檔',
-        tx: 47, ty: 34.3, tw: 2, th: 2.4,
-        solidRect: { tx: 47.15, ty: 35.9, tw: 1.7, th: 0.75 },
+        tx: 40, ty: 43.4, tw: 2.4, th: 2.6,
+        solidRect: { tx: 40.2, ty: 45.2, tw: 2.0, th: 0.75 },
         draw(ctx, px, py, pw, ph, time, isNight) {
           const base = py + ph;
           ctx.fillStyle = '#0e7490';
@@ -4454,6 +4462,31 @@
           ctx.font = '900 11px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText('🦐 海鮮檔', px + pw / 2, base - 74);
+        }
+      });
+
+      // 漁村曬魚架（裝飾，屋後空地）
+      structures.push({
+        id: 'village_fish_rack',
+        name: '曬魚架',
+        tx: 36.5, ty: 38.5, tw: 1.6, th: 1.0,
+        solidRect: { tx: 36.65, ty: 38.95, tw: 1.3, th: 0.4 },
+        draw(ctx, px, py, pw, ph, time, isNight) {
+          const base = py + ph;
+          ctx.fillStyle = '#78350f';
+          ctx.fillRect(px + 4, base - 34, 5, 34);
+          ctx.fillRect(px + pw - 9, base - 34, 5, 34);
+          ctx.fillRect(px, base - 36, pw, 5);
+          // 吊住嘅魚（方塊像素風）
+          const fishCols = ['#facc15', '#fb923c', '#94a3b8', '#f472b6'];
+          for (let fi = 0; fi < 4; fi++) {
+            const fx = px + 8 + fi * ((pw - 16) / 3);
+            ctx.fillStyle = '#d6d3d1';
+            ctx.fillRect(fx, base - 31, 2, 5);
+            ctx.fillStyle = fishCols[fi];
+            ctx.fillRect(fx - 4, base - 26, 10, 7);
+            ctx.fillRect(fx + 6, base - 25, 4, 5);
+          }
         }
       });
 
@@ -4583,6 +4616,7 @@
         { tx: 27, ty: 15.2, title: '維多利公園', sub: 'Victoria Park' },
         { tx: 7.5, ty: 26.2, title: '維多利碼頭 (去長洲)', sub: 'Victoria Pier' },
         { tx: 42, ty: 28.0, title: '龍灣唐樓商店街', sub: 'Lung Wan Tong Lau' },
+        { tx: 41.5, ty: 39.0, title: '維多利漁村', sub: 'Victary Fishing Village' },
         { tx: 22.0, ty: 38.2, title: '維多利海濱排球場', sub: 'Harbour Volleyball Court' }
       ];
 
@@ -4790,18 +4824,18 @@
         },
         {
           id: 'village',
-          tx: 41, ty: 36.9, radius: 1.9,
-          spawnTx: 41, spawnTy: 37.2,
+          tx: 36.8, ty: 43.6, radius: 1.8,
+          spawnTx: 36.8, spawnTy: 44.2,
           prompt: '按 [E] 睇維多利漁村 🏠',
           icon: '🏠',
           title: '維多利漁村',
           subtitle: '東南岸棚屋群 · 世代捕魚為生',
-          desc: '維多利漁村係島上最舊嘅聚落：三間棚屋企喺水邊，漁民阿伯日日出海捕魚。\n\n村口嘅海鮮檔有黃金魚餌賣，仲會收購你釣到嘅重複漁獲㗎！'
+          desc: '維多利漁村係島上最舊嘅聚落：四間棚屋企喺新擴建嘅南岸，漁民阿伯日日出海捕魚。\n\n村口嘅海鮮檔有黃金魚餌賣，仲會收購你釣到嘅重複漁獲㗎！'
         },
         {
           id: 'village_shop',
-          tx: 48, ty: 36.9, radius: 1.7,
-          spawnTx: 48, spawnTy: 37.2,
+          tx: 41.2, ty: 44.9, radius: 1.7,
+          spawnTx: 41.2, spawnTy: 44.5,
           prompt: '按 [E] 海鮮檔買餌 / 賣魚 🦐',
           icon: '🦐',
           title: '漁村海鮮檔',
@@ -5046,9 +5080,9 @@
         icon: '🎣',
         spriteKey: 'uncle',
         dir: 'right',
-        x: 38 * TILE_SIZE,
-        y: 37.3 * TILE_SIZE,
-        waypoints: [[38, 37.3], [47, 37.3]],
+        x: 35.5 * TILE_SIZE,
+        y: 44.6 * TILE_SIZE,
+        waypoints: [[35.5, 44.6], [47.5, 44.6]],
         wpIndex: 1,
         speed: 42,
         stepFrame: 0,
@@ -5106,7 +5140,7 @@
 
     const boats = [
       { x: 1.5 * TILE_SIZE, y: 21 * TILE_SIZE, vy: 20, minY: 14 * TILE_SIZE, maxY: 27 * TILE_SIZE, color: '#ea580c', flip: false },
-      { x: 20 * TILE_SIZE, y: 40.2 * TILE_SIZE, vx: 28, minX: 17 * TILE_SIZE, maxX: 44 * TILE_SIZE, color: '#0284c7', flip: true }
+      { x: 20 * TILE_SIZE, y: 47.6 * TILE_SIZE, vx: 28, minX: 12 * TILE_SIZE, maxX: 52 * TILE_SIZE, color: '#0284c7', flip: true }
     ];
 
     // 島上踩單車街坊清單
