@@ -4296,7 +4296,7 @@
         });
       });
 
-      // 11. 維多利夜市檔口（黃昏/夜晚先出現；實體碰撞由主程式按時段開關）
+      // 11. 維多利夜市檔口（全日企喺廣場：日間落閘休息，黃昏/夜晚開市；碰撞全日生效）
       // 夜市設喺維多利中學旁邊嘅廣場（唔阻街、唔疊住排球場）；全部用方格像素畫法，貼合 16-bit 風格
       const nightMarketStalls = [
         { tx: 12, ty: 24, tw: 2, th: 2.3, name: '🍢 咖喱魚蛋檔', canopy: '#dc2626', foodCol: '#fb923c', seed: 1 },
@@ -4311,8 +4311,26 @@
           name: s.name,
           tx: s.tx, ty: s.ty, tw: s.tw, th: s.th,
           draw(ctx, px, py, pw, ph, time, isNight) {
-            if (!isNight) return;
             const base = py + ph;
+            if (!isNight) {
+              // 日間落閘休息：鐵閘 + 休息牌（檔口全日企喺度，黃昏先開市）
+              ctx.fillStyle = '#78716c';
+              ctx.fillRect(px + 6, base - 34, pw - 12, 34);
+              ctx.fillStyle = '#57534e';
+              for (let li = 0; li < 4; li++) ctx.fillRect(px + 6, base - 30 + li * 8, pw - 12, 2);
+              ctx.strokeStyle = '#090d16';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(px + 6, base - 34, pw - 12, 34);
+              ctx.fillStyle = '#fef9c3';
+              ctx.fillRect(px + pw / 2 - 26, base - 26, 52, 15);
+              ctx.strokeStyle = '#b45309';
+              ctx.strokeRect(px + pw / 2 - 26, base - 26, 52, 15);
+              ctx.fillStyle = '#7c2d12';
+              ctx.font = '900 10px "Noto Sans TC", sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('休息中 💤', px + pw / 2, base - 15);
+            }
+            if (isNight) {
             // 地面暖光（階梯方格，像素風）
             ctx.fillStyle = 'rgba(253, 224, 71, 0.10)';
             ctx.fillRect(px - 8, base - 8, pw + 16, 8);
@@ -4343,6 +4361,7 @@
               const sx2 = px + 24 + si * 26 + Math.round(Math.sin(time * 0.004 + si) * 3);
               ctx.fillRect(sx2 - 3, sy2 - 3, 6, 6);
             }
+            }
             // 兩支檔柱 + 條紋帳篷頂（方格）
             ctx.fillStyle = '#57534e';
             ctx.fillRect(px + 4, base - 96, 5, 62);
@@ -4363,14 +4382,16 @@
             ctx.font = '900 11px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(s.name, px + pw / 2, base - 74);
-            // 帳篷邊燈泡（方格像素燈，暖黃閃爍）
-            for (let bi = 0; bi <= 6; bi++) {
-              const bx = px + 6 + bi * ((pw - 12) / 6);
-              ctx.fillStyle = '#fde047';
-              ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 0.008 + bi * 1.3 + s.seed);
-              ctx.fillRect(bx - 2.5, base - 93, 5, 5);
+            // 帳篷邊燈泡（方格像素燈，暖黃閃爍，夜晚先著）
+            if (isNight) {
+              for (let bi = 0; bi <= 6; bi++) {
+                const bx = px + 6 + bi * ((pw - 12) / 6);
+                ctx.fillStyle = '#fde047';
+                ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 0.008 + bi * 1.3 + s.seed);
+                ctx.fillRect(bx - 2.5, base - 93, 5, 5);
+              }
+              ctx.globalAlpha = 1;
             }
-            ctx.globalAlpha = 1;
           }
         });
       });
@@ -7666,9 +7687,9 @@
       Weather.update(dt);
       Fireworks.update(dt);
 
-      // 夜市開市/收市：同步檔口實體碰撞（黃昏開市先有檔口阻路）。
-      // 逐格檢查：玩家企緊嗰格唔會變實體，避免黃昏開市嗰刻或者傳送入夜市嗰陣俾檔口夾住出唔返嚟。
-      const mktOpen = WorldTime.isNightOrDusk();
+      // 檔口實體碰撞：檔口全日企喺廣場（日間落閘休息），所以碰撞全日生效。
+      // 逐格檢查：玩家企緊嗰格唔會變實體，避免傳送入夜市嗰陣俾檔口夾住出唔返嚟。
+      const mktOpen = true;
       marketCollisionOn = mktOpen;
       MARKET_STALL_TILES.concat(DECOR_STALL_TILES).forEach(([mTx, mTy]) => {
         let target = mktOpen;
