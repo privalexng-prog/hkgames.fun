@@ -4316,11 +4316,24 @@
               // 日間落閘休息：鐵閘 + 休息牌（檔口全日企喺度，黃昏先開市）
               ctx.fillStyle = '#78716c';
               ctx.fillRect(px + 6, base - 34, pw - 12, 34);
+              ctx.fillStyle = '#a8a29e';
+              for (let li = 0; li < 4; li++) ctx.fillRect(px + 6, base - 33 + li * 8, pw - 12, 2);
               ctx.fillStyle = '#57534e';
-              for (let li = 0; li < 4; li++) ctx.fillRect(px + 6, base - 30 + li * 8, pw - 12, 2);
+              for (let li = 0; li < 4; li++) ctx.fillRect(px + 6, base - 29 + li * 8, pw - 12, 2);
+              // 兩邊直軌 + 底部橫桿 + 鎖頭
+              ctx.fillStyle = '#44403c';
+              ctx.fillRect(px + 6, base - 34, 4, 34);
+              ctx.fillRect(px + pw - 10, base - 34, 4, 34);
+              ctx.fillRect(px + 6, base - 6, pw - 12, 5);
+              ctx.fillStyle = '#292524';
+              ctx.fillRect(px + pw / 2 - 4, base - 12, 8, 8);
+              ctx.fillStyle = '#d6d3d1';
+              ctx.fillRect(px + pw / 2 - 1.5, base - 9, 3, 3);
               ctx.strokeStyle = '#090d16';
               ctx.lineWidth = 2;
               ctx.strokeRect(px + 6, base - 34, pw - 12, 34);
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+              ctx.fillRect(px + pw / 2 - 24, base - 23, 52, 15);
               ctx.fillStyle = '#fef9c3';
               ctx.fillRect(px + pw / 2 - 26, base - 26, 52, 15);
               ctx.strokeStyle = '#b45309';
@@ -4332,6 +4345,8 @@
             }
             if (isNight) {
             // 地面暖光（階梯方格，像素風）
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.05)';
+            ctx.fillRect(px - 16, base - 5, pw + 32, 5);
             ctx.fillStyle = 'rgba(253, 224, 71, 0.10)';
             ctx.fillRect(px - 8, base - 8, pw + 16, 8);
             ctx.fillStyle = 'rgba(253, 224, 71, 0.14)';
@@ -4339,6 +4354,11 @@
             // 檔身木櫃（橫紋木板）
             ctx.fillStyle = '#92400e';
             ctx.fillRect(px + 6, base - 34, pw - 12, 34);
+            // 櫃面枱面（光面）
+            ctx.fillStyle = '#d6d3d1';
+            ctx.fillRect(px + 4, base - 38, pw - 8, 5);
+            ctx.fillStyle = '#f5f5f4';
+            ctx.fillRect(px + 4, base - 38, pw - 8, 2);
             ctx.fillStyle = '#78350f';
             ctx.fillRect(px + 6, base - 34, pw - 12, 5);
             ctx.fillRect(px + 6, base - 20, pw - 12, 3);
@@ -4372,7 +4392,16 @@
             }
             ctx.strokeStyle = '#090d16';
             ctx.strokeRect(px, base - 108, pw, 15);
+            // 帳篷波浪邊（垂布）
+            for (let vi = 0; vi < 16; vi++) {
+              ctx.fillStyle = vi % 2 === 0 ? s.canopy : '#f8fafc';
+              ctx.fillRect(px + vi * (pw / 16), base - 93, pw / 16, vi % 2 === 0 ? 6 : 3);
+            }
             // 招牌
+            if (isNight) {
+              ctx.fillStyle = 'rgba(254, 249, 195, 0.30)';
+              ctx.fillRect(px + pw / 2 - 57, base - 93, 114, 29);
+            }
             ctx.fillStyle = '#fef9c3';
             ctx.fillRect(px + pw / 2 - 52, base - 88, 104, 19);
             ctx.strokeStyle = '#b45309';
@@ -4386,9 +4415,14 @@
             if (isNight) {
               for (let bi = 0; bi <= 6; bi++) {
                 const bx = px + 6 + bi * ((pw - 12) / 6);
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.22)';
+                ctx.fillRect(bx - 5.5, base - 96, 11, 11);
                 ctx.fillStyle = '#fde047';
                 ctx.globalAlpha = 0.6 + 0.4 * Math.sin(time * 0.008 + bi * 1.3 + s.seed);
                 ctx.fillRect(bx - 2.5, base - 93, 5, 5);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff7cc';
+                ctx.fillRect(bx - 1, base - 94.5, 2, 2);
               }
               ctx.globalAlpha = 1;
             }
@@ -4402,23 +4436,34 @@
         name: '廣場燈串',
         tx: 11.8, ty: 12.6, tw: 6.4, th: 0.7,
         draw(ctx, px, py, pw, ph, time, isNight) {
-          if (!isNight) return;
           const bulbCols = ['#fde047', '#fda4af', '#7dd3fc', '#86efac', '#fcd34d'];
           for (let s = 0; s < 3; s++) {
             const y0 = py + 6 + s * 13;
             ctx.fillStyle = '#78350f';
             ctx.fillRect(px + 2, y0 - 4, 4, 26);
             ctx.fillRect(px + pw - 6, y0 - 4, 4, 26);
+            ctx.fillStyle = '#a16207';
+            ctx.fillRect(px + 2, y0 - 4, 4, 3);
+            ctx.fillRect(px + pw - 6, y0 - 4, 4, 3);
             for (let i = 0; i <= 16; i++) {
               const fx = px + (pw * i) / 16;
               const sag = Math.sin((i / 16) * Math.PI) * 7;
               ctx.fillStyle = '#1e293b';
               ctx.fillRect(fx - 1, y0 + sag - 2, 2, 2);
-              const tw = Math.floor(time / 400 + i + s * 2) % 3 === 0;
-              ctx.fillStyle = bulbCols[(i + s) % bulbCols.length];
-              ctx.globalAlpha = tw ? 0.55 : 1;
-              ctx.fillRect(fx - 2.5, y0 + sag, 5, 5);
-              ctx.globalAlpha = 1;
+              if (isNight) {
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.20)';
+                ctx.fillRect(fx - 6, y0 + sag - 3.5, 12, 12);
+                const tw = Math.floor(time / 400 + i + s * 2) % 3 === 0;
+                ctx.fillStyle = bulbCols[(i + s) % bulbCols.length];
+                ctx.globalAlpha = tw ? 0.55 : 1;
+                ctx.fillRect(fx - 2.5, y0 + sag, 5, 5);
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fffbe6';
+                ctx.fillRect(fx - 1, y0 + sag + 0.5, 2, 2);
+              } else {
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.75)';
+                ctx.fillRect(fx - 2, y0 + sag, 4, 4);
+              }
             }
           }
         }
@@ -4434,24 +4479,44 @@
           solidRect: { tx: tx + 0.3, ty: ty + 0.55, tw: 0.9, th: 0.6 },
           draw(ctx, px, py, pw, ph) {
             const base = py + ph;
-            // 四張膠凳仔
-            ctx.fillStyle = '#dc2626';
-            ctx.fillRect(px + 2, base - 16, 12, 10);
-            ctx.fillRect(px + pw - 14, base - 16, 12, 10);
-            ctx.fillRect(px + 2, base - 38, 12, 10);
-            ctx.fillRect(px + pw - 14, base - 38, 12, 10);
-            // 圓枱面（階梯方格扮圓）
+            // 地面陰影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+            ctx.fillRect(px + 2, base - 7, pw - 4, 7);
+            // 四張膠凳仔（兩段色）
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillRect(px + 2, base - 14, 12, 8);
+            ctx.fillRect(px + pw - 14, base - 14, 12, 8);
+            ctx.fillRect(px + 2, base - 36, 12, 8);
+            ctx.fillRect(px + pw - 14, base - 36, 12, 8);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(px + 2, base - 16, 12, 3);
+            ctx.fillRect(px + pw - 14, base - 16, 12, 3);
+            ctx.fillRect(px + 2, base - 38, 12, 3);
+            ctx.fillRect(px + pw - 14, base - 38, 12, 3);
+            // 枱腳 + 圓枱面（階梯方格扮圓）
+            ctx.fillStyle = '#57534e';
+            ctx.fillRect(px + pw / 2 - 3, base - 22, 6, 14);
             ctx.fillStyle = '#a7f3d0';
             ctx.fillRect(px + 10, base - 40, pw - 20, 20);
             ctx.fillRect(px + 6, base - 36, pw - 12, 12);
+            ctx.fillStyle = '#d1fae5';
+            ctx.fillRect(px + 12, base - 40, pw - 24, 5);
+            ctx.fillStyle = '#059669';
+            ctx.fillRect(px + 10, base - 23, pw - 20, 3);
             ctx.strokeStyle = '#065f46';
             ctx.lineWidth = 2;
             ctx.strokeRect(px + 10, base - 40, pw - 20, 20);
-            // 枱面小食
-            ctx.fillStyle = '#fb923c';
-            ctx.fillRect(px + 20, base - 34, 8, 6);
+            // 枱面：茶壺 + 茶杯 + 一碟小食
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(px + 16, base - 35, 9, 7);
+            ctx.fillRect(px + 14, base - 33, 3, 3);
             ctx.fillStyle = '#f8fafc';
-            ctx.fillRect(px + pw - 30, base - 32, 9, 7);
+            ctx.fillRect(px + 30, base - 33, 5, 4);
+            ctx.fillRect(px + pw - 22, base - 31, 5, 4);
+            ctx.fillStyle = '#fb923c';
+            ctx.fillRect(px + pw - 34, base - 35, 9, 6);
+            ctx.fillStyle = '#fdba74';
+            ctx.fillRect(px + pw - 33, base - 35, 7, 2);
           }
         });
       });
@@ -4464,17 +4529,37 @@
           solidRect: { tx: tx + 0.1, ty: ty + 0.35, tw: 1.2, th: 0.5 },
           draw(ctx, px, py, pw, ph) {
             const base = py + ph;
+            // 地面陰影 + 木箱（光暗面）
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+            ctx.fillRect(px, base - 4, pw, 4);
             ctx.fillStyle = '#92400e';
             ctx.fillRect(px + 2, base - 16, pw - 4, 16);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(px + 2, base - 16, pw - 4, 4);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(px + 2, base - 5, pw - 4, 3);
             ctx.strokeStyle = '#090d16';
             ctx.lineWidth = 2;
             ctx.strokeRect(px + 2, base - 16, pw - 4, 16);
+            // 泥土 + 葉
+            ctx.fillStyle = '#3f2d20';
+            ctx.fillRect(px + 4, base - 19, pw - 8, 4);
             ctx.fillStyle = '#14532d';
-            ctx.fillRect(px + 4, base - 24, pw - 8, 9);
+            ctx.fillRect(px + 4, base - 25, pw - 8, 7);
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(px + 6, base - 27, 4, 4);
+            ctx.fillRect(px + pw - 12, base - 26, 4, 4);
+            // 花朵（花瓣十字 + 花蕊）
             const cols = ['#f43f5e', '#facc15', '#e879f9', '#fb923c'];
             for (let fi = 0; fi < 4; fi++) {
+              const fx = px + 10 + fi * ((pw - 20) / 3);
+              ctx.fillStyle = '#16a34a';
+              ctx.fillRect(fx - 1, base - 26, 2, 6);
               ctx.fillStyle = cols[(fi + i) % 4];
-              ctx.fillRect(px + 8 + fi * ((pw - 16) / 3) - 2, base - 28, 5, 5);
+              ctx.fillRect(fx - 3, base - 31, 6, 3);
+              ctx.fillRect(fx - 1.5, base - 33, 3, 7);
+              ctx.fillStyle = '#fef9c3';
+              ctx.fillRect(fx - 1, base - 30.5, 2, 2);
             }
           }
         });
