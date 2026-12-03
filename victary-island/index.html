@@ -582,8 +582,8 @@
       margin: 10px 0 0;
     }
 
-    /* 釣魚圖鑑視窗 */
-    #album-modal {
+    /* 釣魚圖鑑 / 商店 / 包剪揼視窗 */
+    #album-modal, #shop-modal, #rps-modal {
       position: fixed;
       inset: 0;
       background: rgba(9, 13, 22, 0.78);
@@ -594,8 +594,32 @@
       padding: 12px;
     }
 
-    #album-modal.open {
+    #album-modal.open, #shop-modal.open, #rps-modal.open {
       display: flex;
+    }
+
+    .shop-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 2px solid #475569;
+      border-radius: 4px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+
+    .shop-info b {
+      font-size: 14px;
+    }
+
+    .shop-info span {
+      display: block;
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 2px;
     }
 
     .album-window {
@@ -1537,6 +1561,7 @@
         <button id="time-toggle-btn" class="hud-btn hud-btn-time" title="切換日夜時段 (T)">☀️ 切換日夜</button>
         <button id="open-tp-btn" class="hud-btn hud-btn-gold" title="開啟傳送藍圖 (M)">🗺️ 傳送地圖</button>
         <button id="album-open-btn" class="hud-btn" title="開啟釣魚圖鑑">🐟 圖鑑</button>
+        <button id="rps-open-btn" class="hud-btn" title="同島民包剪揼">✊ 包剪揼</button>
         <button id="controls-toggle-btn" class="hud-btn" title="顯示或隱藏虛擬搖桿與互動制 (H)">🎮 虛擬制:開</button>
         <button id="sound-toggle-btn" class="hud-btn" title="開關復古音效">🔊 音效:開</button>
       </div>
@@ -1555,6 +1580,7 @@
       <div id="speed-pill" class="status-pill"><span id="speed-label">🍦 軟雪糕加速中</span>：<span id="speed-timer">15</span>s</div>
       <div id="fish-pill" class="status-pill">🎣 釣獲寶物：<span id="fish-count">0</span> 件</div>
       <div id="errand-pill" class="status-pill">📦 跑腿中：<span id="errand-text"></span></div>
+      <div id="coin-pill" class="status-pill">💰 維他利幣：<span id="coin-count">0</span></div>
     </div>
   </div>
 
@@ -1667,6 +1693,37 @@
       <p class="skewer-desc" id="album-progress">圖鑑完成度：0 / 25</p>
       <div id="album-grid" class="album-grid"></div>
       <p class="photo-tip">🌙 夜行種要等入夜先釣到；集齊 25 種就係維他利島釣魚王！</p>
+    </div>
+  </div>
+
+  <!-- 商店視窗（夜市小食檔 / 漁村海鮮檔共用） -->
+  <div id="shop-modal" role="dialog" aria-modal="true">
+    <div class="album-window">
+      <div class="photo-header">
+        <h2 id="shop-title">🌙 維多利夜市</h2>
+        <button id="shop-close-btn" class="rpg-btn rpg-btn-secondary" type="button">關閉 [ESC]</button>
+      </div>
+      <p class="skewer-desc">你有 💰 <b id="shop-coins">0</b> 維他利幣</p>
+      <div id="shop-items"></div>
+      <p class="photo-tip" id="shop-tip"></p>
+    </div>
+  </div>
+
+  <!-- 包剪揼視窗 -->
+  <div id="rps-modal" role="dialog" aria-modal="true">
+    <div class="album-window">
+      <div class="photo-header">
+        <h2>✊ 包剪揼大戰</h2>
+        <button id="rps-close-btn" class="rpg-btn rpg-btn-secondary" type="button">關閉 [ESC]</button>
+      </div>
+      <p class="skewer-desc" id="rps-status">揀一樣出啦！贏 +5 幣，平手 +1 幣，連贏 3 次有加速獎</p>
+      <div id="rps-stage" style="font-size:44px; margin:12px 0;">❓ vs ❓</div>
+      <div class="photo-actions" style="gap:8px; justify-content:center;">
+        <button class="rpg-btn rpg-btn-primary" data-rps="rock" type="button">✊ 石頭</button>
+        <button class="rpg-btn rpg-btn-primary" data-rps="paper" type="button">✋ 布</button>
+        <button class="rpg-btn rpg-btn-primary" data-rps="scissors" type="button">✌️ 剪刀</button>
+      </div>
+      <p class="skewer-desc" id="rps-info">對手：— · 連贏：0</p>
     </div>
   </div>
 
@@ -4309,6 +4366,97 @@
         });
       });
 
+      // 維多利漁村：東南岸棚屋群 + 海鮮檔（常設，唔受日夜影響）
+      const stiltHouses = [
+        { tx: 37, seed: 1, roof: '#b91c1c' },
+        { tx: 40.5, seed: 2, roof: '#0f766e' },
+        { tx: 44, seed: 3, roof: '#b45309' }
+      ];
+      stiltHouses.forEach(h => {
+        structures.push({
+          id: `stilthouse_${h.seed}`,
+          name: '漁村棚屋',
+          tx: h.tx, ty: 33.6, tw: 2.2, th: 2.6,
+          solidRect: { tx: h.tx + 0.2, ty: 35.0, tw: 1.8, th: 1.1 },
+          draw(ctx, px, py, pw, ph, time, isNight) {
+            const base = py + ph;
+            // 木腳（插入水中）
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(px + 10, base - 26, 7, 26);
+            ctx.fillRect(px + pw - 17, base - 26, 7, 26);
+            ctx.fillRect(px + pw / 2 - 3, base - 22, 7, 22);
+            // 木屋身（橫紋木板）
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(px + 4, base - 78, pw - 8, 54);
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(px + 4, base - 62, pw - 8, 4);
+            ctx.fillRect(px + 4, base - 46, pw - 8, 4);
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 4, base - 78, pw - 8, 54);
+            // 窗（夜晚著燈）
+            ctx.fillStyle = isNight ? '#fde047' : '#bae6fd';
+            ctx.fillRect(px + 14, base - 68, 16, 14);
+            ctx.strokeRect(px + 14, base - 68, 16, 14);
+            // 門
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(px + pw - 34, base - 56, 20, 32);
+            ctx.strokeRect(px + pw - 34, base - 56, 20, 32);
+            // 階梯斜屋頂（像素風）
+            ctx.fillStyle = h.roof;
+            ctx.fillRect(px - 2, base - 92, pw + 4, 8);
+            ctx.fillRect(px + 6, base - 100, pw - 12, 8);
+            ctx.fillRect(px + 16, base - 107, pw - 32, 7);
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.fillRect(px - 2, base - 86, pw + 4, 3);
+            // 門口燈籠
+            ctx.fillStyle = '#ef4444';
+            ctx.globalAlpha = isNight ? 1 : 0.75;
+            ctx.fillRect(px + pw - 28, base - 88, 8, 10);
+            ctx.globalAlpha = 1;
+          }
+        });
+      });
+      structures.push({
+        id: 'village_seafood_stall',
+        name: '漁村海鮮檔',
+        tx: 47, ty: 34.3, tw: 2, th: 2.4,
+        solidRect: { tx: 47.15, ty: 35.9, tw: 1.7, th: 0.75 },
+        draw(ctx, px, py, pw, ph, time, isNight) {
+          const base = py + ph;
+          ctx.fillStyle = '#0e7490';
+          ctx.fillRect(px + 6, base - 34, pw - 12, 34);
+          ctx.fillStyle = '#155e75';
+          ctx.fillRect(px + 6, base - 34, pw - 12, 5);
+          ctx.strokeStyle = '#090d16';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 6, base - 34, pw - 12, 34);
+          // 櫃面海鮮（方格）
+          const foods = ['#fb923c', '#f472b6', '#94a3b8', '#facc15', '#4ade80'];
+          for (let fi = 0; fi < 5; fi++) {
+            ctx.fillStyle = foods[fi];
+            ctx.fillRect(px + 14 + fi * ((pw - 28) / 4) - 4, base - 44, 9, 9);
+          }
+          ctx.fillStyle = '#57534e';
+          ctx.fillRect(px + 4, base - 96, 5, 62);
+          ctx.fillRect(px + pw - 9, base - 96, 5, 62);
+          for (let ci = 0; ci < 8; ci++) {
+            ctx.fillStyle = ci % 2 === 0 ? '#0891b2' : '#f8fafc';
+            ctx.fillRect(px + ci * (pw / 8), base - 108, pw / 8, 15);
+          }
+          ctx.strokeStyle = '#090d16';
+          ctx.strokeRect(px, base - 108, pw, 15);
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(px + pw / 2 - 40, base - 88, 80, 19);
+          ctx.strokeStyle = '#b45309';
+          ctx.strokeRect(px + pw / 2 - 40, base - 88, 80, 19);
+          ctx.fillStyle = '#7c2d12';
+          ctx.font = '900 11px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🦐 海鮮檔', px + pw / 2, base - 74);
+        }
+      });
+
       // 12 月限定：公園聖誕樹（噴泉西面草地，12 月先出現）
       if (IS_DECEMBER) {
         structures.push({
@@ -4639,6 +4787,26 @@
           title: '維多利夜市',
           subtitle: '維多利中學旁廣場 · 黃昏後開市',
           type: 'nightmarket'
+        },
+        {
+          id: 'village',
+          tx: 41, ty: 36.9, radius: 1.9,
+          spawnTx: 41, spawnTy: 37.2,
+          prompt: '按 [E] 睇維多利漁村 🏠',
+          icon: '🏠',
+          title: '維多利漁村',
+          subtitle: '東南岸棚屋群 · 世代捕魚為生',
+          desc: '維多利漁村係島上最舊嘅聚落：三間棚屋企喺水邊，漁民阿伯日日出海捕魚。\n\n村口嘅海鮮檔有黃金魚餌賣，仲會收購你釣到嘅重複漁獲㗎！'
+        },
+        {
+          id: 'village_shop',
+          tx: 48, ty: 36.9, radius: 1.7,
+          spawnTx: 48, spawnTy: 37.2,
+          prompt: '按 [E] 海鮮檔買餌 / 賣魚 🦐',
+          icon: '🦐',
+          title: '漁村海鮮檔',
+          subtitle: '黃金魚餌 · 收購重複漁獲',
+          type: 'village_shop'
         }
       ];
 
@@ -4714,6 +4882,8 @@
       baseSpeed: 215,
       boostTimer: 0,
       fishCount: 0,
+      luckTimer: 0,
+      baitCasts: 0,
       teleportFlash: 0
     };
 
@@ -4869,6 +5039,24 @@
         dialogues: [
           '「喵嗚～（波子懶洋洋咁伸咗個懶腰，用頭蹭你隻腳！）」',
           '「呼嚕呼嚕……（波子好似想帶你去維多利碼頭睇人釣魚！）」'
+        ]
+      },
+      {
+        name: '漁民阿伯',
+        icon: '🎣',
+        spriteKey: 'uncle',
+        dir: 'right',
+        x: 38 * TILE_SIZE,
+        y: 37.3 * TILE_SIZE,
+        waypoints: [[38, 37.3], [47, 37.3]],
+        wpIndex: 1,
+        speed: 42,
+        stepFrame: 0,
+        stepTimer: 0,
+        dialogues: [
+          '「我喺漁村住咗幾十年，呢片海養大我哋幾代人。」',
+          '「落雨天魚群最活躍，稀有魚出多啲，記得去碼頭碰下運氣！」',
+          '「海鮮檔啲黃金魚餌係我秘製嘅，釣稀有魚一流。」'
         ]
       }
     ];
@@ -5445,6 +5633,8 @@
           closePhotoModal();
           closeSkewerGame();
           closeFishAlbum();
+          closeShop();
+          closeRps();
         } else if (VolleyballGame.isJoined) {
           VolleyballGame.leaveMatch();
         }
@@ -5544,6 +5734,8 @@
     const photoDownloadBtn = document.getElementById('photo-download-btn');
     const skewerModal = document.getElementById('skewer-modal');
     const albumModal = document.getElementById('album-modal');
+    const shopModal = document.getElementById('shop-modal');
+    const rpsModal = document.getElementById('rps-modal');
     const skewerCanvas = document.getElementById('skewer-canvas');
     const skewerStatus = document.getElementById('skewer-status');
 
@@ -5554,7 +5746,9 @@
              signatureModal.classList.contains('open') ||
              photoModal.classList.contains('open') ||
              skewerModal.classList.contains('open') ||
-             albumModal.classList.contains('open');
+             albumModal.classList.contains('open') ||
+             shopModal.classList.contains('open') ||
+             rpsModal.classList.contains('open');
     }
 
     let dialogLinkAnim = null;
@@ -5879,6 +6073,50 @@
     }
 
     // ============================================================================
+    // 維他利幣錢包（localStorage 持久保存）：跑腿/賣魚/小遊戲賺，夜市同漁村消費
+    const WALLET_KEY = 'victary_wallet_v1';
+    const Wallet = {
+      coins: 0,
+      load() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(WALLET_KEY));
+          this.coins = Math.max(0, parseInt(raw && raw.coins, 10) || 0);
+        } catch (e) { this.coins = 0; }
+      },
+      save() {
+        try { localStorage.setItem(WALLET_KEY, JSON.stringify({ coins: this.coins })); } catch (e) { /* ignore */ }
+      },
+      add(n) { this.coins += n; this.save(); updateStatusPills(); },
+      spend(n) {
+        if (this.coins < n) return false;
+        this.coins -= n;
+        this.save();
+        updateStatusPills();
+        return true;
+      }
+    };
+    Wallet.load();
+
+    // 天氣系統：晴/雨自動輪換；雨天魚群活躍（稀有率上升）、島民擔遮、時鐘顯示天氣
+    const Weather = {
+      isRaining: false,
+      timer: 50,
+      update(dt) {
+        this.timer -= dt;
+        if (this.timer > 0) return;
+        if (this.isRaining) {
+          this.isRaining = false;
+          this.timer = 80 + Math.random() * 70;
+        } else if (Math.random() < 0.38) {
+          this.isRaining = true;
+          this.timer = 45 + Math.random() * 35;
+          showToast('🌧️ 落雨啦！雨天魚群活躍，稀有魚出多啲 — 快去碼頭釣魚！');
+        } else {
+          this.timer = 30 + Math.random() * 30;
+        }
+      }
+    };
+
     // 6.07 NPC 跑腿任務：島民委託送貨，送到有加速獎勵；委託人頭頂有 ❗，收貨人有 ⭐
     // ============================================================================
     const Errands = {
@@ -5894,6 +6132,11 @@
           giver: '趕返工陳生', receiver: '港鐵站務員阿明', item: '一把雨傘',
           ask: '「弊！我漏咗把遮喺站務員阿明嗰邊，我要衝去搭車啦！你可唔可以幫我拎返去俾阿明呀？唔該！」',
           thanks: '「多謝你送返把遮嚟！陳生成日都咁大頭蝦㗎啦。俾啲能量你 — 移動加速 12 秒！」'
+        },
+        {
+          giver: '漁民阿伯', receiver: '買餸芬姐', item: '一籃海鮮',
+          ask: '「後生仔，我啱啱喺漁村釣到一籃新鮮海鮮，要送去俾買餸芬姐加餸。你行開嗰頭，可唔可以順路幫我送過去？」',
+          thanks: '「嘩，漁村阿伯嘅海鮮！今晚有口福啦。多謝你跑腿 — 移動加速 12 秒！」'
         }
       ],
       giverDef(name) {
@@ -5916,6 +6159,7 @@
         document.getElementById('errand-pill').classList.remove('active');
         player.boostTimer = Math.max(player.boostTimer, 12);
         player.boostLabel = '📦 跑腿獎勵加速中';
+        Wallet.add(15);
         updateStatusPills();
         return def;
       }
@@ -5937,7 +6181,7 @@
         });
         return;
       }
-      openSkewerGame();
+      openShop('market');
     }
 
     let skewerState = null;
@@ -5978,6 +6222,188 @@
     document.getElementById('album-close-btn').addEventListener('click', closeFishAlbum);
     albumModal.addEventListener('click', (e) => {
       if (e.target === albumModal) closeFishAlbum();
+    });
+
+    // 商店系統：夜市小食檔（market）/ 漁村海鮮檔（village）共用一個視窗
+    let shopMode = 'market';
+    const SHOP_ITEMS = {
+      market: [
+        { name: '咖喱魚蛋 🍢', desc: '食完跑得快：移動加速 12 秒', price: 8, apply() { player.boostTimer = Math.max(player.boostTimer, 12); player.boostLabel = '🍢 魚蛋加速中'; updateStatusPills(); } },
+        { name: '香脆雞蛋仔 🧇', desc: '大滿足：移動加速 25 秒', price: 15, apply() { player.boostTimer = Math.max(player.boostTimer, 25); player.boostLabel = '🧇 雞蛋仔加速中'; updateStatusPills(); } },
+        { name: '維他利魚湯 🍲', desc: '飲完好運嚟：3 分鐘內稀有魚出現率 ×2', price: 20, apply() { player.luckTimer = Math.max(player.luckTimer || 0, 180); } }
+      ],
+      village: [
+        { name: '黃金魚餌 ✨', desc: '阿伯秘製：稀有魚出現率 ×2（5 竿）', price: 25, apply() { player.baitCasts = (player.baitCasts || 0) + 5; } }
+      ]
+    };
+
+    function duplicatesValue() {
+      let total = 0, count = 0;
+      FISH_CATALOG.forEach(f => {
+        const n = FishAlbum.data[f.id] || 0;
+        if (n > 1) { total += (n - 1) * FISH_PAYOUT[f.rarity]; count += (n - 1); }
+      });
+      return { total, count };
+    }
+
+    function sellDuplicates() {
+      const { total, count } = duplicatesValue();
+      if (count === 0) return;
+      FISH_CATALOG.forEach(f => {
+        if ((FishAlbum.data[f.id] || 0) > 1) FishAlbum.data[f.id] = 1;
+      });
+      FishAlbum.save();
+      Wallet.add(total);
+      showToast(`🦐 賣咗 ${count} 條重複漁獲，賺咗 ${total} 維他利幣！`);
+    }
+
+    function openShop(mode) {
+      shopMode = mode;
+      SoundFX.blip();
+      document.getElementById('shop-title').textContent = mode === 'market' ? '🌙 維多利夜市 · 小食檔' : '🦐 漁村海鮮檔';
+      document.getElementById('shop-tip').textContent = mode === 'market'
+        ? '賺幣方法：跑腿 +15、賣魚、串燒挑戰 +20、包剪揼贏 +5。'
+        : '海鮮檔收購重複漁獲（每種留一隻俾圖鑑），唔會賣走你嘅圖鑑記錄。';
+      renderShop();
+      shopModal.classList.add('open');
+    }
+
+    function closeShop() {
+      if (shopModal.classList.contains('open')) {
+        SoundFX.close();
+        shopModal.classList.remove('open');
+      }
+    }
+
+    function renderShop() {
+      document.getElementById('shop-coins').textContent = Wallet.coins;
+      const wrap = document.getElementById('shop-items');
+      wrap.innerHTML = '';
+      SHOP_ITEMS[shopMode].forEach(it => {
+        const row = document.createElement('div');
+        row.className = 'shop-row';
+        const info = document.createElement('div');
+        info.className = 'shop-info';
+        info.innerHTML = `<b>${it.name}</b><span>${it.desc}</span>`;
+        const btn = document.createElement('button');
+        btn.className = 'rpg-btn rpg-btn-primary';
+        btn.type = 'button';
+        btn.textContent = `買 💰${it.price}`;
+        btn.addEventListener('click', () => {
+          if (Wallet.spend(it.price)) {
+            it.apply();
+            showToast(`✅ 買咗 ${it.name}！`);
+            renderShop();
+          } else {
+            showToast('💸 唔夠維他利幣！去跑腿或者釣魚賺啦');
+          }
+        });
+        row.appendChild(info);
+        row.appendChild(btn);
+        wrap.appendChild(row);
+      });
+      if (shopMode === 'market') {
+        const row = document.createElement('div');
+        row.className = 'shop-row';
+        const info = document.createElement('div');
+        info.className = 'shop-info';
+        info.innerHTML = '<b>即燒串燒挑戰 🔥</b><span>免費玩！200 分以上有加速 + 20 幣獎</span>';
+        const btn = document.createElement('button');
+        btn.className = 'rpg-btn rpg-btn-primary';
+        btn.type = 'button';
+        btn.textContent = '玩 ▶';
+        btn.addEventListener('click', () => { closeShop(); openSkewerGame(); });
+        row.appendChild(info);
+        row.appendChild(btn);
+        wrap.appendChild(row);
+      }
+      if (shopMode === 'village') {
+        const { total, count } = duplicatesValue();
+        const row = document.createElement('div');
+        row.className = 'shop-row';
+        const info = document.createElement('div');
+        info.className = 'shop-info';
+        info.innerHTML = `<b>賣走重複漁獲 🐟</b><span>${count > 0 ? `而家有 ${count} 條重複，值 ${total} 幣` : '暫時無重複漁獲'}</span>`;
+        const btn = document.createElement('button');
+        btn.className = 'rpg-btn rpg-btn-primary';
+        btn.type = 'button';
+        btn.textContent = count > 0 ? `賣 💰${total}` : '賣';
+        btn.addEventListener('click', () => {
+          if (count === 0) { showToast('🐟 未有重複漁獲可以賣，去釣多啲魚啦'); return; }
+          sellDuplicates();
+          renderShop();
+        });
+        row.appendChild(info);
+        row.appendChild(btn);
+        wrap.appendChild(row);
+      }
+    }
+
+    document.getElementById('shop-close-btn').addEventListener('click', closeShop);
+    shopModal.addEventListener('click', (e) => {
+      if (e.target === shopModal) closeShop();
+    });
+
+    // 包剪揼：隨機島民對手，贏 +5 幣、平手 +1 幣、連贏每 3 次有加速獎
+    const RPS_OPPONENTS = [['晨運陳伯', '👴'], ['學生妹阿晴', '🎒'], ['買餸芬姐', '🛍️'], ['中學生阿軒', '🧑‍🎓'], ['白領小姐 Coco', '💼'], ['漁民阿伯', '🎣']];
+    const RPS_HANDS = { rock: '✊', paper: '✋', scissors: '✌️' };
+    const RPS_BEATS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+    let rpsStreak = 0;
+    let rpsOpponent = RPS_OPPONENTS[0];
+
+    function rpsInfo(msg) {
+      document.getElementById('rps-status').textContent = msg;
+      document.getElementById('rps-info').textContent = `對手：${rpsOpponent[0]} ${rpsOpponent[1]} · 連贏：${rpsStreak} · 💰 ${Wallet.coins}`;
+    }
+
+    function openRps() {
+      SoundFX.unlock();
+      SoundFX.blip();
+      rpsOpponent = RPS_OPPONENTS[Math.floor(Math.random() * RPS_OPPONENTS.length)];
+      rpsStreak = 0;
+      document.getElementById('rps-stage').textContent = '❓ vs ❓';
+      rpsInfo(`你嘅對手係 ${rpsOpponent[0]}！揀一樣出啦`);
+      rpsModal.classList.add('open');
+    }
+
+    function closeRps() {
+      if (rpsModal.classList.contains('open')) {
+        SoundFX.close();
+        rpsModal.classList.remove('open');
+      }
+    }
+
+    function playRps(choice) {
+      const keys = Object.keys(RPS_HANDS);
+      const npc = keys[Math.floor(Math.random() * keys.length)];
+      document.getElementById('rps-stage').textContent = `${RPS_HANDS[choice]} vs ${RPS_HANDS[npc]}`;
+      if (npc === choice) {
+        Wallet.add(1);
+        rpsInfo('平手！+1 幣，再嚟！');
+      } else if (RPS_BEATS[choice] === npc) {
+        rpsStreak += 1;
+        Wallet.add(5);
+        if (rpsStreak % 3 === 0) {
+          player.boostTimer = Math.max(player.boostTimer, 10);
+          player.boostLabel = '✊ 包剪揼連贏加速中';
+          updateStatusPills();
+          rpsInfo(`贏！連贏 ${rpsStreak} 次 — +5 幣 + 加速獎勵！`);
+        } else {
+          rpsInfo(`贏！+5 幣（連贏 ${rpsStreak}）`);
+        }
+      } else {
+        rpsStreak = 0;
+        rpsInfo('輸咗…連贏中斷，再接再厲！');
+      }
+    }
+
+    document.getElementById('rps-open-btn').addEventListener('click', openRps);
+    document.getElementById('rps-close-btn').addEventListener('click', closeRps);
+    rpsModal.addEventListener('click', (e) => {
+      if (e.target === rpsModal) closeRps();
+    });
+    rpsModal.querySelectorAll('[data-rps]').forEach(btn => {
+      btn.addEventListener('click', () => playRps(btn.getAttribute('data-rps')));
     });
 
     function skewerZones(round) {
@@ -6029,8 +6455,9 @@
             if (st.score >= 200) {
               player.boostTimer = Math.max(player.boostTimer, 12);
               player.boostLabel = '🔥 夜市美食家加速中';
+              Wallet.add(20);
               updateStatusPills();
-              showToast(`🏆 串燒挑戰 ${st.score} 分！獲得夜市美食家獎勵：移動加速 12 秒！`);
+              showToast(`🏆 串燒挑戰 ${st.score} 分！獎勵：移動加速 12 秒 + 20 維他利幣！`);
             } else {
               showToast(`串燒挑戰完成：${st.score} 分 — 差少少先有獎，再嚟過！`);
             }
@@ -6695,18 +7122,29 @@
     };
     FishAlbum.load();
 
+    const FISH_PAYOUT = { common: 2, uncommon: 5, rare: 15, night: 12, treasure: 8 };
+
     function triggerFishing() {
       SoundFX.fishSplash();
       const isNight = WorldTime.isNightOrDusk();
-      const pool = FISH_CATALOG.filter(f => f.rarity !== 'night' || isNight);
-      const totalW = pool.reduce((sum, f) => sum + f.weight, 0);
+      // 稀有倍率：落雨 ×1.5、魚湯好運 ×2、黃金魚餌 ×2（可疊加，只作用於稀有/夜行）
+      let rareBoost = 1;
+      if (Weather.isRaining) rareBoost *= 1.5;
+      if (player.luckTimer > 0) rareBoost *= 2;
+      if (player.baitCasts > 0) { rareBoost *= 2; player.baitCasts -= 1; }
+      const pool = FISH_CATALOG
+        .filter(f => f.rarity !== 'night' || isNight)
+        .map(f => ({ f, w: f.weight * ((f.rarity === 'rare' || f.rarity === 'night') ? rareBoost : 1) }));
+      const totalW = pool.reduce((sum, p) => sum + p.w, 0);
       let roll = Math.random() * totalW;
-      let item = pool[pool.length - 1];
-      for (const f of pool) {
-        roll -= f.weight;
-        if (roll <= 0) { item = f; break; }
+      let item = pool[pool.length - 1].f;
+      for (const p of pool) {
+        roll -= p.w;
+        if (roll <= 0) { item = p.f; break; }
       }
       const isNew = FishAlbum.record(item.id);
+      const pay = FISH_PAYOUT[item.rarity];
+      Wallet.add(pay);
       player.fishCount += 1;
       updateStatusPills();
       const got = FishAlbum.progress();
@@ -6719,7 +7157,7 @@
         icon: '🎣',
         title: '維多利碼頭釣魚收穫！',
         subtitle: `累計釣獲：${player.fishCount} 件 · 圖鑑 ${got}/${FISH_CATALOG.length}`,
-        text: `浮標猛烈下沉，你用力一拉——\n\n🎉 釣到咗【${item.plain} ${item.emoji}】！\n${item.desc}\n\n稀有度：${RARITY_LABEL[item.rarity]}${isNew ? ' · 🆕 新記錄！' : ''}`
+        text: `浮標猛烈下沉，你用力一拉——\n\n🎉 釣到咗【${item.plain} ${item.emoji}】！\n${item.desc}\n\n稀有度：${RARITY_LABEL[item.rarity]}${isNew ? ' · 🆕 新記錄！' : ''}\n💰 賣咗 ${pay} 維他利幣${rareBoost > 1 ? `（今竿稀有率 ×${rareBoost}）` : ''}`
       });
     }
 
@@ -6813,6 +7251,8 @@
           openPhotoSpot(h);
         } else if (h.type === 'nightmarket') {
           triggerNightMarket();
+        } else if (h.type === 'village_shop') {
+          openShop('village');
         } else {
           openDialog({
             icon: h.icon,
@@ -6829,7 +7269,7 @@
         // 跑腿任務：交貨俾收貨人
         if (Errands.active && person.name === Errands.active.receiver) {
           const doneDef = Errands.complete();
-          showToast(`📦 跑腿完成！${doneDef.item}已送到 ${doneDef.receiver} 手上`);
+          showToast(`📦 跑腿完成！${doneDef.item}已送到 ${doneDef.receiver} 手上（+15 維他利幣）`);
           openDialog({
             icon: person.icon,
             title: person.name,
@@ -6871,6 +7311,9 @@
     });
 
     function updateStatusPills() {
+      const coinPill = document.getElementById('coin-pill');
+      coinPill.classList.add('active');
+      document.getElementById('coin-count').textContent = Wallet.coins;
       const speedPill = document.getElementById('speed-pill');
       const speedTimer = document.getElementById('speed-timer');
       const fishPill = document.getElementById('fish-pill');
@@ -6965,6 +7408,7 @@
     function update(dt) {
       if (isPaused) return;
       WorldTime.update(dt);
+      Weather.update(dt);
 
       // 夜市開市/收市：同步檔口實體碰撞（黃昏開市先有檔口阻路）。
       // 逐格檢查：玩家企緊嗰格唔會變實體，避免黃昏開市嗰刻或者傳送入夜市嗰陣俾檔口夾住出唔返嚟。
@@ -6984,7 +7428,7 @@
       clockUiTimer += dt;
       if (clockUiTimer >= 0.5) {
         clockUiTimer = 0;
-        document.getElementById('clock-display').textContent = WorldTime.getFormatted();
+        document.getElementById('clock-display').textContent = WorldTime.getFormatted() + (Weather.isRaining ? ' 🌧️' : ' ☀️');
       }
 
       if (player.teleportFlash > 0) {
@@ -6993,6 +7437,7 @@
 
       if (player.boostTimer > 0) {
         player.boostTimer = Math.max(0, player.boostTimer - dt);
+        player.luckTimer = Math.max(0, (player.luckTimer || 0) - dt);
         updateStatusPills();
       }
 
@@ -7739,6 +8184,19 @@
               TILE_SIZE,
               TILE_SIZE
             );
+            // 落雨時島民擔遮（像素方塊遮）
+            if (Weather.isRaining && !photoCleanRender && npc.spriteKey !== 'cat') {
+              const ux = Math.round(npc.x);
+              const uy = Math.round(npc.y - TILE_SIZE / 2 - 18);
+              ctx.fillStyle = '#dc2626';
+              ctx.fillRect(ux - 16, uy, 32, 5);
+              ctx.fillRect(ux - 11, uy - 4, 22, 4);
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(ux - 16, uy, 7, 5);
+              ctx.fillRect(ux + 2, uy, 7, 5);
+              ctx.fillStyle = '#78350f';
+              ctx.fillRect(ux - 1, uy + 5, 2, 11);
+            }
             ctx.font = '700 12px "Noto Sans TC", sans-serif';
             ctx.textAlign = 'center';
             if (!photoCleanRender) drawOutlinedText(
@@ -7818,6 +8276,20 @@
             TILE_SIZE,
             TILE_SIZE
           );
+
+          // 落雨時玩家擔遮（藍色像素遮）
+          if (Weather.isRaining && !photoCleanRender) {
+            const ux = Math.round(px);
+            const uy = Math.round(py - TILE_SIZE / 2 - 22);
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(ux - 16, uy, 32, 5);
+            ctx.fillRect(ux - 11, uy - 4, 22, 4);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(ux - 16, uy, 7, 5);
+            ctx.fillRect(ux + 2, uy, 7, 5);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(ux - 1, uy + 5, 2, 11);
+          }
 
           ctx.font = '900 12px "Noto Sans TC", sans-serif';
           ctx.textAlign = 'center';
@@ -7902,6 +8374,24 @@
           ctx.fill();
         });
         ctx.restore();
+      }
+
+      // 落雨效果：半透明雨幕 + 斜落雨絲（世界空間，覆蓋鏡頭範圍）
+      if (Weather.isRaining && !photoCleanRender) {
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.13)';
+        ctx.fillRect(camX, camY, viewW, viewH);
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const spanW = Math.max(1, Math.floor(viewW));
+        const spanH = Math.max(1, Math.floor(viewH));
+        for (let i = 0; i < 110; i++) {
+          const rx = camX + ((i * 173 + Math.floor(time * 0.03)) % spanW);
+          const ry = camY + ((i * 269 + Math.floor(time * 0.55)) % spanH);
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - 3, ry + 13);
+        }
+        ctx.stroke();
       }
 
       ctx.restore();
