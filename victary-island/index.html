@@ -7467,7 +7467,148 @@
 
     const FISH_PAYOUT = { common: 1, uncommon: 2, rare: 6, night: 5, treasure: 3, epic: 40, legendary: 100, mythic: 250 };
 
+    // 釣魚動畫：拋竿 → 等魚 → 上鉤 → 收竿，全程約 3 秒，期間唔可以再釣（防連按刷魚）
+    const FishingAnim = {
+      active: false,
+      t: 0,
+      waitDur: 1.6,
+      item: null,
+      boost: 1,
+      fromX: 0, fromY: 0,
+      toX: 0, toY: 0,
+      splash: [],
+      CAST: 0.6, BITE: 0.45, REEL: 0.55,
+      total() { return this.CAST + this.waitDur + this.BITE + this.REEL; },
+      start(item, boost) {
+        this.active = true;
+        this.t = 0;
+        this.waitDur = 1.3 + Math.random() * 1.1;
+        this.item = item;
+        this.boost = boost;
+        this.splash = [];
+        const d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[player.dir] || [-1, 0];
+        this.fromX = player.x + d[0] * 14;
+        this.fromY = player.y - 8 + d[1] * 10;
+        this.toX = player.x + d[0] * TILE_SIZE * 2.1;
+        this.toY = player.y + d[1] * TILE_SIZE * 2.1;
+        // 浮標要落水：若目標點唔係水面，就改向西面海邊拋
+        const tx = Math.floor(this.toX / TILE_SIZE);
+        const ty = Math.floor(this.toY / TILE_SIZE);
+        if (!World.ground[ty] || World.ground[ty][tx] !== 0) {
+          this.toX = player.x - TILE_SIZE * 2.1;
+          this.toY = player.y;
+        }
+      },
+      update(dt) {
+        if (!this.active) return;
+        this.t += dt;
+        const biteStart = this.CAST + this.waitDur;
+        if (this.t >= biteStart && this.splash.length === 0) {
+          for (let i = 0; i < 10; i++) {
+            this.splash.push({
+              x: this.toX, y: this.toY,
+              vx: (Math.random() - 0.5) * 90,
+              vy: -(40 + Math.random() * 70),
+              life: 0.5 + Math.random() * 0.3
+            });
+          }
+          SoundFX.fishSplash();
+        }
+        this.splash.forEach(p => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 260 * dt;
+          p.life -= dt;
+        });
+        this.splash = this.splash.filter(p => p.life > 0);
+        if (this.t >= this.total()) {
+          this.active = false;
+          const it = this.item, b = this.boost;
+          this.item = null;
+          finishFishing(it, b);
+        }
+      },
+      draw(ctx) {
+        if (!this.active) return;
+        const biteStart = this.CAST + this.waitDur;
+        const reelStart = biteStart + this.BITE;
+        const handX = this.fromX, handY = this.fromY;
+        const tipX = handX + (this.toX - handX) * 0.22;
+        const tipY = handY - 26;
+        // 魚竿
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(handX, handY);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        // 浮標／魚嘅位置（跟階段）
+        let bx, by;
+        if (this.t < this.CAST) {
+          const k = this.t / this.CAST;
+          bx = tipX + (this.toX - tipX) * k;
+          by = tipY + (this.toY - tipY) * k - Math.sin(k * Math.PI) * 34;
+        } else if (this.t < reelStart) {
+          bx = this.toX;
+          by = this.toY + Math.sin(this.t * 5) * 1.6 + (this.t >= biteStart ? 4 : 0);
+        } else {
+          const k = (this.t - reelStart) / this.REEL;
+          bx = this.toX + (handX - this.toX) * k;
+          by = this.toY + (handY - 14 - this.toY) * k - Math.sin(k * Math.PI) * 26;
+        }
+        // 魚絲
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        if (this.t >= this.CAST && this.t < reelStart) {
+          // 水面漣漪
+          const rk = (this.t % 0.9) / 0.9;
+          ctx.strokeStyle = `rgba(186, 230, 253, ${0.55 * (1 - rk)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(bx, this.toY + 3, 4 + rk * 13, 2 + rk * 4.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // 浮標（紅白）
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(bx - 2.5, by - 6, 5, 5);
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(bx - 2.5, by - 3.5, 5, 3.5);
+          if (this.t >= biteStart) {
+            ctx.fillStyle = '#fde047';
+            ctx.font = '900 15px "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('!', bx, by - 14);
+          }
+        } else if (this.t >= reelStart) {
+          // 收竿：像素魚飛返嚟
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(bx - 7, by - 3, 11, 6);
+          ctx.fillStyle = '#f97316';
+          ctx.fillRect(bx + 4, by - 5, 5, 4);
+          ctx.fillRect(bx + 4, by + 1, 5, 4);
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(bx - 5, by - 1.5, 2.5, 2.5);
+        } else {
+          // 拋竿中嘅浮標
+          ctx.fillStyle = '#dc2626';
+          ctx.fillRect(bx - 2.5, by - 2.5, 5, 5);
+        }
+        // 水花粒子
+        this.splash.forEach(p => {
+          ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
+          ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+        });
+      }
+    };
+
     function triggerFishing() {
+      if (FishingAnim.active) {
+        showToast('🎣 等緊魚上鉤…唔好心急！');
+        return;
+      }
       SoundFX.fishSplash();
       const isNight = WorldTime.isNightOrDusk();
       // 稀有倍率：落雨 ×1.5、魚湯好運 ×2、黃金魚餌 ×2、鑽石魚餌 ×3（可疊加，只作用於稀有或以上）
@@ -7490,6 +7631,10 @@
         roll -= p.w;
         if (roll <= 0) { item = p.f; break; }
       }
+      FishingAnim.start(item, rareBoost);
+    }
+
+    function finishFishing(item, rareBoost) {
       const isNew = FishAlbum.record(item.id);
       const pay = FISH_PAYOUT[item.rarity];
       Wallet.add(pay);
@@ -7759,6 +7904,7 @@
       WorldTime.update(dt);
       Weather.update(dt);
       Fireworks.update(dt);
+      FishingAnim.update(dt);
 
       // 檔口實體碰撞：檔口全日企喺廣場（日間落閘休息），所以碰撞全日生效。
       // 逐格檢查：玩家企緊嗰格唔會變實體，避免傳送入夜市嗰陣俾檔口夾住出唔返嚟。
@@ -7794,7 +7940,7 @@
       // 更新海濱排球場互動與動畫
       VolleyballGame.update(dt);
 
-      if (!isAnyModalOpen()) {
+      if (!isAnyModalOpen() && !FishingAnim.active) {
         let vx = 0;
         let vy = 0;
 
@@ -8748,6 +8894,7 @@
 
       // 煙花（喺世界層面繪製，喺鏡頭範圍內升空）
       Fireworks.draw(ctx);
+      FishingAnim.draw(ctx);
 
       ctx.restore();
 
