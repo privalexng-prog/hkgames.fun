@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>長洲搶包山：極限攀登 | Cheung Chau Bun Festival</title>
+  <title>Bun Tower Scramble: Extreme Climb | Cheung Chau Bun Festival</title>
   <!-- Tailwind CSS for responsive layout & HUD framing -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Pixel Fonts: Press Start 2P + Noto Sans TC -->
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
   <style>
-      html { font-size: 13.5px; }
+      html { font-size: 16px; }
     :root {
       --bg-night: #070b19;
       --panel-bg: rgba(13, 20, 42, 0.92);
@@ -105,8 +105,8 @@
 
     /* Virtual Touch Controls */
     .touch-dpad-btn {
-      width: 68px;
-      height: 68px;
+      width: 84px;
+      height: 84px;
       background: rgba(15, 23, 42, 0.78);
       border: 2px solid rgba(251, 191, 36, 0.8);
       box-shadow: 0 3px 0 rgba(0, 0, 0, 0.85);
@@ -129,8 +129,8 @@
     }
 
     .touch-action-btn {
-      min-width: 68px;
-      min-height: 68px;
+      min-width: 84px;
+      min-height: 84px;
       border-radius: 12px;
       display: flex;
       flex-direction: column;
@@ -189,25 +189,25 @@
 
     @media (max-width: 639px) {
       .touch-dpad-btn {
-        width: 56px;
-        height: 56px;
+        width: 68px;
+        height: 68px;
         font-size: 14px;
       }
       .touch-action-btn {
-        min-width: 56px;
-        min-height: 58px;
+        min-width: 68px;
+        min-height: 72px;
       }
     }
 
     @media (max-width: 374px) {
       .touch-dpad-btn {
-        width: 48px;
-        height: 48px;
+        width: 58px;
+        height: 58px;
         font-size: 13px;
       }
       .touch-action-btn {
-        min-width: 50px;
-        min-height: 54px;
+        min-width: 60px;
+        min-height: 64px;
       }
     }
   </style>
@@ -222,21 +222,21 @@
     <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
       <!-- Left: Creator Credit & Return Link -->
       <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto min-w-0">
-        <span class="px-1.5 py-1 sm:px-2.5 sm:py-1 bg-slate-950/90 border border-amber-500/70 rounded text-[8px] sm:text-xs font-bold text-amber-300 pixel-text shrink-0">
-          🍞 長洲搶包山 Bun Festival
+        <span class="px-1.5 py-1 sm:px-2.5 sm:py-1 bg-slate-950/90 border border-amber-500/70 rounded text-[10px] sm:text-xs font-bold text-amber-300 pixel-text shrink-0">
+          🍞 Bun Tower Scramble
         </span>
       </div>
 
       <!-- Right: Global Audio & Touch Controls Toggles -->
       <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto shrink-0">
-        <button id="btnToggleTouch" title="切換觸控按鈕" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[8px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
-          🎮 觸控
+        <button id="btnToggleTouch" title="Toggle touch controls" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
+          🎮 Touch
         </button>
-        <button id="btnMute" title="音效開關" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[8px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
-          🔊 聲效
+        <button id="btnMute" title="Toggle sound" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
+          🔊 Sound
         </button>
-        <button id="btnPause" title="暫停 / 繼續 (P)" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[8px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
-          ⏸ 暫停
+        <button id="btnPause" title="Pause / Resume (P)" class="pixel-btn-secondary px-2 py-1 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs text-amber-200 font-bold whitespace-nowrap">
+          ⏸ Pause
         </button>
       </div>
     </div>
@@ -249,20 +249,20 @@
       <!-- Left HUD: Score, Infinite Bag & Hazard Level -->
       <div class="pixel-box px-2 py-1.5 sm:px-3.5 sm:py-2 pointer-events-auto flex flex-col justify-between gap-1 min-w-0">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[8px] sm:text-xs text-amber-300 font-bold truncate">包袋分數</span>
+          <span class="text-[10px] sm:text-xs text-amber-300 font-bold truncate">Bag Score</span>
           <span id="hudScore" class="text-xs sm:text-base font-black text-white pixel-text shrink-0">0</span>
         </div>
         <!-- Infinite Bag Status -->
-        <div class="flex items-center justify-between text-[7px] sm:text-[8px] text-emerald-300 bg-slate-900/90 px-1.5 py-0.5 rounded border border-emerald-500/40 gap-1">
-          <span class="truncate">🎒 無限袋</span>
-          <span id="hudBagCount" class="font-bold text-white whitespace-nowrap shrink-0">0 個</span>
+        <div class="flex items-center justify-between text-[9px] sm:text-[10px] text-emerald-300 bg-slate-900/90 px-1.5 py-0.5 rounded border border-emerald-500/40 gap-1">
+          <span class="truncate">🎒 Bottomless Bag</span>
+          <span id="hudBagCount" class="font-bold text-white whitespace-nowrap shrink-0">0</span>
         </div>
         <!-- Altitude & Hazard / Buff badges -->
-        <div class="flex items-center justify-between text-[7px] sm:text-[8px] text-cyan-300 gap-1">
+        <div class="flex items-center justify-between text-[9px] sm:text-[10px] text-cyan-300 gap-1">
           <span id="hudAltitude" class="whitespace-nowrap shrink-0">0.0m</span>
           <div class="flex items-center gap-1 min-w-0">
-            <span id="hudHazardBadge" class="px-1 bg-amber-600/85 text-white rounded text-[6px] sm:text-[8px] font-bold truncate">Lv.1 平靜</span>
-            <span id="hudMochiBadge" class="hidden px-1 bg-pink-600 text-white rounded text-[6px] sm:text-[8px] font-bold shrink-0">1.5x</span>
+            <span id="hudHazardBadge" class="px-1 bg-amber-600/85 text-white rounded text-[8px] sm:text-[10px] font-bold truncate">Lv.1 Calm</span>
+            <span id="hudMochiBadge" class="hidden px-1 bg-pink-600 text-white rounded text-[8px] sm:text-[10px] font-bold shrink-0">1.5x</span>
           </div>
         </div>
       </div>
@@ -270,26 +270,26 @@
       <!-- Center HUD: 90s Countdown Clock & Ground Safety Status -->
       <div class="flex flex-col items-center justify-between shrink-0">
         <div class="pixel-box-red px-2.5 py-1 sm:px-5 sm:py-1.5 text-center shadow-lg w-full">
-          <div class="text-[6px] sm:text-[8px] text-amber-200 tracking-wider">距離響鑼</div>
+          <div class="text-[8px] sm:text-[10px] text-amber-200 tracking-wider">Time to Gong</div>
           <div id="hudTimer" class="text-sm sm:text-2xl font-black text-yellow-300 pixel-text leading-tight">90.0</div>
         </div>
-        <div id="hudGroundStatus" class="mt-1 px-2 py-0.5 rounded bg-emerald-950/95 border border-emerald-400 text-[7px] sm:text-[9px] font-bold text-emerald-300 pixel-text whitespace-nowrap text-center">
-          ✅ 地面安全線
+        <div id="hudGroundStatus" class="mt-1 px-2 py-0.5 rounded bg-emerald-950/95 border border-emerald-400 text-[9px] sm:text-[11px] font-bold text-emerald-300 pixel-text whitespace-nowrap text-center">
+          ✅ Ground Safety Line
         </div>
       </div>
 
       <!-- Right HUD: Grip Stamina & Action Status -->
       <div class="pixel-box px-2 py-1.5 sm:px-3.5 sm:py-2 pointer-events-auto flex flex-col justify-between gap-1 min-w-0">
         <div class="flex items-center justify-between gap-1">
-          <span class="text-[8px] sm:text-xs text-emerald-300 font-bold truncate">抓力體力</span>
-          <span id="hudStaminaText" class="text-[8px] sm:text-xs font-bold text-white shrink-0">100%</span>
+          <span class="text-[10px] sm:text-xs text-emerald-300 font-bold truncate">Grip Stamina</span>
+          <span id="hudStaminaText" class="text-[10px] sm:text-xs font-bold text-white shrink-0">100%</span>
         </div>
         <div class="w-full h-2.5 sm:h-3 bg-slate-900 border border-slate-600 rounded-sm overflow-hidden">
           <div id="hudStaminaBar" class="h-full bg-emerald-400 transition-all duration-75" style="width: 100%"></div>
         </div>
-        <div class="flex items-center justify-between text-[7px] sm:text-[8px] text-slate-300 gap-1">
-          <span class="truncate">狀態</span>
-          <span id="hudClimberState" class="font-bold text-amber-200 whitespace-nowrap shrink-0">地面待命</span>
+        <div class="flex items-center justify-between text-[9px] sm:text-[10px] text-slate-300 gap-1">
+          <span class="truncate">Status</span>
+          <span id="hudClimberState" class="font-bold text-amber-200 whitespace-nowrap shrink-0">Standing By on Ground</span>
         </div>
       </div>
 
@@ -299,13 +299,13 @@
     <div class="max-w-md mx-auto mt-1.5 sm:mt-2 flex flex-col items-center gap-1.5">
       <!-- Wind / Obstacle Alert Banner (Dynamic) -->
       <div id="windAlertBanner" class="hidden w-full px-2.5 py-1 sm:px-3 sm:py-1.5 rounded bg-sky-950/95 border-2 border-cyan-400 text-center shadow-lg">
-        <span id="windAlertText" class="text-[8px] sm:text-sm font-black text-cyan-200 pixel-text">
-          💨 長洲海風吹襲！按住【抓緊竹棚】！
+        <span id="windAlertText" class="text-[10px] sm:text-sm font-black text-cyan-200 pixel-text">
+          💨 Cheung Chau sea wind blast! Hold [Hold On]!
         </span>
       </div>
 
       <!-- Floating Toast Notification -->
-      <div id="gameToast" class="hidden w-full max-w-xs px-2.5 py-1 rounded bg-amber-950/95 border border-amber-400 text-center text-[8px] sm:text-xs font-bold text-amber-200 pixel-text shadow-md">
+      <div id="gameToast" class="hidden w-full max-w-xs px-2.5 py-1 rounded bg-amber-950/95 border border-amber-400 text-center text-[10px] sm:text-xs font-bold text-amber-200 pixel-text shadow-md">
       </div>
     </div>
   </div>
@@ -315,27 +315,27 @@
     <!-- Bottom-Left: 4-Way Pixel D-Pad -->
     <div class="pointer-events-auto grid grid-cols-3 gap-1 sm:gap-1.5 p-1 bg-slate-950/55 rounded-2xl border border-amber-500/35 shrink-0">
       <div></div>
-      <button id="touchUp" class="touch-dpad-btn" aria-label="向上爬">▲</button>
+      <button id="touchUp" class="touch-dpad-btn" aria-label="Climb Up">▲</button>
       <div></div>
-      <button id="touchLeft" class="touch-dpad-btn" aria-label="向左橫跳">◀</button>
-      <div class="flex items-center justify-center text-[7px] sm:text-[8px] text-amber-200/75 font-bold">竹棚</div>
-      <button id="touchRight" class="touch-dpad-btn" aria-label="向右橫跳">▶</button>
+      <button id="touchLeft" class="touch-dpad-btn" aria-label="Leap Left">◀</button>
+      <div class="flex items-center justify-center text-[9px] sm:text-[10px] text-amber-200/75 font-bold">Bamboo Scaffolding</div>
+      <button id="touchRight" class="touch-dpad-btn" aria-label="Leap Right">▶</button>
       <div></div>
-      <button id="touchDown" class="touch-dpad-btn" aria-label="向下爬">▼</button>
+      <button id="touchDown" class="touch-dpad-btn" aria-label="Climb Down">▼</button>
       <div></div>
     </div>
 
     <!-- Bottom-Right: Two Large Action Buttons -->
     <div class="pointer-events-auto flex items-end gap-1.5 sm:gap-3.5 shrink-0">
-      <button id="touchSlide" class="touch-action-btn px-1.5 py-1.5 sm:px-3 sm:py-2 bg-gradient-to-b from-cyan-600 to-blue-800 border-2 border-cyan-300 text-white" aria-label="極速滑降">
+      <button id="touchSlide" class="touch-action-btn px-1.5 py-1.5 sm:px-3 sm:py-2 bg-gradient-to-b from-cyan-600 to-blue-800 border-2 border-cyan-300 text-white" aria-label="Rapid Slide">
         <span class="text-sm sm:text-lg leading-none mb-0.5 sm:mb-1">⚡</span>
-        <span class="text-[8px] sm:text-xs leading-tight whitespace-nowrap">極速滑降</span>
-        <span class="text-[6px] sm:text-[7px] text-cyan-200 mt-0.5 whitespace-nowrap">近地鬆手</span>
+        <span class="text-[10px] sm:text-xs leading-tight whitespace-nowrap">Rapid Slide</span>
+        <span class="text-[8px] sm:text-[9px] text-cyan-200 mt-0.5 whitespace-nowrap">Release Near Ground</span>
       </button>
-      <button id="touchBrace" class="touch-action-btn px-1.5 py-1.5 sm:px-3 sm:py-2 bg-gradient-to-b from-amber-500 to-orange-700 border-2 border-yellow-200 text-slate-950" aria-label="抓緊與搶包">
+      <button id="touchBrace" class="touch-action-btn px-1.5 py-1.5 sm:px-3 sm:py-2 bg-gradient-to-b from-amber-500 to-orange-700 border-2 border-yellow-200 text-slate-950" aria-label="Hold On & Grab Buns">
         <span class="text-sm sm:text-lg leading-none mb-0.5 sm:mb-1">✊</span>
-        <span class="text-[8px] sm:text-xs font-black leading-tight whitespace-nowrap">抓緊/搶包</span>
-        <span class="text-[6px] sm:text-[7px] text-amber-950 font-bold mt-0.5 whitespace-nowrap">抗風防滑</span>
+        <span class="text-[10px] sm:text-xs font-black leading-tight whitespace-nowrap">Hold On / Grab</span>
+        <span class="text-[8px] sm:text-[9px] text-amber-950 font-bold mt-0.5 whitespace-nowrap">Wind & slip guard</span>
       </button>
     </div>
   </div>
@@ -347,57 +347,57 @@
       <!-- Header Badge -->
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/40 pb-2">
         <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 bg-red-600 text-white text-[8px] font-bold rounded">16-BIT ARCADE</span>
-          <span class="text-[8px] sm:text-xs text-amber-300">長洲太平清醮特別版</span>
+          <span class="px-2 py-0.5 bg-red-600 text-white text-[10px] font-bold rounded">16-BIT ARCADE</span>
+          <span class="text-[10px] sm:text-xs text-amber-300">Cheung Chau Bun Festival Special Edition</span>
         </div>
       </div>
 
       <!-- Main Pixel Title -->
       <div class="text-center py-1">
         <h1 class="text-xl sm:text-3xl font-black text-amber-300 pixel-text tracking-wide leading-snug">
-          🏮 長洲搶包山：極限攀登 🏮
+          🏮 Bun Tower Scramble: Extreme Climb 🏮
         </h1>
-        <p class="text-[9px] sm:text-xs text-red-300 mt-1 font-bold">
-          無限搶包、無限背袋容量！分數越高越多古靈精怪障礙，響鑼前必須雙腳落地！
+        <p class="text-[11px] sm:text-xs text-red-300 mt-1 font-bold">
+          Endless buns, a bottomless bag! The higher your score, the wilder the hazards — and both feet must land before the gong!
         </p>
       </div>
 
       <!-- Player Nickname & Start CTA -->
       <div class="bg-slate-900/90 border border-amber-500/50 rounded-lg p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
         <div class="flex-1">
-          <label for="playerNameInput" class="block text-[8px] text-amber-300 mb-1">健兒花名（登上包山王榜）</label>
+          <label for="playerNameInput" class="block text-[10px] text-amber-300 mb-1">Climber nickname (for the Bun King board)</label>
           <input
             id="playerNameInput"
             type="text"
             maxlength="14"
-            placeholder="例如：長洲張保仔"
+            placeholder="e.g. BunHero99"
             class="w-full px-3 py-2 bg-slate-950 border-2 border-amber-400/70 rounded text-xs sm:text-sm text-white font-bold focus:outline-none focus:border-yellow-300"
           />
         </div>
         <button id="btnStartGame" class="pixel-btn px-5 py-3 text-sm sm:text-base font-black tracking-wider whitespace-nowrap">
-          🔔 敲鑼開搶！
+          🔔 Sound the Gong — Start!
         </button>
       </div>
 
       <!-- 2-Column Rules & Quirky Obstacles Guide -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[9px] leading-relaxed">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] leading-relaxed">
         <div class="bg-slate-900/75 border border-slate-700 rounded p-2.5">
-          <div class="text-amber-300 font-bold mb-1">📜 無限搶包鐵則與操作</div>
+          <div class="text-amber-300 font-bold mb-1">📜 Bun Scramble Rules & Controls</div>
           <ul class="space-y-1 text-slate-200">
-            <li>• <span class="text-yellow-300 font-bold">無限容量與重生：</span>全塔 24 米包山統一計分，背袋無限大，包山極速無限補包！</li>
-            <li>• <span class="text-red-400 font-bold">終極鐵則：</span>倒數 <span class="text-yellow-300">0.0s</span> 響鑼時必須踩返地面，否則判 <span class="text-red-400 font-bold">DQ (0分)</span>！跌落安全網會跌散 <span class="text-rose-300 font-bold">30% 包同分</span>！</li>
-            <li>• <span class="text-cyan-300 font-bold">PC：</span>WASD/方向鍵攀爬橫跳，<kbd class="px-1 bg-slate-800 border border-slate-600 rounded">Space</kbd> 抓緊抗風/護袋，<kbd class="px-1 bg-slate-800 border border-slate-600 rounded">Shift</kbd> 極速滑降。</li>
-            <li>• <span class="text-emerald-300 font-bold">手機/iPad：</span>左下方向掣 ＋ 右下「抓緊/搶包」與「極速滑降」。</li>
+            <li>• <span class="text-yellow-300 font-bold">Bottomless bag & instant respawn:</span>The whole 24m tower scores the same, your bag is bottomless, and buns respawn instantly!</li>
+            <li>• <span class="text-red-400 font-bold">Golden Rule:</span>Countdown <span class="text-yellow-300">0.0s</span> You must be back on the ground when the gong sounds, or you get <span class="text-red-400 font-bold">DQ (0 pts)</span>! Falling into the safety net scatters <span class="text-rose-300 font-bold">30% of your buns and points</span></li>
+            <li>• <span class="text-cyan-300 font-bold">PC:</span>WASD / arrow keys to climb & leap sideways,<kbd class="px-1 bg-slate-800 border border-slate-600 rounded">Space</kbd> hold on against wind / guard your bag,<kbd class="px-1 bg-slate-800 border border-slate-600 rounded">Shift</kbd> Rapid Slide.</li>
+            <li>• <span class="text-emerald-300 font-bold">Mobile / iPad:</span>D-pad bottom-left + "Hold On / Grab" and "Rapid Slide" bottom-right.</li>
           </ul>
         </div>
 
         <div class="bg-slate-900/75 border border-slate-700 rounded p-2.5">
-          <div class="text-amber-300 font-bold mb-1">😈 九大古靈精怪障礙（越高分越多）</div>
+          <div class="text-amber-300 font-bold mb-1">😈 9 Wacky Hazards (more as you score)</div>
           <ul class="space-y-1 text-slate-200">
-            <li>• <span class="text-sky-300 font-bold">💨 長洲海風 / 🌿 濕滑青苔：</span>吹風時按住「抓緊」防滑，避開垂掛青苔！</li>
-            <li>• <span class="text-yellow-200 font-bold">📸 遊客閃光燈 (5秒)：</span>全屏白光閃盲足足 5 秒，憑記憶盲爬！</li>
-            <li>• <span class="text-orange-300 font-bold">🕊️ 海鷗偷包 / 🐝 偷食蜜蜂群：</span>海鷗搶包、蜜蜂針手扣體力！</li>
-            <li>• <span class="text-rose-300 font-bold">🏮 甩繩燈籠 / 🛸 航拍機 / 🧨 鞭炮 / 🌫️ 香火煙：</span>越高分越多突發奇葩阻撓！</li>
+            <li>• <span class="text-sky-300 font-bold">💨 Cheung Chau Sea Wind / 🌿 Slippery Moss:</span>Hold "Hold On" in the wind so you don't slip, and dodge the hanging moss!</li>
+            <li>• <span class="text-yellow-200 font-bold">📸 Tourist Camera Flash (5s):</span>A full-screen flash blinds you for 5 seconds — climb from memory!</li>
+            <li>• <span class="text-orange-300 font-bold">🕊️ Bun-Stealing Gulls / 🐝 Bun-Eating Bees:</span>Gulls snatch buns, bees sting your hands and drain stamina!</li>
+            <li>• <span class="text-rose-300 font-bold">🏮 Loose Lanterns / 🛸 Drones / 🧨 Firecrackers / 🌫️ Incense Smoke:</span>The higher your score, the crazier the hazards!</li>
           </ul>
         </div>
       </div>
@@ -406,15 +406,15 @@
   </div>
 
   <!-- GAME OVER OVERLAY (Safely padded below #topSystemBar on all devices) -->
-  <!-- Pause Overlay (只喺 PLAYING 時以 ⏸ 掣 / P 鍵觸發，計時完全凍結) -->
+  <!-- Pause Overlay (PLAYING only, via the ⏸ button / P key, timer fully frozen) -->
   <div id="pauseScreen" class="hidden fixed inset-0 z-30 flex items-center justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[calc(max(0.35rem,env(safe-area-inset-top))+2.5rem)] sm:px-5 sm:pb-5 sm:pt-[calc(max(0.35rem,env(safe-area-inset-top))+2.85rem)] bg-slate-950/75 backdrop-blur-[2px] pointer-events-auto">
     <div class="pixel-box w-full max-w-xs p-4 sm:p-6 flex flex-col gap-3.5 text-center">
-      <h2 class="text-xl sm:text-2xl font-black text-amber-300 pixel-text">⏸ 已暫停 PAUSED</h2>
-      <p class="text-xs text-slate-300">計時器同包山都停晒，放心休息下先。</p>
+      <h2 class="text-xl sm:text-2xl font-black text-amber-300 pixel-text">⏸ PAUSED</h2>
+      <p class="text-xs text-slate-300">Timer and tower are frozen — take a breather.</p>
       <button id="btnResume" class="pixel-btn px-5 py-3 text-sm sm:text-base font-black tracking-wider whitespace-nowrap">
-        ▶ 繼續
+        ▶ Resume
       </button>
-      <p class="text-[8px] text-slate-400">按 P 鍵都可以繼續</p>
+      <p class="text-[10px] text-slate-400">or press P to resume</p>
     </div>
   </div>
 
@@ -423,32 +423,32 @@
 
       <div class="text-center border-b border-amber-500/40 pb-2.5">
         <div id="resultBadge" class="inline-block px-3 py-1 rounded text-xs font-black mb-1.5 bg-emerald-600 text-white">
-          🔔 響鑼結算完成
+          🔔 Gong — Results Are In
         </div>
         <h2 id="resultTitle" class="text-xl sm:text-2xl font-black text-amber-300 pixel-text">
-          長洲包山王・太平清醮傳奇
+          Cheung Chau Bun King · Festival Legend
         </h2>
         <p id="resultSubtitle" class="text-xs text-slate-300 mt-1">
-          成功喺響鑼前雙腳返抵地面安全線！
+          Both feet back on the ground safety line before the gong!
         </p>
       </div>
 
       <!-- Score & Bun Breakdown -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
         <div class="bg-slate-900 border border-slate-700 rounded p-2">
-          <div class="text-[8px] text-slate-400">最終得分</div>
+          <div class="text-[10px] text-slate-400">Final Score</div>
           <div id="resFinalScore" class="text-lg sm:text-xl font-black text-yellow-300 pixel-text">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-700 rounded p-2">
-          <div class="text-[8px] text-amber-200">搶到平安包</div>
-          <div id="resHighBuns" class="text-sm sm:text-base font-bold text-white mt-0.5">0 個</div>
+          <div class="text-[10px] text-amber-200">Got a Lucky Bun</div>
+          <div id="resHighBuns" class="text-sm sm:text-base font-bold text-white mt-0.5">0</div>
         </div>
         <div class="bg-slate-900 border border-slate-700 rounded p-2">
-          <div class="text-[8px] text-rose-300">最高危險度</div>
+          <div class="text-[10px] text-rose-300">Peak Danger Level</div>
           <div id="resLowBuns" class="text-sm sm:text-base font-bold text-white mt-0.5">Lv.1</div>
         </div>
         <div class="bg-slate-900 border border-slate-700 rounded p-2">
-          <div class="text-[8px] text-pink-300">連擊倍率</div>
+          <div class="text-[10px] text-pink-300">Combo Multiplier</div>
           <div id="resMultiplier" class="text-sm sm:text-base font-bold text-pink-300 mt-0.5">1.0x</div>
         </div>
       </div>
@@ -456,19 +456,19 @@
       <!-- Updated Leaderboard -->
       <div class="bg-slate-900/90 border border-amber-500/40 rounded p-2.5">
         <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-amber-300">🏆 最新包山王戰績榜</span>
-          <span id="syncStatusLabel" class="text-[8px] text-emerald-300">已同步成績</span>
+          <span class="text-xs font-bold text-amber-300">🏆 Latest Bun King Results</span>
+          <span id="syncStatusLabel" class="text-[10px] text-emerald-300">Result saved</span>
         </div>
-        <div id="endLeaderboardList" class="space-y-1 text-[9px]"></div>
+        <div id="endLeaderboardList" class="space-y-1 text-[11px]"></div>
       </div>
 
       <!-- Action Buttons -->
       <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
         <button id="btnPlayAgain" class="pixel-btn flex-1 py-3 text-sm sm:text-base font-black">
-          🔄 再戰一局！
+          🔄 Play Again!
         </button>
         <button id="btnBackTitle" class="pixel-btn-secondary px-4 py-3 text-xs sm:text-sm font-bold text-amber-200">
-          🏠 返回主頁
+          🏠 Back to Title
         </button>
       </div>
     </div>
@@ -477,7 +477,7 @@
   <script>
     /**
      * ============================================================================
-     * 《長洲搶包山：極限攀登》 (Cheung Chau Bun Scrambling: Extreme Climb)
+     * "Bun Tower Scramble: Extreme Climb" (Cheung Chau Bun Festival)
      * 16-Bit Retro Pixel Arcade Engine (Zero External Assets, 100% Procedural)
      * Architecture:
      *  1. PixelArtRenderer       - 16-bit pixel-grid sprite matrix compiler & renderer
@@ -528,7 +528,7 @@
       }
 
       initSprites() {
-        // Palette for Ping An Buns (平安包)
+        // Palette for Ping An Buns (Lucky Bun)
         const bunPalette = {
           'K': '#1e1b18', // dark outline
           'W': '#fffbeb', // warm white dough
@@ -582,7 +582,7 @@
           '..KKKKKKKK..'
         ], bunPalette, 3);
 
-        // Golden Bun King (金箔包王 - 14x12)
+        // Golden Bun King (14x12)
         this.compileSprite('bun_golden', [
           '.....KKKK.....',
           '...KKGGGGKK...',
@@ -598,7 +598,7 @@
           '..KKKKKKKKKK..'
         ], bunPalette, 3);
 
-        // Red Bean Energy Bun (豆沙能量包 - 12x10)
+        // Red Bean Energy Bun (12x10)
         this.compileSprite('bun_redbean', [
           '....KKKK....',
           '..KKWWWWKK..',
@@ -612,7 +612,7 @@
           '..KKKKKKKK..'
         ], bunPalette, 3);
 
-        // Sticky Mochi Bun (黏手麻糬包 - 12x10)
+        // Sticky Mochi Bun (12x10)
         this.compileSprite('bun_mochi', [
           '....KKKK....',
           '..KKMMMMKK..',
@@ -649,7 +649,7 @@
           'G': '#facc15'
         }, 3);
 
-        // Hungry Seagull (偷包海鷗 - 14x10)
+        // Hungry Seagull (14x10)
         this.compileSprite('seagull', [
           '....KKKK......',
           '...KWWWWK.....',
@@ -667,7 +667,7 @@
           'O': '#f59e0b'
         }, 3);
 
-        // Festival Firecracker (突發鞭炮 - 10x14)
+        // Festival Firecracker (10x14)
         this.compileSprite('firecracker', [
           '....YY....',
           '...YOOY...',
@@ -691,7 +691,7 @@
           'O': '#f97316'
         }, 3);
 
-        // Slippery Bamboo Moss (逼真垂掛濕滑青苔 - 16x14)
+        // Slippery Bamboo Moss (16x14)
         this.compileSprite('moss', [
           '....KKKKKKKK....',
           '..KKDDDDDDDDKK..',
@@ -715,7 +715,7 @@
           'H': '#bbf7d0'
         }, 3);
 
-        // Honey Bee Swarm Member (偷食蜜蜂 - 10x8)
+        // Honey Bee Swarm Member (10x8)
         this.compileSprite('bee', [
           '...WW.WW..',
           '..KWWKWWK.',
@@ -731,7 +731,7 @@
           'W': '#e0f2fe'
         }, 3);
 
-        // Tourist Camera Drone (遊客航拍機 - 16x9)
+        // Tourist Camera Drone (16x9)
         this.compileSprite('drone', [
           'CCCCC......CCCCC',
           '..K..........K..',
@@ -1179,13 +1179,13 @@
 
       getHazardLabel(level) {
         const labels = {
-          1: 'Lv.1 微風平靜',
-          2: 'Lv.2 遊客閃光',
-          3: 'Lv.3 海鷗燈籠',
-          4: 'Lv.4 蜜蜂鞭炮',
-          5: 'Lv.5 航拍群魔'
+          1: 'Lv.1 Light Breeze',
+          2: 'Lv.2 Tourist Flashes',
+          3: 'Lv.3 Gulls & Lanterns',
+          4: 'Lv.4 Bees & Firecrackers',
+          5: 'Lv.5 Drone Chaos'
         };
-        return labels[level] || 'Lv.1 微風平靜';
+        return labels[level] || 'Lv.1 Light Breeze';
       }
 
       update(dt, climber, floatingTexts, laneXFn, altToYFn, maxHeight = 24.0) {
@@ -1258,7 +1258,7 @@
             floatingTexts.push({
               x: laneXFn(climber.visualLane, climber.altitude),
               y: altToYFn(climber.altitude + 0.8),
-              text: '📸 遊客開閃光燈！盲足 5 秒！',
+              text: '📸 Tourist flash! Blinded for 5 seconds!',
               color: '#ffffff',
               life: 1.7
             });
@@ -1291,7 +1291,7 @@
               floatingTexts.push({
                 x: playerX,
                 y: altToYFn(climber.altitude + 0.7),
-                text: '🛡️ 抓緊護袋！趕走偷包海鷗！',
+                text: '🛡️ Guard your bag! Shoo away the bun-stealing gull!',
                 color: '#34d399',
                 life: 1.2
               });
@@ -1303,7 +1303,7 @@
               floatingTexts.push({
                 x: playerX,
                 y: altToYFn(climber.altitude + 0.7),
-                text: `🕊️ 衰雀偷走 ${stolenCount} 個平安包！`,
+                text: `🕊️ A gull stole ${stolenCount} of your lucky buns!`,
                 color: '#fb923c',
                 life: 1.4
               });
@@ -1344,7 +1344,7 @@
             floatingTexts.push({
               x: laneXFn(climber.visualLane, climber.altitude),
               y: altToYFn(climber.altitude + 0.5),
-              text: '🌿 踩中滑溜青苔！滑低 1.5m！',
+              text: '🌿 Slippery moss! Slid down 1.5m!',
               color: '#4ade80',
               life: 1.2
             });
@@ -1375,7 +1375,7 @@
               floatingTexts.push({
                 x: laneXFn(climber.visualLane, climber.altitude),
                 y: altToYFn(climber.altitude + 0.6),
-                text: '🧨 鞭炮炸親！嚇到手滑跌低！',
+                text: '🧨 Firecracker blast! Startled — hands slipped!',
                 color: '#ef4444',
                 life: 1.3
               });
@@ -1437,7 +1437,7 @@
               floatingTexts.push({
                 x: laneXFn(climber.visualLane, climber.altitude),
                 y: altToYFn(climber.altitude + 0.6),
-                text: '🛡️ 穩住竹棚！擋開甩繩燈籠！',
+                text: '🛡️ Steady! Block the loose lantern!',
                 color: '#34d399',
                 life: 1.1
               });
@@ -1450,7 +1450,7 @@
               floatingTexts.push({
                 x: laneXFn(climber.visualLane, climber.altitude),
                 y: altToYFn(climber.altitude + 0.6),
-                text: '🏮 俾甩繩紅燈籠撞過隔離棚！',
+                text: '🏮 A loose red lantern knocked you sideways!',
                 color: '#fb7185',
                 life: 1.3
               });
@@ -1491,7 +1491,7 @@
               floatingTexts.push({
                 x: laneXFn(climber.visualLane, climber.altitude),
                 y: altToYFn(climber.altitude + 0.65),
-                text: '🐝 蜜蜂群針手！體力急降！',
+                text: '🐝 Bee swarm stings your hands! Stamina plunging!',
                 color: '#facc15',
                 life: 1.0
               });
@@ -1529,7 +1529,7 @@
               floatingTexts.push({
                 x: playerX,
                 y: altToYFn(climber.altitude + 0.7),
-                text: '🛸 撞中遊客航拍機！跌低兼跌包！',
+                text: '🛸 Hit a tourist drone! Dropped down and lost buns!',
                 color: '#38bdf8',
                 life: 1.4
               });
@@ -1538,7 +1538,7 @@
               floatingTexts.push({
                 x: playerX,
                 y: altToYFn(climber.altitude + 0.7),
-                text: '🛡️ 抓緊竹棚避開航拍機！',
+                text: '🛡️ Hold on to dodge the drone!',
                 color: '#34d399',
                 life: 1.1
               });
@@ -1709,7 +1709,7 @@
             floatingTexts.push({
               x: laneXFn(this.visualLane, 0),
               y: altToYFn(0.5),
-              text: lostScore > 0 ? `💥 跌落地跌散 30% 包 (-${lostScore}分)！` : '💥 跌落安全網！暈眩 1.2s',
+              text: lostScore > 0 ? `💥 Crash landing! Scattered 30% of your buns (-${lostScore} pts)!` : '💥 Into the safety net! Dizzy for 1.2s',
               color: '#f87171',
               life: 1.75
             });
@@ -1734,7 +1734,7 @@
           input.braceJustPressed = false;
         }
 
-        // Bamboo Slide (極速滑降)
+        // Bamboo Slide (Rapid Slide)
         if (input.slide && this.altitude > 0.05 && !this.isBracing) {
           this.isSliding = true;
           const slideSpeed = 8.4;
@@ -1753,7 +1753,7 @@
             floatingTexts.push({
               x: laneXFn(this.visualLane, 0),
               y: altToYFn(0.5),
-              text: '⚠️ 未煞停滾地！暈眩 1.4s',
+              text: '⚠️ Rough landing! Dizzy for 1.4s',
               color: '#fbbf24',
               life: 1.5
             });
@@ -1764,7 +1764,7 @@
             floatingTexts.push({
               x: laneXFn(this.visualLane, this.altitude),
               y: altToYFn(this.altitude + 0.5),
-              text: '✨ 完美煞停！',
+              text: '✨ Perfect Stop!',
               color: '#34d399',
               life: 0.9
             });
@@ -1783,7 +1783,7 @@
               floatingTexts.push({
                 x: laneXFn(this.visualLane, this.altitude),
                 y: altToYFn(this.altitude + 0.6),
-                text: '💨 強風吹滑！快按抓緊！',
+                text: '💨 Strong wind! Hold on tight!',
                 color: '#38bdf8',
                 life: 0.7
               });
@@ -1835,7 +1835,7 @@
           floatingTexts.push({
             x: laneXFn(this.visualLane, this.altitude),
             y: altToYFn(this.altitude + 0.5),
-            text: '💦 體力耗盡手滑！',
+            text: '💦 Out of stamina — hands slipped!',
             color: '#f87171',
             life: 1.1
           });
@@ -1853,24 +1853,24 @@
             this.rawScore += bun.points;
             this.sound.playBunGrab(bun.points);
 
-            let label = `+${bun.points} 平安包`;
+            let label = `+${bun.points} Lucky Bun`;
             let color = '#fef08a';
 
             if (bun.type === 'bun_golden') {
               this.countSpecial++;
               this.infiniteStaminaTimer = 3.2;
               this.stamina = this.maxStamina;
-              label = '✨金箔包王 +12! 無限體力!';
+              label = '✨ Golden Bun King +12! Unlimited stamina!';
               color = '#fde047';
             } else if (bun.type === 'bun_redbean') {
               this.countSpecial++;
               this.stamina = Math.min(this.maxStamina, this.stamina + 40);
-              label = '🫘豆沙包 +40%體力!';
+              label = '🫘 Red Bean Bun +40% stamina!';
               color = '#34d399';
             } else if (bun.type === 'bun_mochi') {
               this.countSpecial++;
               this.hasMochiMultiplier = true;
-              label = '🍡麻糬包! 總分1.5x!';
+              label = '🍡 Mochi Bun! Total score 1.5x!';
               color = '#f472b6';
             }
 
@@ -2117,23 +2117,23 @@
         // HUD Mute & Touch Toggle
         document.getElementById('btnMute').addEventListener('click', () => {
           const muted = this.sound.toggleMute();
-          document.getElementById('btnMute').textContent = muted ? '🔇 靜音' : '🔊 聲效';
+          document.getElementById('btnMute').textContent = muted ? '🔇 Muted' : '🔊 Sound';
         });
 
         document.getElementById('btnToggleTouch').addEventListener('click', () => {
           this.touchControls.toggleVisibility();
         });
 
-        // Pause / Resume Buttons (⏸ 掣與遮罩上嘅 ▶ 繼續掣)
+        // Pause / Resume Buttons (the ⏸ button and the ▶ Resume button on the overlay)
         document.getElementById('btnPause').addEventListener('click', () => this.togglePause());
         document.getElementById('btnResume').addEventListener('click', () => this.togglePause());
       }
 
-      // 暫停 / 繼續：只喺 PLAYING 狀態生效，暫停期間 update() 完全凍結（純本機，唔影響排行榜 API）
+      // Pause / Resume: only works while PLAYING; update() fully freezes while paused (purely local, no leaderboard API involved)
       setPaused(value) {
         this.paused = value && this.state === 'PLAYING';
         document.getElementById('pauseScreen').classList.toggle('hidden', !this.paused);
-        document.getElementById('btnPause').textContent = this.paused ? '▶ 繼續' : '⏸ 暫停';
+        document.getElementById('btnPause').textContent = this.paused ? '▶ Resume' : '⏸ Pause';
         if (this.paused) this.touchControls.resetInputs();
       }
 
@@ -2153,7 +2153,7 @@
         if (!list || list.length === 0) {
           container.innerHTML = `
             <div class="text-center py-2.5 text-slate-400 bg-slate-950/60 rounded border border-slate-800">
-              🏮 暫時未有挑戰紀錄，快啲敲鑼成為第一位包山王！
+              🏮 No challenger records yet — sound the gong and become the first Bun King!
             </div>
           `;
           return;
@@ -2165,9 +2165,9 @@
               <div class="flex items-center gap-1.5 truncate">
                 <span class="font-bold text-amber-300 w-5">${medal}</span>
                 <span class="font-bold text-white truncate">${this.escapeHtml(item.name)}</span>
-                <span class="hidden sm:inline text-[8px] text-slate-400 truncate">(${this.escapeHtml(item.title || '')})</span>
+                <span class="hidden sm:inline text-[10px] text-slate-400 truncate">(${this.escapeHtml(item.title || '')})</span>
               </div>
-              <span class="font-black text-yellow-300 ml-2">${item.score} 分</span>
+              <span class="font-black text-yellow-300 ml-2">${item.score} pts</span>
             </div>
           `;
         }).join('');
@@ -2335,7 +2335,7 @@
         const level = this.obstacles.getHazardLevel(score);
 
         document.getElementById('hudScore').textContent = String(score);
-        document.getElementById('hudBagCount').textContent = `${this.climber.bunsCollected} 個`;
+        document.getElementById('hudBagCount').textContent = `${this.climber.bunsCollected}`;
         document.getElementById('hudAltitude').textContent = `${this.climber.altitude.toFixed(1)}m`;
 
         const hazardBadge = document.getElementById('hudHazardBadge');
@@ -2358,16 +2358,16 @@
 
         const groundEl = document.getElementById('hudGroundStatus');
         if (this.climber.altitude <= 0.05) {
-          groundEl.textContent = '✅ 地面安全線';
-          groundEl.className = 'mt-1 px-2 py-0.5 rounded bg-emerald-950/95 border border-emerald-400 text-[7px] sm:text-[9px] font-bold text-emerald-300 pixel-text whitespace-nowrap text-center';
+          groundEl.textContent = '✅ Ground Safety Line';
+          groundEl.className = 'mt-1 px-2 py-0.5 rounded bg-emerald-950/95 border border-emerald-400 text-[9px] sm:text-[11px] font-bold text-emerald-300 pixel-text whitespace-nowrap text-center';
         } else {
-          groundEl.textContent = `⚠️ 離地 ${this.climber.altitude.toFixed(1)}m`;
-          groundEl.className = 'mt-1 px-2 py-0.5 rounded bg-rose-950/95 border border-rose-400 text-[7px] sm:text-[9px] font-bold text-rose-200 pixel-text whitespace-nowrap text-center';
+          groundEl.textContent = `⚠️ Above ground ${this.climber.altitude.toFixed(1)}m`;
+          groundEl.className = 'mt-1 px-2 py-0.5 rounded bg-rose-950/95 border border-rose-400 text-[9px] sm:text-[11px] font-bold text-rose-200 pixel-text whitespace-nowrap text-center';
         }
 
         const stamPct = Math.round((this.climber.stamina / this.climber.maxStamina) * 100);
         document.getElementById('hudStaminaText').textContent =
-          this.climber.infiniteStaminaTimer > 0 ? '∞ 無限' : `${stamPct}%`;
+          this.climber.infiniteStaminaTimer > 0 ? '∞ Unlimited' : `${stamPct}%`;
         const stamBar = document.getElementById('hudStaminaBar');
         stamBar.style.width = `${stamPct}%`;
         if (this.climber.infiniteStaminaTimer > 0) {
@@ -2383,22 +2383,22 @@
         const stateEl = document.getElementById('hudClimberState');
         if (stateEl) {
           if (this.climber.stunTimer > 0) {
-            stateEl.textContent = '💫 暈眩恢復';
+            stateEl.textContent = '💫 Recovered';
             stateEl.className = 'font-bold text-rose-300 whitespace-nowrap shrink-0';
           } else if (this.climber.isFalling) {
-            stateEl.textContent = '⬇️ 失手下墜';
+            stateEl.textContent = '⬇️ Slipped — Falling';
             stateEl.className = 'font-bold text-rose-400 whitespace-nowrap shrink-0';
           } else if (this.climber.isBracing) {
-            stateEl.textContent = '✊ 抓緊護袋';
+            stateEl.textContent = '✊ Hold On / Guard Bag';
             stateEl.className = 'font-bold text-cyan-300 whitespace-nowrap shrink-0';
           } else if (this.climber.isSliding) {
-            stateEl.textContent = '⚡ 極速滑降';
+            stateEl.textContent = '⚡ Rapid Slide';
             stateEl.className = 'font-bold text-sky-300 whitespace-nowrap shrink-0';
           } else if (this.climber.altitude <= 0.05) {
-            stateEl.textContent = '✅ 地面安全';
+            stateEl.textContent = '✅ Safe on Ground';
             stateEl.className = 'font-bold text-emerald-300 whitespace-nowrap shrink-0';
           } else {
-            stateEl.textContent = '🧗 攀爬搶包';
+            stateEl.textContent = '🧗 Climb & Grab';
             stateEl.className = 'font-bold text-amber-200 whitespace-nowrap shrink-0';
           }
         }
@@ -2407,11 +2407,11 @@
         const windText = document.getElementById('windAlertText');
         if (this.obstacles.windState === 'WARNING') {
           const dirArrow = this.obstacles.windDirection > 0 ? '➡️' : '⬅️';
-          windText.textContent = `🌬️ 海風前兆 ${dirArrow} 準備按住【抓緊竹棚】！`;
+          windText.textContent = `🌬️ Sea wind incoming ${dirArrow} — get ready to [Hold On]!`;
           windBanner.classList.remove('hidden');
         } else if (this.obstacles.windState === 'GUST') {
           const dirArrow = this.obstacles.windDirection > 0 ? '➡️➡️' : '⬅️⬅️';
-          windText.textContent = `💨 強陣風吹襲 ${dirArrow} 快按住【抓緊竹棚】！`;
+          windText.textContent = `💨 Strong gust ${dirArrow} — hold [Hold On] now!`;
           windBanner.classList.remove('hidden');
         } else {
           windBanner.classList.add('hidden');
@@ -2435,45 +2435,45 @@
         const maxLevel = this.obstacles.getHazardLevel(rawTotal);
         const multText = this.climber.hasMochiMultiplier ? '1.5x' : '1.0x';
 
-        let title = '長洲平安包健兒';
-        let subtitle = '成功喺響鑼前雙腳返抵地面安全線！';
+        let title = 'Cheung Chau Lucky Bun Climber';
+        let subtitle = 'Both feet back on the ground safety line before the gong!';
         const badgeEl = document.getElementById('resultBadge');
 
         if (isDQ) {
-          title = '半空懸掛・響鑼 DQ 苦主';
-          subtitle = `響鑼一刻仲掛喺 ${this.climber.altitude.toFixed(1)}m 半空，成袋 ${this.climber.bunsCollected} 個包全數作廢！`;
-          badgeEl.textContent = '❌ 超時取消資格 (DQ：0分)';
+          title = 'Left Hanging — Gong DQ Victim';
+          subtitle = `Still hanging in the air when the gong sounded at ${this.climber.altitude.toFixed(1)}m  — all ${this.climber.bunsCollected} buns in your bag are void!`;
+          badgeEl.textContent = '❌ Time Up — Disqualified (DQ: 0 pts)';
           badgeEl.className = 'inline-block px-3 py-1 rounded text-xs font-black mb-1.5 bg-rose-600 text-white';
         } else if (finalScore >= 160) {
-          title = '長洲包山王・太平清醮傳奇';
-          badgeEl.textContent = '👑 破紀錄包山王結算';
+          title = 'Cheung Chau Bun King · Festival Legend';
+          badgeEl.textContent = '👑 Record-Breaking Bun King Result';
           badgeEl.className = 'inline-block px-3 py-1 rounded text-xs font-black mb-1.5 bg-amber-500 text-slate-950';
         } else if (finalScore >= 85) {
-          title = '長洲飛毛腿・平安大使';
-          badgeEl.textContent = '🔔 響鑼結算完成';
+          title = 'Cheung Chau Speedster · Lucky Ambassador';
+          badgeEl.textContent = '🔔 Gong — Results Are In';
           badgeEl.className = 'inline-block px-3 py-1 rounded text-xs font-black mb-1.5 bg-emerald-600 text-white';
         } else if (finalScore > 0) {
-          title = '穩陣派搶包達人';
-          badgeEl.textContent = '🔔 響鑼結算完成';
+          title = 'Steady Bun-Grabbing Pro';
+          badgeEl.textContent = '🔔 Gong — Results Are In';
           badgeEl.className = 'inline-block px-3 py-1 rounded text-xs font-black mb-1.5 bg-emerald-600 text-white';
         } else {
-          title = '北帝廟前散步遊客';
-          subtitle = '今局未有搶到平安包落袋，下局再接再厲！';
-          badgeEl.textContent = '🔔 響鑼結算完成';
+          title = 'Tourists strolling by Pak Tai Temple';
+          subtitle = 'No lucky buns bagged this run — better luck next time!';
+          badgeEl.textContent = '🔔 Gong — Results Are In';
           badgeEl.className = 'inline-block px-3 py-1 rounded text-xs font-black mb-1.5 bg-slate-600 text-white';
         }
 
         document.getElementById('resultTitle').textContent = title;
         document.getElementById('resultSubtitle').textContent = subtitle;
         document.getElementById('resFinalScore').textContent = String(finalScore);
-        document.getElementById('resHighBuns').textContent = `${this.climber.bunsCollected} 個`;
+        document.getElementById('resHighBuns').textContent = `${this.climber.bunsCollected}`;
         document.getElementById('resLowBuns').textContent = `Lv.${maxLevel}`;
         document.getElementById('resMultiplier').textContent = multText;
 
         const nameInput = document.getElementById('playerNameInput');
-        const playerName = (nameInput && nameInput.value.trim()) || '無名健兒';
+        const playerName = (nameInput && nameInput.value.trim()) || 'Anonymous Climber';
         const syncLabel = document.getElementById('syncStatusLabel');
-        syncLabel.textContent = '同步戰績中...';
+        syncLabel.textContent = 'Saving result...';
 
         const gameOverEl = document.getElementById('gameOverScreen');
         gameOverEl.classList.remove('hidden');
@@ -2488,12 +2488,12 @@
           title
         });
 
-        syncLabel.textContent = result.syncedToCloud ? '☁️ 已同步至 Cloudflare 全球榜' : '💾 已儲存至本機戰績榜';
+        syncLabel.textContent = result.syncedToCloud ? '☁️ Synced to the global leaderboard' : '💾 Saved to local leaderboard';
         this.renderLeaderboard('endLeaderboardList', result.leaderboard.slice(0, 8));
       }
 
       update(dt) {
-        // 暫停時完全凍結：90 秒計時、攀爬、危險與動畫都唔郁（gameLoop 照常 render 當前格）
+        // Fully frozen while paused: the 90s timer, climbing, hazards and animations all stop (gameLoop still renders the current frame)
         if (this.paused) return;
         this.elapsedTime += dt;
         this.updateFireworks(dt);
@@ -2534,7 +2534,7 @@
             this.state = 'PLAYING';
             this.cameraAltitude = 2.0;
             this.sound.playGong(false);
-            this.showToast('🔔 鑼聲響起！衝上 24 米巨型包山！', 2400);
+            this.showToast('🔔 The gong sounds! Charge up the 24m bun tower!', 2400);
           }
           return;
         }
@@ -2547,7 +2547,7 @@
         if (wholeSec !== this.lastWholeSecond) {
           this.lastWholeSecond = wholeSec;
           if (wholeSec === 18) {
-            this.showToast('⚠️ 最後 18 秒！高空準備極速滑降落地面！', 2400);
+            this.showToast('⚠️ Final 18 seconds! Get ready to slide back down to the ground!', 2400);
           }
           if (wholeSec <= 10 && wholeSec > 0) {
             this.sound.playCountdownTick(wholeSec);
@@ -2677,13 +2677,13 @@
           const matRight = matLeft + matWidth;
 
           // Left & Right Cheung Chau Village Houses & Bakery Shops
-          this.drawVillageCottage(ctx, matLeft - 78, groundY, 108, 76, '長洲餅店', '#b91c1c');
+          this.drawVillageCottage(ctx, matLeft - 78, groundY, 108, 76, 'Cheung Chau Bakery', '#b91c1c');
           if (matLeft - 190 > 20) {
-            this.drawVillageCottage(ctx, matLeft - 186, groundY, 96, 66, '平安包', '#0369a1');
+            this.drawVillageCottage(ctx, matLeft - 186, groundY, 96, 66, 'Lucky Bun', '#0369a1');
           }
-          this.drawVillageCottage(ctx, matRight + 78, groundY, 108, 76, '太平清醮', '#b45309');
+          this.drawVillageCottage(ctx, matRight + 78, groundY, 108, 76, 'Bun Festival', '#b45309');
           if (matRight + 190 < w - 20) {
-            this.drawVillageCottage(ctx, matRight + 186, groundY, 96, 66, '北帝廟', '#7f1d1d');
+            this.drawVillageCottage(ctx, matRight + 186, groundY, 96, 66, 'Pak Tai Temple', '#7f1d1d');
           }
 
           // Ground stone plaza
@@ -2732,7 +2732,7 @@
         }
 
         // 9. Floating Pixel Popups
-        ctx.font = 'bold 11px "Press Start 2P", "Noto Sans TC", monospace';
+        ctx.font = 'bold 14px "Press Start 2P", "Noto Sans TC", monospace';
         ctx.textAlign = 'center';
         for (const ft of this.floatingTexts) {
           ctx.fillStyle = '#000000';
@@ -2750,15 +2750,15 @@
           ctx.fillRect(0, 0, w, h);
 
           ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 14px "Noto Sans TC", monospace';
+          ctx.font = 'bold 18px "Noto Sans TC", monospace';
           ctx.textAlign = 'center';
           ctx.fillText(
-            `📸 遊客閃光燈致盲中！剩餘 ${this.obstacles.flashBlindTimer.toFixed(1)}s`,
+            `📸 Blinded by tourist flashes! Remaining ${this.obstacles.flashBlindTimer.toFixed(1)}s`,
             w * 0.5,
             h * 0.44
           );
-          ctx.font = 'bold 10px "Noto Sans TC", monospace';
-          ctx.fillText('憑記憶繼續攀爬或按住【抓緊】穩住！', w * 0.5, h * 0.49);
+          ctx.font = 'bold 12px "Noto Sans TC", monospace';
+          ctx.fillText('Climb from memory, or hold [Hold On] to stay steady!', w * 0.5, h * 0.49);
         }
 
         // 11. Pre-Game 5-Second Countdown Overlay
@@ -2773,7 +2773,7 @@
           ctx.save();
           ctx.translate(w * 0.5, h * 0.43);
           ctx.scale(scalePulse, scalePulse);
-          ctx.font = '900 61px "Press Start 2P", monospace';
+          ctx.font = '900 76px "Press Start 2P", monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillStyle = '#000000';
@@ -2782,16 +2782,16 @@
           ctx.fillText(String(digit), 0, 0);
           ctx.restore();
 
-          ctx.font = 'bold 14px "Noto Sans TC", monospace';
+          ctx.font = 'bold 18px "Noto Sans TC", monospace';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#000000';
-          ctx.fillText('準備搶包山！響鑼即刻起跑！', w * 0.5 + 2, h * 0.56 + 2);
+          ctx.fillText('Get ready to scramble! Run when the gong sounds!', w * 0.5 + 2, h * 0.56 + 2);
           ctx.fillStyle = '#ffffff';
-          ctx.fillText('準備搶包山！響鑼即刻起跑！', w * 0.5, h * 0.56);
+          ctx.fillText('Get ready to scramble! Run when the gong sounds!', w * 0.5, h * 0.56);
 
-          ctx.font = 'bold 10px "Noto Sans TC", monospace';
+          ctx.font = 'bold 12px "Noto Sans TC", monospace';
           ctx.fillStyle = '#fde047';
-          ctx.fillText('巨型包山高 24 米 · 響鑼前必須雙腳踩返地面！', w * 0.5, h * 0.61);
+          ctx.fillText('A giant 24m bun tower · Both feet must be back on the ground before the gong!', w * 0.5, h * 0.61);
         }
       }
 
@@ -2817,7 +2817,7 @@
             ctx.drawImage(fcSprite, Math.round(fx - fcSprite.width * 0.5), Math.round(fy - fcSprite.height * 0.5));
           }
           ctx.fillStyle = '#fef08a';
-          ctx.font = 'bold 8px monospace';
+          ctx.font = 'bold 10px monospace';
           ctx.textAlign = 'center';
           ctx.fillText(`🧨${fc.fuse.toFixed(1)}s`, fx, fy - 22);
         }
@@ -2948,14 +2948,14 @@
         ctx.lineWidth = 1.5;
         ctx.strokeRect(cx - 26, top + 18, 52, 14);
         ctx.fillStyle = '#fef08a';
-        ctx.font = 'bold 8px "Noto Sans TC", monospace';
+        ctx.font = 'bold 10px "Noto Sans TC", monospace';
         ctx.textAlign = 'center';
         ctx.fillText(signText, cx, top + 28);
       }
 
       drawCheeringCrowd(ctx, w, groundY, matLeft, matRight) {
         const shirtColors = ['#ef4444', '#f59e0b', '#38bdf8', '#10b981', '#ec4899', '#a855f7'];
-        const cheers = ['加油！', '好嘢！', '衝呀！', '包山王！', '頂住！'];
+        const cheers = ['Go go go!', 'Nice one!', 'Charge!', 'Bun King!', 'Hang in there!'];
         let idx = 0;
 
         for (let cx = 22; cx < w - 22; cx += 24) {
@@ -2993,7 +2993,7 @@
             ctx.lineWidth = 1.5;
             ctx.strokeRect(cx - 22, groundY - 46 - bounce, 44, 15);
             ctx.fillStyle = '#b91c1c';
-            ctx.font = 'bold 8px "Noto Sans TC", monospace';
+            ctx.font = 'bold 10px "Noto Sans TC", monospace';
             ctx.textAlign = 'center';
             ctx.fillText(msg, cx, groundY - 35 - bounce);
           }
@@ -3030,16 +3030,16 @@
         ctx.closePath();
         ctx.fill();
 
-        // Tower Summit Plaque ("太平清醮") above rounded peak
+        // Tower Summit Plaque ("Bun Festival") above rounded peak
         ctx.fillStyle = '#991b1b';
         ctx.fillRect(summitX - 58, topY - 62, 116, 28);
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 3;
         ctx.strokeRect(summitX - 58, topY - 62, 116, 28);
         ctx.fillStyle = '#fef08a';
-        ctx.font = 'bold 11px "Noto Sans TC", monospace';
+        ctx.font = 'bold 14px "Noto Sans TC", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('🏮 太平清醮 🏮', summitX, topY - 43);
+        ctx.fillText('🏮 Bun Festival 🏮', summitX, topY - 43);
 
         // 2. Horizontal Conical Bamboo Cross-Poles & Outer-Slope Decorative Buns
         const decBunSprite = this.sprites.cache.get('bun_1');
@@ -3149,7 +3149,7 @@
           ctx.lineWidth = 2;
           ctx.stroke();
 
-          // Red "平安" dot on sack
+          // Red "Lucky" dot on sack
           ctx.fillStyle = '#dc2626';
           ctx.fillRect(x - 17, y - 19, 6, 6);
         }
@@ -3187,18 +3187,18 @@
         // Slide brake warning ring near ground
         if (isHero && entity.isSliding && entity.altitude < 2.2) {
           ctx.fillStyle = '#fef08a';
-          ctx.font = 'bold 9px "Noto Sans TC", monospace';
+          ctx.font = 'bold 11px "Noto Sans TC", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('⚠️ 鬆手煞停！', x, y - 48);
+          ctx.fillText('⚠️ Released — braking!', x, y - 48);
         }
 
         // Stun stars above head
         if (isHero && entity.stunTimer > 0) {
           ctx.fillStyle = '#facc15';
-          ctx.font = 'bold 10px monospace';
+          ctx.font = 'bold 12px monospace';
           ctx.textAlign = 'center';
           const starOffset = Math.sin(this.elapsedTime * 15) * 8;
-          ctx.fillText('★ 暈眩 ★', x + starOffset, y - 44);
+          ctx.fillText('★ DIZZY ★', x + starOffset, y - 44);
         }
       }
     }
