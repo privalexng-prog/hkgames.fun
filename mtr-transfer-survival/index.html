@@ -275,14 +275,14 @@
     @media (max-width: 480px) {
       /* Very small phones: shrink the virtual pad so it covers less of the game */
       #joystickZone {
-        width: 8.75rem;
-        height: 8.75rem;
+        width: 11rem;
+        height: 11rem;
         bottom: 0.5rem;
         left: 0.5rem;
       }
       #joystickBase {
-        width: 6.25rem;
-        height: 6.25rem;
+        width: 8.5rem;
+        height: 8.5rem;
       }
 
       /* 16px input text stops iOS Safari auto-zoom when the field is focused */
@@ -582,12 +582,12 @@
 
           <!-- Bottom-Left: Roblox-Style Analog Virtual Joystick -->
           <div id="joystickZone" class="absolute bottom-3 left-3 sm:bottom-5 sm:left-5 md:bottom-7 md:left-7 w-40 h-40 sm:w-44 sm:h-44 md:w-52 md:h-52 flex items-center justify-center pointer-events-auto">
-            <div id="joystickBase" class="roblox-joy-base relative w-28 h-28 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-full flex items-center justify-center">
+            <div id="joystickBase" class="roblox-joy-base relative w-36 h-36 sm:w-40 sm:h-40 md:w-44 md:h-44 rounded-full flex items-center justify-center">
               <span class="absolute top-1.5 text-[10px] md:text-xs text-white/45 font-bold">▲</span>
               <span class="absolute bottom-1.5 text-[10px] md:text-xs text-white/45 font-bold">▼</span>
               <span class="absolute left-2 text-[10px] md:text-xs text-white/45 font-bold">◀</span>
               <span class="absolute right-2 text-[10px] md:text-xs text-white/45 font-bold">▶</span>
-              <div id="joystickKnob" class="roblox-joy-knob w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 rounded-full pointer-events-none"></div>
+              <div id="joystickKnob" class="roblox-joy-knob w-16 h-16 sm:w-20 sm:h-20 md:w-20 md:h-20 rounded-full pointer-events-none"></div>
             </div>
           </div>
 
@@ -5469,7 +5469,7 @@
       let activePointerId = null;
       let originX = 0;
       let originY = 0;
-      let maxRadius = 44;
+      let maxRadius = 54;
       const deadZone = 0.14;
 
       function updateStickFromPointer(clientX, clientY) {

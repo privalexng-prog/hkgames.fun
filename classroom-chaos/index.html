@@ -486,17 +486,17 @@
       position: absolute;
       left: max(12px, env(safe-area-inset-left));
       bottom: max(14px, env(safe-area-inset-bottom));
-      width: 126px;
-      height: 126px;
+      width: 160px;
+      height: 160px;
       pointer-events: auto;
       touch-action: none;
     }
 
     #joystick-base {
       position: relative;
-      width: 112px;
-      height: 112px;
-      margin: 7px;
+      width: 144px;
+      height: 144px;
+      margin: 8px;
       border-radius: 50%;
       background: rgba(24, 20, 40, 0.58);
       border: 3px solid rgba(255, 209, 102, 0.65);
@@ -507,10 +507,10 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 46px;
-      height: 46px;
-      margin-left: -23px;
-      margin-top: -23px;
+      width: 60px;
+      height: 60px;
+      margin-left: -30px;
+      margin-top: -30px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #ffe66d, #f77f00);
       border: 3px solid #14121d;
@@ -1372,14 +1372,14 @@
         #joystick-zone {
           left: max(12px, env(safe-area-inset-left));
           bottom: max(6px, env(safe-area-inset-bottom));
-          width: 118px;
-          height: 118px;
+          width: 148px;
+          height: 148px;
         }
 
         #joystick-base {
-          width: 104px;
-          height: 104px;
-          margin: 7px;
+          width: 132px;
+          height: 132px;
+          margin: 8px;
         }
 
         #action-buttons-zone {
@@ -3982,7 +3982,7 @@
         bindTouchJoystick() {
           const zone = document.getElementById('joystick-zone');
           const knob = document.getElementById('joystick-knob');
-          const maxRadius = 36;
+          const maxRadius = 48;
           let activeTouchId = null;
 
           const updateKnob = (clientX, clientY) => {
