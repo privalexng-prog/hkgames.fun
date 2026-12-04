@@ -1,6 +1,32 @@
-const VALID_STATIONS = ['northpoint', 'meifoo', 'admiralty', 'diamondhill', 'kowloontong', 'tigerhill'];
+const VALID_STATIONS = ['northpoint', 'meifoo', 'admiralty', 'diamondhill', 'kowloontong', 'tigerhill', 'central', 'hongkong', 'kowloon', 'princeedward', 'mongkok', 'yaumatei', 'tsimshatsui', 'hunghom', 'homantin', 'taiwai', 'namcheong', 'laiking', 'tsingyi', 'sunnybay', 'tiukengleng', 'yautong', 'quarrybay'];
 const VALID_DIFFS = ['easy', 'normal', 'hard'];
 const VALID_WP_MODES = ['classic7', 'classic5', 'beach'];
+
+// 每日挑戰日期驗證：嚴格 YYYY-MM-DD 格式 + 真實存在的日曆日期，
+// 且須落在香港時間今日起計 [-7, +1] 日的合理範圍內（容許跨午夜邊界與近期補交）。
+function parseDailyDateValue(str) {
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const parts = str.split('-');
+  const y = Number(parts[0]);
+  const m = Number(parts[1]);
+  const d = Number(parts[2]);
+  const ms = Date.UTC(y, m - 1, d);
+  const dt = new Date(ms);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return Math.floor(ms / 86400000);
+}
+
+function hkTodayDayNumber() {
+  const now = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  return Math.floor(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) / 86400000);
+}
+
+function isPlausibleDailyDate(str) {
+  const dayNum = parseDailyDateValue(str);
+  if (dayNum === null) return false;
+  const today = hkTodayDayNumber();
+  return dayNum >= today - 7 && dayNum <= today + 1;
+}
 
 function sortEntries(list) {
   return list.sort((a, b) => {
@@ -41,7 +67,14 @@ async function handleLeaderboard(request, env) {
       return new Response(JSON.stringify({ ok: false, error: '無效車站或難度參數' }), { status: 400, headers: corsHeaders });
     }
 
-    const kvKey = `lb:${game}:${station}:${difficulty}`;
+    const daily = url.searchParams.get('daily');
+    if (daily !== null && !isPlausibleDailyDate(daily)) {
+      return new Response(JSON.stringify({ ok: false, error: '無效每日挑戰日期參數' }), { status: 400, headers: corsHeaders });
+    }
+
+    const kvKey = daily
+      ? `lb:${game}:${station}:${difficulty}:daily:${daily}`
+      : `lb:${game}:${station}:${difficulty}`;
     const raw = await env.LEADERBOARD_KV.get(kvKey);
     const entries = raw ? JSON.parse(raw) : [];
     return new Response(JSON.stringify({ ok: true, entries }), { headers: corsHeaders });
@@ -62,6 +95,13 @@ async function handleLeaderboard(request, env) {
         return new Response(JSON.stringify({ ok: false, error: '無效車站或難度' }), { status: 400, headers: corsHeaders });
       }
 
+      const daily = (body.daily !== undefined && body.daily !== null && body.daily !== '')
+        ? String(body.daily)
+        : null;
+      if (daily !== null && !isPlausibleDailyDate(daily)) {
+        return new Response(JSON.stringify({ ok: false, error: '無效每日挑戰日期' }), { status: 400, headers: corsHeaders });
+      }
+
       const newRecord = {
         username,
         station,
@@ -74,7 +114,9 @@ async function handleLeaderboard(request, env) {
         updatedAt: Date.now()
       };
 
-      const kvKey = `lb:${game}:${station}:${difficulty}`;
+      const kvKey = daily
+        ? `lb:${game}:${station}:${difficulty}:daily:${daily}`
+        : `lb:${game}:${station}:${difficulty}`;
       const raw = await env.LEADERBOARD_KV.get(kvKey);
       const entries = raw ? JSON.parse(raw) : [];
 

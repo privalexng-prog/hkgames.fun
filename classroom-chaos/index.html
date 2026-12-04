@@ -486,17 +486,17 @@
       position: absolute;
       left: max(12px, env(safe-area-inset-left));
       bottom: max(14px, env(safe-area-inset-bottom));
-      width: 160px;
-      height: 160px;
+      width: 126px;
+      height: 126px;
       pointer-events: auto;
       touch-action: none;
     }
 
     #joystick-base {
       position: relative;
-      width: 144px;
-      height: 144px;
-      margin: 8px;
+      width: 112px;
+      height: 112px;
+      margin: 7px;
       border-radius: 50%;
       background: rgba(24, 20, 40, 0.58);
       border: 3px solid rgba(255, 209, 102, 0.65);
@@ -507,10 +507,10 @@
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 60px;
-      height: 60px;
-      margin-left: -30px;
-      margin-top: -30px;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 35%, #ffe66d, #f77f00);
       border: 3px solid #14121d;
@@ -1372,14 +1372,14 @@
         #joystick-zone {
           left: max(12px, env(safe-area-inset-left));
           bottom: max(6px, env(safe-area-inset-bottom));
-          width: 148px;
-          height: 148px;
+          width: 118px;
+          height: 118px;
         }
 
         #joystick-base {
-          width: 132px;
-          height: 132px;
-          margin: 8px;
+          width: 104px;
+          height: 104px;
+          margin: 7px;
         }
 
         #action-buttons-zone {
@@ -3062,7 +3062,8 @@
         MECHA:  { key: 'MECHA',  label: '紙箱高達', icon: '🤖', chaosRate: 2.5, score: 95,  color: '#00f5d4', qte: true, taps: 3 },
         NINJA:  { key: 'NINJA',  label: '課室忍者', icon: '🥷', chaosRate: 2.9, score: 110, color: '#c77dff', qte: true, taps: 4 },
         CHUUNI: { key: 'CHUUNI', label: '中二爆氣', icon: '⚡', chaosRate: 3.3, score: 120, color: '#f72585', qte: true, taps: 4 },
-        FIGHT:  { key: 'FIGHT',  label: '打交！',   icon: '💥', chaosRate: 4.0, score: 140, color: '#ff2a55', qte: true, taps: 4 }
+        FIGHT:  { key: 'FIGHT',  label: '打交！',   icon: '💥', chaosRate: 4.0, score: 140, color: '#ff2a55', qte: true, taps: 4 },
+        BOSS:   { key: 'BOSS',   label: '班霸大佬', icon: '👹', chaosRate: 3.2, score: 150, color: '#ff2a55', qte: false }
       };
 
       const RANDOM_TEACHER_NAMES = [
@@ -3103,6 +3104,12 @@
           this.fightsStopped = 0;
           this.ballsConfiscated = 0;
           this.mischiefSpawnTimer = 0.6;
+
+          // 班霸大佬 BOSS 系統
+          this.boss = null;
+          this.scoldsSinceBoss = 0;
+          this.bossThrowTimer = 0;
+          this.bossDropIndex = 0;
 
           // 技能冷卻與氣條
           this.chalkCooldown = 0;
@@ -3494,6 +3501,9 @@
                 caughtJumpTimer: 0,
                 partnerId: null,
                 targetSpot: null,
+                isBoss: false,
+                bossHp: 0,
+                bossMaxHp: 8,
                 roamVx: 0,
                 roamVy: 0,
                 kickedBall: false,
@@ -3982,7 +3992,7 @@
         bindTouchJoystick() {
           const zone = document.getElementById('joystick-zone');
           const knob = document.getElementById('joystick-knob');
-          const maxRadius = 48;
+          const maxRadius = 36;
           let activeTouchId = null;
 
           const updateKnob = (clientX, clientY) => {
@@ -4072,6 +4082,11 @@
           this.fightsStopped = 0;
           this.ballsConfiscated = 0;
           this.mischiefSpawnTimer = 0.6;
+
+          this.boss = null;
+          this.scoldsSinceBoss = 0;
+          this.bossThrowTimer = 0;
+          this.bossDropIndex = 0;
 
           this.chalkCooldown = 0;
           this.majesty = 35;
@@ -4774,6 +4789,11 @@
 
         scoldStudent(st, isRemote = false, isFinisher = false, depth = 0) {
           if (st.state === 'STUDY') return;
+          // 班霸大佬：任何訓話／命中都只扣大佬血量，唔會即刻坐好
+          if (st.isBoss) {
+            this.hitBossStudent(st);
+            return;
+          }
           const mInfo = MISCHIEF_TYPES[st.state] || MISCHIEF_TYPES.CHAT;
           let countGain = 1;
           let basePoints = mInfo.score + (isFinisher ? 75 : 0);
@@ -4806,6 +4826,13 @@
           const gainedScore = basePoints * this.combo * feverMult;
           this.score += gainedScore;
           this.scoldedCount += countGain;
+          // 每累積訓話 25 人，班霸大佬就會現身（同時只會有一位）
+          this.scoldsSinceBoss += countGain;
+          if (!this.boss && this.scoldsSinceBoss >= 25) {
+            if (this.spawnBossStudent(st.id)) {
+              this.scoldsSinceBoss = 0;
+            }
+          }
           this.chaos = Math.max(0, this.chaos - (countGain === 2 ? 14 : (isFinisher ? 12 : 6)));
           this.majesty = Math.min(100, this.majesty + (countGain === 2 ? 40 : (isFinisher ? 34 : 22)));
 
@@ -4836,6 +4863,119 @@
             }
           }
 
+          this.updateHUD();
+        }
+
+        // 班霸大佬現身：揀一位離老師最遠嘅乖學生變身做大佬（紅頭巾＋怒髮＋血條，要鬧 8 次先收服）
+        spawnBossStudent(excludeId = -1) {
+          const candidates = this.students.filter((s) => s.state === 'STUDY' && s.id !== excludeId && !s.isBoss);
+          if (candidates.length === 0) return false;
+          candidates.sort((a, b) => {
+            const dA = Math.hypot(a.x - this.teacher.x, a.y - this.teacher.y);
+            const dB = Math.hypot(b.x - this.teacher.x, b.y - this.teacher.y);
+            return dB - dA;
+          });
+          const pool = candidates.slice(0, Math.min(6, candidates.length));
+          const st = pool[Math.floor(Math.random() * pool.length)];
+
+          st.isBoss = true;
+          st.bossMaxHp = 8;
+          st.bossHp = 8;
+          st.state = 'BOSS';
+          st.stateTimer = 0;
+          st.calmTimer = 0;
+          st.partnerId = null;
+          st.targetSpot = null;
+          st.x = st.seatX;
+          st.y = st.seatY;
+          this.boss = st;
+          this.bossThrowTimer = 1.6;
+
+          this.screenShake = 0.32;
+          this.sfx.playInspector();
+          this.spawnShockwave(st.x, st.y, '#ff2a55', 96);
+          this.spawnParticles(st.x, st.y - 16, '#ff2a55', 18);
+          this.spawnFloatingText(st.x, st.y - 58, '👹 班霸大佬現身！', '#ff2a55', 1.4);
+          this.triggerCutIn('👹', '班霸大佬現身！', '連鬧 8 次先收服到佢，小心佢啲紙飛機！', '#ff2a55');
+          this.updateHUD();
+          return true;
+        }
+
+        // 大佬中招：扣 1 血、畀少少分、維持 Combo；血量歸零先正式收服
+        hitBossStudent(st) {
+          if (!st.isBoss) return;
+          st.bossHp -= 1;
+          st.shockTimer = 0.55;
+          st.caughtJumpTimer = 0.34;
+          st.stateTimer = 0;
+
+          if (this.comboTimer > 0) {
+            this.combo = Math.min(99, this.combo + 1);
+          } else {
+            this.combo = 1;
+          }
+          this.comboTimer = this.comboDuration;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+
+          const hitPts = 40 * this.combo;
+          this.score += hitPts;
+          this.sfx.playScold(this.combo);
+          this.spawnShockwave(st.x, st.y, '#ff2a55', 56);
+          this.spawnParticles(st.x, st.y - 16, '#ff4d4d', 10);
+
+          if (st.bossHp > 0) {
+            this.spawnFloatingText(st.x, st.y - 58, `👹 大佬仲頂得住！(仲差 ${st.bossHp} 擊) +${hitPts}`, '#ff6b6b', 1.0);
+            this.updateHUD();
+          } else {
+            this.defeatBossStudent(st);
+          }
+        }
+
+        // 收服大佬：計 1 名訓話＋巨額獎分＋必掉一件道具（喺最近嘅道具出生點）
+        defeatBossStudent(st) {
+          const bx = st.x;
+          const by = st.y;
+          st.isBoss = false;
+          st.bossHp = 0;
+          if (this.boss === st) this.boss = null;
+          this.resetStudentToStudy(st, 3.5);
+
+          this.scoldedCount += 1;
+          this.scoldsSinceBoss += 1;
+          const bonus = 2000 + 1000 * this.combo;
+          this.score += bonus;
+          this.chaos = Math.max(0, this.chaos - 18);
+          this.majesty = Math.min(100, this.majesty + 30);
+
+          this.screenShake = 0.4;
+          this.sfx.playJackpot();
+          this.spawnShockwave(bx, by, '#ffe66d', 115);
+          this.spawnParticles(bx, by - 16, '#ffe66d', 22);
+          this.spawnFloatingText(bx, by - 58, `👹 班霸大佬被收服！獎分 +${bonus.toLocaleString()}`, '#ffe66d', 1.45);
+          this.triggerCutIn('👹', '班霸大佬被收服！', `獎分 +${bonus.toLocaleString()}，仲掉咗件道具！`, '#ffe66d');
+
+          const kinds = ['FLASH', 'SPIDERMAN', 'HULK', 'IRONMAN', 'THOR', 'KUNGFU', 'TIMESTOP', 'BANANA', 'ESPRESSO', 'PAMIC', 'BOMB', 'MEGAPHONE', 'GOLDCHALK'];
+          const kind = kinds[this.bossDropIndex % kinds.length];
+          this.bossDropIndex += 1;
+          const spawnSpots = [
+            { x: 306, y: 245 },
+            { x: 572, y: 245 },
+            { x: 306, y: 495 },
+            { x: 572, y: 495 },
+            { x: 86,  y: 370 },
+            { x: 846, y: 370 }
+          ];
+          let bestSpot = spawnSpots[0];
+          let bestDist = Infinity;
+          for (const spot of spawnSpots) {
+            const d = Math.hypot(spot.x - bx, spot.y - by);
+            if (d < bestDist) {
+              bestDist = d;
+              bestSpot = spot;
+            }
+          }
+          this.powerups.push({ x: bestSpot.x, y: bestSpot.y, kind, life: 13.0 });
+          this.spawnFloatingText(bestSpot.x, bestSpot.y - 24, '🎁 大佬掉落道具！', '#ffe66d', 1.1);
           this.updateHUD();
         }
 
@@ -5426,7 +5566,8 @@
           const progress = 1 - this.timeLeft / this.duration;
           const activeMischiefCount = this.students.filter((s) => s.state !== 'STUDY').length;
           const maxConcurrent = this.timeLeft <= 10 ? 18 : Math.min(15, 8 + Math.floor(progress * 7));
-          const minConcurrent = this.timeLeft <= 10 ? 7 : Math.min(6, 4 + Math.floor(progress * 2));
+          // 班霸大佬在場時，全班跟風起哄：同時搞事人數下限 +2、搞事間隔縮短
+          const minConcurrent = (this.timeLeft <= 10 ? 7 : Math.min(6, 4 + Math.floor(progress * 2))) + (this.boss ? 2 : 0);
 
           if (this.timeStopTimer <= 0) {
             if (activeMischiefCount < minConcurrent) {
@@ -5438,10 +5579,31 @@
             } else {
               this.mischiefSpawnTimer -= dt;
               if (this.mischiefSpawnTimer <= 0 && activeMischiefCount < maxConcurrent) {
-                const baseInterval = Math.max(0.28, 0.95 - progress * 0.65);
+                const baseInterval = Math.max(0.28, 0.95 - progress * 0.65) * (this.boss ? 0.72 : 1);
                 this.mischiefSpawnTimer = baseInterval * (0.75 + Math.random() * 0.5);
                 this.triggerRandomMischief();
               }
+            }
+          }
+
+          // 5b. 班霸大佬定期向老師掟紙飛機（中招暈 0.8 秒）
+          if (this.boss && this.boss.state === 'BOSS' && this.timeStopTimer <= 0) {
+            this.bossThrowTimer -= dt;
+            if (this.bossThrowTimer <= 0) {
+              this.bossThrowTimer = 2.3 + Math.random() * 0.9;
+              const bx = this.boss.x;
+              const by = this.boss.y - 16;
+              const angle = Math.atan2(this.teacher.y - by, this.teacher.x - bx) + (Math.random() - 0.5) * 0.3;
+              const speed = 235;
+              this.paperPlanes.push({
+                x: bx,
+                y: by,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                life: 3.4,
+                fromBoss: true
+              });
+              this.spawnFloatingText(bx, by - 26, '✈️ 大佬出招！', '#ff2a55', 0.85);
             }
           }
 
@@ -5669,10 +5831,13 @@
             this.triggerCutIn('📝', '突擊測驗卷派發！', '全班即刻收聲溫書，海撈積分！', '#80ed99');
             let silenced = 0;
             for (const st of this.students) {
-              if (st.state !== 'STUDY') {
+              if (st.state !== 'STUDY' && !st.isBoss) {
                 this.resetStudentToStudy(st, 2.5);
                 silenced++;
               }
+            }
+            if (this.boss) {
+              this.spawnFloatingText(this.boss.x, this.boss.y - 58, '👹 大佬唔怕小測！', '#ff2a55', 1.1);
             }
             this.scoldedCount += silenced;
             this.score += (silenced * 110 + 450) * this.combo;
@@ -5900,10 +6065,10 @@
             const invincible = this.heroMode === 'FLASH' || this.heroMode === 'HULK' || this.heroMode === 'IRONMAN';
             if (!invincible && Math.hypot(p.x - this.teacher.x, p.y - (this.teacher.y - 12)) < 20) {
               this.paperPlanes.splice(i, 1);
-              this.teacher.stunTimer = 0.7;
+              this.teacher.stunTimer = p.fromBoss ? 0.8 : 0.7;
               this.screenShake = 0.2;
               this.sfx.playChalkHit();
-              this.spawnFloatingText(this.teacher.x, this.teacher.y - 36, '💥 哎呀！被紙飛機射中眼！', '#ff6b6b', 1.0);
+              this.spawnFloatingText(this.teacher.x, this.teacher.y - 36, p.fromBoss ? '💥 大佬紙飛機射中！暈咗！' : '💥 哎呀！被紙飛機射中眼！', '#ff6b6b', 1.0);
             }
           }
 
@@ -6502,6 +6667,7 @@
         drawStudent(ctx, st) {
           let spr = st.gender === 'boy' ? SPRITES.studentBoy : SPRITES.studentGirl;
           if (st.shockTimer > 0) spr = SPRITES.studentShock;
+          else if (st.state === 'BOSS') spr = SPRITES.studentScream;
           else if (st.state === 'GAME') spr = SPRITES.studentGame;
           else if (st.state === 'SCREAM') spr = SPRITES.studentScream;
           else if (st.state === 'NINJA') spr = SPRITES.studentNinja;
@@ -6570,6 +6736,41 @@
           if (st.state === 'FIGHT') {
             const shakeX = Math.sin(this.animClock * 35 + st.id) * 3;
             ctx.drawImage(SPRITES.studentScream, Math.round(st.x - 16 + shakeX), Math.round(st.y - 34 + bob + caughtJump));
+          } else if (st.isBoss) {
+            // 班霸大佬：放大 1.55 倍＋紅色頭巾＋怒髮衝冠，一眼就認得出
+            ctx.save();
+            ctx.translate(Math.round(st.x), Math.round(st.y + bob + caughtJump));
+            ctx.scale(1.55, 1.55);
+            ctx.drawImage(spr, -16, -34);
+            // 怒髮（深啡尖刺）
+            ctx.fillStyle = '#3a2410';
+            ctx.fillRect(-12, -37, 4, 6);
+            ctx.fillRect(-7, -39, 4, 8);
+            ctx.fillRect(-2, -40, 4, 9);
+            ctx.fillRect(3, -38, 4, 7);
+            ctx.fillRect(8, -36, 4, 5);
+            // 紅色頭巾＋側邊巾結
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(-13, -31, 26, 5);
+            ctx.fillRect(13, -30, 4, 4);
+            ctx.fillRect(14, -26, 3, 6);
+            ctx.fillStyle = '#b91c2e';
+            ctx.fillRect(-13, -27, 26, 1);
+            ctx.restore();
+
+            // 大佬血條（頭頂）
+            const bw = 54;
+            const bh = 7;
+            const bx = Math.round(st.x - bw / 2);
+            const by = Math.round(st.y - 68 + bob + caughtJump);
+            ctx.fillStyle = '#181824';
+            ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
+            ctx.fillStyle = '#5c1120';
+            ctx.fillRect(bx, by, bw, bh);
+            const hpFrac = Math.max(0, st.bossHp / (st.bossMaxHp || 8));
+            ctx.fillStyle = hpFrac > 0.5 ? '#ff2a55' : (hpFrac > 0.25 ? '#ff9f1c' : '#ffe66d');
+            ctx.fillRect(bx, by, Math.round(bw * hpFrac), bh);
+            this.drawPixelBadge(ctx, st.x, by - 11, '👹 BOSS', '#ff2a55');
           } else {
             ctx.drawImage(spr, Math.round(st.x - 16), Math.round(st.y - 34 + bob + caughtJump));
           }
