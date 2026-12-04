@@ -583,7 +583,7 @@
     }
 
     /* 釣魚圖鑑 / 商店 / 包剪揼視窗 */
-    #album-modal, #shop-modal, #rps-modal, #house-modal {
+    #album-modal, #shop-modal, #rps-modal {
       position: fixed;
       inset: 0;
       background: rgba(9, 13, 22, 0.78);
@@ -594,7 +594,7 @@
       padding: 12px;
     }
 
-    #album-modal.open, #shop-modal.open, #rps-modal.open, #house-modal.open {
+    #album-modal.open, #shop-modal.open, #rps-modal.open {
       display: flex;
     }
 
@@ -643,26 +643,6 @@
     .album-window h2 {
       font-family: var(--pixel-font);
       letter-spacing: 1px;
-    }
-
-    /* 玩家小屋室內視窗 */
-    .house-window {
-      max-width: 760px;
-    }
-
-    #house-canvas {
-      width: 100%;
-      max-width: 640px;
-      image-rendering: pixelated;
-      background: #78350f;
-      border: 3px solid #475569;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    #house-name-input {
-      max-width: 260px;
-      flex: 1;
     }
 
     .album-grid {
@@ -1748,30 +1728,6 @@
     </div>
   </div>
 
-  <!-- 玩家小屋室內視窗：改名、買傢俬、撳格仔佈置 -->
-  <div id="house-modal" role="dialog" aria-modal="true">
-    <div class="album-window house-window">
-      <div class="photo-header">
-        <h2 id="house-title">🏠 我的小屋</h2>
-        <button id="house-close-btn" class="rpg-btn rpg-btn-secondary" type="button">離開 [ESC]</button>
-      </div>
-      <div id="house-name-row">
-        <p class="skewer-desc">第一次嚟到你嘅小屋！幫自己改個名，間屋以後就叫做「你嘅名之家」：</p>
-        <div style="display:flex; gap:8px; justify-content:center; align-items:center; margin-bottom:6px;">
-          <input id="house-name-input" class="sig-input" type="text" maxlength="16" placeholder="例如：阿俊 / 維港小釣手" />
-          <button id="house-name-btn" class="rpg-btn rpg-btn-primary" type="button">就咁決定！</button>
-        </div>
-        <p class="photo-tip">個名會顯示喺屋外面嘅名牌同間屋嘅標題度（最多 16 字）</p>
-      </div>
-      <div id="house-room" style="display:none;">
-        <canvas id="house-canvas" width="640" height="448"></canvas>
-        <p class="photo-tip" id="house-hint">撳下面傢俬嘅「放置」，再撳地板格仔嚟擺位；撳已擺好嘅傢俬可以拎起再移位；撳門口地氈（最底行中間）出返去。</p>
-        <p class="skewer-desc">你有 💰 <b id="house-coins">0</b> 維他利幣</p>
-        <div id="house-items"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- 藍圖式「維他利島 傳送地圖 (TELEPORT MAP)」視窗 -->
   <div id="teleport-modal" role="dialog" aria-modal="true">
     <div class="blueprint-window">
@@ -1882,6 +1838,12 @@
         </div>
 
         <div class="news-article">
+          <div class="news-sidebar-item">
+            <span class="news-tag" style="background:#b91c1c;">聖誕限定活動</span>
+            <h3>🎅 聖誕老人禮物快遞開鑼</h3>
+            <p>聖誕老人進駐中央公園聖誕樹旁，誠邀島民幫手限時送禮物！送到一份即獎 15 蚊維他利幣，仲可以連環挑戰最佳紀錄。活動只限 12 月，錯過要等下年啦！</p>
+          </div>
+
           <div class="news-sidebar-item">
             <span class="news-tag" style="background:#1c7ed6;">西岸新建築</span>
             <h3>🏫 維多利中學正式開放</h3>
@@ -4794,7 +4756,7 @@
           tx: 20.1, ty: 23.1, tw: 2.0, th: 1.4,
           solidRect: { tx: 20.3, ty: 23.9, tw: 1.6, th: 0.5 },
           draw(ctx, px, py, pw, ph, time, isNight) {
-            // 全方格像素畫法：左邊雪橇連禮物袋，右邊聖誕老人企定定等你接任務
+            // 全方格像素畫法（左至右）：紅鼻鹿仔拉車 + 紅金雪橇 + 聖誕老人坐喺橇上揮手
             const u = pw / 24; // 像素格單位（雪橇闊 2 格 = 96px）
             const gy = py + ph; // 地面線
             const R = (gx, gyOff, gw, gh, col) => {
@@ -4803,130 +4765,85 @@
             };
             // 雪地墊
             R(0, 1, 24, 1, 'rgba(248, 250, 252, 0.85)');
-            // 雪橇滑板 + 支架（深啡 + 金）
-            R(1, 2, 13, 1, '#78350f');
-            R(1, 2, 13, 0.5, '#facc15');
-            R(3, 3.4, 1, 1.4, '#78350f');
-            R(11, 3.4, 1, 1.4, '#78350f');
-            R(0.4, 2.6, 1.4, 1.4, '#78350f'); // 前彎滑板頭
-            // 雪橇車身（紅 + 金邊）
-            R(2, 6.4, 12, 3.4, '#b91c1c');
-            R(2, 6.4, 12, 0.8, '#facc15');
-            R(2, 3.6, 12, 0.7, '#7f1d1d');
-            R(12.6, 8.6, 1.4, 2.2, '#991b1b'); // 車尾板
-            // 禮物袋（綠袋 + 紅/藍禮物盒露出嚟）
-            R(4, 9.6, 5, 3.2, '#166534');
-            R(4, 9.6, 5, 0.8, '#14532d');
-            R(9.2, 9.2, 3.4, 2.8, '#b91c1c');
-            R(10.6, 9.2, 0.7, 2.8, '#facc15');
-            R(9.2, 10.4, 3.4, 0.7, '#facc15');
-            R(5.4, 12.2, 2.8, 2.2, '#1d4ed8');
-            R(6.6, 12.2, 0.6, 2.2, '#f8fafc');
-            // 聖誕老人（企喺雪橇右邊）
-            const sx = 17; // 老人左邊起點（格）
-            // 靴 + 褲
-            R(sx + 0.6, 2, 1.8, 0.9, '#111827');
-            R(sx + 3.6, 2, 1.8, 0.9, '#111827');
-            R(sx + 0.8, 4.6, 1.5, 1.8, '#b91c1c');
-            R(sx + 3.7, 4.6, 1.5, 1.8, '#b91c1c');
-            // 紅色大褸 + 白邊 + 黑腰帶金扣
-            R(sx, 9.4, 6, 4.8, '#dc2626');
-            R(sx + 2.6, 9.4, 0.9, 4.8, '#f8fafc');
-            R(sx, 6.2, 6, 1.1, '#111827');
-            R(sx + 2.5, 6.2, 1.1, 1.1, '#facc15');
-            // 手臂（右手舉起打招呼，輕微上下擺）
+            // ===== 紅鼻鹿仔（左邊拉車）=====
+            // 腳 + 蹄
+            R(3.7, 4.2, 0.9, 3.2, '#78350f');
+            R(7.3, 4.2, 0.9, 3.2, '#78350f');
+            R(3.6, 1.5, 1.1, 0.5, '#451a03');
+            R(7.2, 1.5, 1.1, 0.5, '#451a03');
+            // 身體 + 肚腩 shading + 尾巴
+            R(3.3, 8.2, 5.6, 4.0, '#92400e');
+            R(3.7, 5.2, 4.8, 1.0, '#b45309');
+            R(8.8, 8.6, 0.7, 1.3, '#78350f');
+            // 頸 + 紅頸圈 + 金鈴
+            R(3.4, 10.8, 1.7, 3.4, '#92400e');
+            R(3.3, 8.7, 1.9, 0.9, '#dc2626');
+            R(4.0, 8.0, 0.6, 0.6, '#facc15');
+            // 頭 + 嘴 + 紅鼻（Rudolph）+ 眼 + 耳
+            R(2.7, 11.6, 2.6, 2.4, '#92400e');
+            R(2.7, 10.2, 1.5, 1.4, '#d9a05b');
+            R(2.7, 10.7, 0.8, 0.9, '#dc2626');
+            R(4.4, 11.1, 0.5, 0.5, '#111827');
+            R(5.1, 12.0, 0.9, 0.7, '#78350f');
+            // 鹿角（金黃主角 + 啡色後角）
+            R(3.9, 14.4, 0.55, 2.8, '#e7c07a');
+            R(3.1, 13.2, 0.9, 0.45, '#e7c07a');
+            R(4.45, 14.0, 0.95, 0.45, '#e7c07a');
+            R(4.9, 13.6, 0.5, 2.0, '#d9a05b');
+            R(5.4, 13.2, 0.8, 0.4, '#d9a05b');
+            // 韁繩（由鹿頭拉去雪橇車頭）
+            R(5.2, 9.8, 5.4, 0.35, '#451a03');
+            // ===== 雪橇（紅身金邊）=====
+            R(10.5, 1.9, 11, 0.7, '#78350f'); // 滑板
+            R(10.5, 2.25, 11, 0.35, '#facc15'); // 滑板金邊
+            R(10.1, 3.0, 1.0, 1.8, '#78350f'); // 前彎滑板頭
+            R(11.7, 3.6, 0.8, 1.7, '#78350f'); // 支架
+            R(19.3, 3.6, 0.8, 1.7, '#78350f');
+            R(10.7, 7.4, 10.6, 3.8, '#b91c1c'); // 車身
+            R(10.7, 4.3, 10.6, 0.7, '#7f1d1d'); // 車身底部陰影
+            R(10.7, 7.4, 10.6, 0.7, '#facc15'); // 車身金邊
+            R(10.7, 8.3, 1.1, 4.7, '#991b1b'); // 車頭板
+            R(20.3, 8.7, 1.1, 5.1, '#991b1b'); // 車尾板
+            // ===== 禮物袋（車頭內側：綠袋 + 藍禮物露出嚟）=====
+            R(11.9, 10.3, 2.4, 2.9, '#166534');
+            R(12.8, 10.8, 0.7, 0.5, '#facc15');
+            R(12.3, 11.7, 1.7, 1.1, '#1d4ed8');
+            R(13.0, 11.7, 0.4, 1.1, '#f8fafc');
+            // ===== 聖誕老人（坐喺橇上，面向玩家）=====
+            // 左臂搭住禮物袋 + 白手套
+            R(13.9, 10.6, 0.8, 2.6, '#dc2626');
+            R(13.9, 8.3, 0.8, 0.8, '#f8fafc');
+            // 紅色大褸 + 白直紋
+            R(14.6, 11.6, 4.4, 4.2, '#dc2626');
+            R(16.45, 11.6, 0.7, 4.2, '#f8fafc');
+            // 右臂舉起揮手（前臂 + 手套輕微上下擺）
             const wave = Math.round(Math.sin(time * 0.006) * 0.5);
-            R(sx + 6, 10.4 + wave, 1.4, 3.2, '#dc2626');
-            R(sx + 6, 13.4 + wave, 1.4, 1.1, '#fcd9b8');
-            R(sx - 1.3, 7.2, 1.4, 2.6, '#dc2626');
-            R(sx - 1.3, 6.2, 1.4, 1.1, '#fcd9b8');
-            // 頭 + 白鬍鬚 + 聖誕帽
-            R(sx + 1, 12.6, 4, 3, '#fcd9b8');
-            R(sx + 0.7, 10.6, 4.6, 2.2, '#f8fafc'); // 鬍鬚
-            R(sx + 2.2, 12.2, 1.6, 0.9, '#f8fafc'); // 嘴邊鬚
-            R(sx + 1.6, 13.9, 0.8, 0.8, '#111827'); // 眼
-            R(sx + 3.7, 13.9, 0.8, 0.8, '#111827');
-            R(sx + 2.4, 12.9, 1.1, 0.9, '#fca5a5'); // 鼻
-            R(sx + 0.6, 15.6, 4.8, 1.1, '#f8fafc'); // 帽邊
-            R(sx + 1, 18.2, 4, 1.6, '#dc2626'); // 帽身
-            R(sx + 3.4, 19.6, 2.2, 1.6, '#dc2626'); // 帽尖垂落
-            R(sx + 5.2, 19.2, 1.3, 1.3, '#f8fafc'); // 帽波
+            R(19.0, 12.4, 0.9, 2.4, '#dc2626');
+            R(19.0, 15.2 + wave, 0.9, 2.8, '#dc2626');
+            R(18.9, 16.1 + wave, 1.1, 0.9, '#f8fafc');
+            // 頭 + 白鬍鬚（鬚覆蓋下半臉，鬚尖垂到褸面）
+            R(15.1, 14.6, 3.4, 2.6, '#fcd9b8');
+            R(14.9, 12.6, 3.8, 1.6, '#f8fafc');
+            R(16.0, 11.2, 1.4, 1.2, '#f8fafc');
+            R(16.05, 13.0, 1.5, 0.45, '#f8fafc'); // 八字鬚
+            R(16.35, 13.35, 0.9, 0.7, '#fca5a5'); // 鼻
+            R(15.6, 14.0, 0.55, 0.55, '#111827'); // 眼
+            R(17.45, 14.0, 0.55, 0.55, '#111827');
+            R(15.55, 14.55, 0.7, 0.3, '#f8fafc'); // 白眉毛
+            R(17.4, 14.55, 0.7, 0.3, '#f8fafc');
+            // 聖誕帽（帽邊貼實頭頂，帽尖向右垂落 + 白波）
+            R(14.9, 15.3, 3.8, 0.7, '#f8fafc');
+            R(15.2, 17.3, 3.2, 2.0, '#dc2626');
+            R(18.0, 17.0, 1.3, 1.6, '#dc2626');
+            R(18.1, 15.9, 1.2, 1.1, '#f8fafc');
             if (isNight) {
               ctx.globalAlpha = 0.5 + 0.3 * Math.sin(time * 0.008);
-              R(2, 6.4, 12, 0.8, '#fef08a');
+              R(10.7, 7.4, 10.6, 0.7, '#fef08a');
               ctx.globalAlpha = 1;
             }
           }
         });
       }
-
-      // 玩家小屋（西南水岸草地，排球場以西、碼頭崖邊以東）：入屋佈置，屋名由玩家自己改
-      structures.push({
-        id: 'player_house',
-        name: '玩家小屋',
-        tx: 12.2, ty: 31.6, tw: 3.6, th: 3.4,
-        solidRect: { tx: 12.45, ty: 32.3, tw: 3.1, th: 2.2 },
-        draw(ctx, px, py, pw, ph, time, isNight) {
-          // 全方格像素畫法：奶油色小屋 + 紅磚煙囪 + 大門 + 花盆窗
-          const u = pw / 24;
-          const gy = py + ph;
-          const R = (gx, gyOff, gw, gh, col) => {
-            ctx.fillStyle = col;
-            ctx.fillRect(px + gx * u, gy - gyOff * u, gw * u, gh * u);
-          };
-          // 地面陰影 + 門前石板路
-          R(1.5, 0.9, 21, 0.9, 'rgba(0, 0, 0, 0.16)');
-          R(10, 1.6, 4, 1.6, '#a8a29e');
-          R(10.6, 1.6, 2.8, 0.7, '#78716c');
-          // 牆身（奶油色 + 木框邊）
-          R(3, 13, 18, 11, '#fef3c7');
-          R(3, 13, 18, 1, '#92400e');
-          R(3, 3, 18, 1, '#92400e');
-          R(3, 13, 1, 11, '#92400e');
-          R(20, 13, 1, 11, '#92400e');
-          R(11.8, 13, 0.5, 11, '#d6d3d1');
-          // 屋頂（紅瓦逐層收窄 + 屋脊）
-          R(1.6, 14.6, 20.8, 1.6, '#991b1b');
-          R(3.2, 16.2, 17.6, 1.6, '#b91c1c');
-          R(5.2, 17.8, 13.6, 1.6, '#991b1b');
-          R(7.6, 19.4, 8.8, 1.6, '#b91c1c');
-          R(10.4, 20.6, 3.2, 1.2, '#7f1d1d');
-          // 煙囪 + 白煙（隨時間慢慢升）
-          R(16.6, 20.4, 2.6, 3.4, '#78716c');
-          R(16.2, 20.4, 3.4, 0.9, '#57534e');
-          const puff = (time * 0.0012) % 1;
-          ctx.globalAlpha = 0.55 * (1 - puff);
-          R(17, 22 + puff * 3, 1.8, 1.4, '#f8fafc');
-          ctx.globalAlpha = 0.4 * (1 - ((puff + 0.5) % 1));
-          R(17.4, 22 + ((puff + 0.5) % 1) * 3, 1.4, 1.1, '#f8fafc');
-          ctx.globalAlpha = 1;
-          // 大門（深啡 + 金手把 + 門牌 + 紅地氈）
-          R(10.4, 9.2, 3.2, 1, '#78350f');
-          R(10.7, 8.4, 2.6, 5.4, '#92400e');
-          R(11.1, 8, 1.8, 4.6, '#78350f');
-          R(12.5, 5.6, 0.55, 0.55, '#facc15');
-          R(10.2, 10.6, 3.6, 1.3, '#78350f'); // 門牌板（名牌文字由世界標籤顯示）
-          R(10.2, 10.6, 3.6, 0.4, '#a16207');
-          R(10.5, 2.6, 3, 0.6, '#b91c1c'); // 門前地氈
-          // 兩隻窗（夜晚透暖光）+ 花盆
-          const glass = isNight ? '#fde68a' : '#bae6fd';
-          [[4.9, 10.8], [16, 10.8]].forEach(([wx, wy]) => {
-            R(wx, wy, 3.1, 3, '#92400e');
-            R(wx + 0.35, wy - 0.35, 2.4, 2.3, glass);
-            R(wx + 1.4, wy - 0.35, 0.35, 2.3, '#92400e');
-            R(wx + 0.35, wy - 1.5, 2.4, 0.35, '#92400e');
-            R(wx - 0.2, wy - 3.3, 3.5, 0.9, '#166534');
-            R(wx + 0.3, wy - 2.9, 0.8, 0.8, '#ef4444');
-            R(wx + 1.4, wy - 2.7, 0.8, 0.8, '#f472b6');
-            R(wx + 2.5, wy - 2.9, 0.8, 0.8, '#facc15');
-          });
-          if (isNight) {
-            ctx.globalAlpha = 0.35 + 0.1 * Math.sin(time * 0.005);
-            R(10.2, 10.6, 3.6, 1.3, '#fef08a');
-            ctx.globalAlpha = 1;
-          }
-        }
-      });
 
       // 寫入建築碰撞箱（支援整格 solidBoxes 與精準像素 solidRect）
       structures.forEach(s => {
@@ -4998,8 +4915,7 @@
         { tx: 7.5, ty: 26.2, title: '維多利碼頭 (去長洲)', sub: 'Victoria Pier' },
         { tx: 42, ty: 28.0, title: '龍灣唐樓商店街', sub: 'Lung Wan Tong Lau' },
         { tx: 41.5, ty: 39.0, title: '維多利漁村', sub: 'Victary Fishing Village' },
-        { tx: 22.0, ty: 38.2, title: '維多利海濱排球場', sub: 'Harbour Volleyball Court' },
-        { tx: 14.0, ty: 31.1, title: '我的小屋', sub: 'My House', houseLabel: true }
+        { tx: 22.0, ty: 38.2, title: '維多利海濱排球場', sub: 'Harbour Volleyball Court' }
       ];
 
       // 12.5 融合地圖環境背景嘅 hkgames.fun 地面石刻／路標／海堤印記
@@ -5227,18 +5143,6 @@
           type: 'santa'
         });
       }
-
-      // 玩家小屋熱點（屋門口，全年開放）
-      hotspots.push({
-        id: 'house',
-        tx: 14.2, ty: 35.0, radius: 1.4,
-        spawnTx: 14.2, spawnTy: 35.4,
-        prompt: '按 [E] 入屋 🏠',
-        icon: '🏠',
-        title: '我的小屋',
-        subtitle: '維多利島住宅 · 自己屋企自己佈置',
-        type: 'house'
-      });
 
       return { ground, solid, solidRects, structures, volleyballCourt, streetLamps, pedestrianRailings, worldLabels, bgBrandMarks, hotspots };
     })();
@@ -6102,7 +6006,6 @@
           closeFishAlbum();
           closeShop();
           closeRps();
-          closeHouse();
         } else if (VolleyballGame.isJoined) {
           VolleyballGame.leaveMatch();
         }
@@ -6204,7 +6107,6 @@
     const albumModal = document.getElementById('album-modal');
     const shopModal = document.getElementById('shop-modal');
     const rpsModal = document.getElementById('rps-modal');
-    const houseModal = document.getElementById('house-modal');
     const skewerCanvas = document.getElementById('skewer-canvas');
     const skewerStatus = document.getElementById('skewer-status');
 
@@ -6217,7 +6119,6 @@
              skewerModal.classList.contains('open') ||
              albumModal.classList.contains('open') ||
              shopModal.classList.contains('open') ||
-             houseModal.classList.contains('open') ||
              rpsModal.classList.contains('open');
     }
 
@@ -7785,338 +7686,6 @@
 
     const FISH_PAYOUT = { common: 1, uncommon: 2, rare: 6, night: 5, treasure: 3, epic: 40, legendary: 100, mythic: 250 };
 
-    // ============================================================================
-    // 玩家小屋室內：玩家自己改名（屋名 = 「{name}之家」），用維他利幣買傢俬，
-    // 撳地板格仔放置／移位；魚缸會養住圖鑑入面釣到嘅魚。全部存 localStorage。
-    // ============================================================================
-    const HOUSE_KEY = 'victary_house_v1';
-    const HOUSE_COLS = 10;
-    const HOUSE_ROWS = 7;
-    const FURNITURE = [
-      { id: 'tv', name: '電視機 📺', price: 80, w: 2, h: 1, desc: '播住遊戲實況，唞下' },
-      { id: 'sofa', name: '梳化 🛋️', price: 60, w: 2, h: 1, desc: '坐低慢慢唞' },
-      { id: 'pc', name: '電競電腦套裝 🎮', price: 150, w: 2, h: 1, desc: '寫 code 打機兩相宜' },
-      { id: 'tank', name: '魚缸 🐠', price: 120, w: 2, h: 1, desc: '養住你釣到嘅魚' },
-      { id: 'tree', name: '聖誕樹 🎄', price: 50, w: 1, h: 1, desc: '節日氣氛即刻嚟' },
-      { id: 'poster', name: '海報牆 🖼️', price: 40, w: 2, h: 1, desc: '貼滿 hkgames.fun 海報' }
-    ];
-    const PlayerHouse = {
-      data: { name: '', owned: {}, placed: {} },
-      selected: null,
-      load() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(HOUSE_KEY));
-          if (raw && typeof raw === 'object') {
-            this.data = {
-              name: typeof raw.name === 'string' ? raw.name.slice(0, 16) : '',
-              owned: raw.owned && typeof raw.owned === 'object' ? raw.owned : {},
-              placed: raw.placed && typeof raw.placed === 'object' ? raw.placed : {}
-            };
-          }
-        } catch (e) { /* 讀唔到就用預設 */ }
-        this.syncLabel();
-      },
-      save() {
-        try { localStorage.setItem(HOUSE_KEY, JSON.stringify(this.data)); } catch (e) { /* ignore */ }
-      },
-      syncLabel() {
-        const lbl = World.worldLabels.find(l => l.houseLabel);
-        if (lbl) lbl.title = this.data.name ? `${this.data.name}之家` : '我的小屋';
-        document.getElementById('house-title').textContent = this.data.name ? `🏠 ${this.data.name}之家` : '🏠 我的小屋';
-      },
-      setName(name) {
-        const v = String(name || '').trim().slice(0, 16);
-        if (!v) return false;
-        this.data.name = v;
-        this.save();
-        this.syncLabel();
-        return true;
-      },
-      item(id) { return FURNITURE.find(f => f.id === id) || null; },
-      owns(id) { return !!this.data.owned[id]; },
-      buy(id) {
-        const it = this.item(id);
-        if (!it || this.owns(id)) return false;
-        if (!Wallet.spend(it.price)) return false;
-        this.data.owned[id] = true;
-        this.save();
-        return true;
-      },
-      footprintAt(gx, gy, ignoreId) {
-        for (const pid of Object.keys(this.data.placed)) {
-          if (pid === ignoreId) continue;
-          const it = this.item(pid);
-          const p = this.data.placed[pid];
-          if (!it || !p) continue;
-          if (gx >= p.x && gx < p.x + it.w && gy >= p.y && gy < p.y + it.h) return pid;
-        }
-        return null;
-      },
-      canPlace(id, gx, gy) {
-        const it = this.item(id);
-        if (!it || !this.owns(id)) return false;
-        if (gx < 0 || gy < 0 || gx + it.w > HOUSE_COLS || gy + it.h > HOUSE_ROWS) return false;
-        for (let y = gy; y < gy + it.h; y++) {
-          for (let x = gx; x < gx + it.w; x++) {
-            if (this.footprintAt(x, y, id)) return false;
-          }
-        }
-        return true;
-      },
-      placeAt(id, gx, gy) {
-        if (!this.canPlace(id, gx, gy)) return false;
-        this.data.placed[id] = { x: gx, y: gy };
-        this.save();
-        return true;
-      },
-      unplace(id) {
-        delete this.data.placed[id];
-        this.save();
-      },
-      tankFish() {
-        return FISH_CATALOG.filter(f => (FishAlbum.data[f.id] || 0) > 0).map(f => f.emoji);
-      },
-      draw() {
-        const canvas = document.getElementById('house-canvas');
-        const c = canvas.getContext('2d');
-        const CS = 64;
-        // 牆身（最頂一行）+ 木地板
-        c.fillStyle = '#5b21b6';
-        c.fillRect(0, 0, HOUSE_COLS * CS, CS);
-        c.fillStyle = '#ddd6fe';
-        for (let x = 0; x < HOUSE_COLS; x++) c.fillRect(x * CS + 6, 14, 4, 4);
-        c.fillStyle = '#f8fafc';
-        c.fillRect(4 * CS + 10, 8, 2 * CS - 20, CS - 20); // 牆上窗框
-        c.fillStyle = '#bae6fd';
-        c.fillRect(4 * CS + 16, 14, 2 * CS - 32, CS - 32);
-        for (let y = 1; y < HOUSE_ROWS; y++) {
-          for (let x = 0; x < HOUSE_COLS; x++) {
-            c.fillStyle = (x + y) % 2 === 0 ? '#b45309' : '#a16207';
-            c.fillRect(x * CS, y * CS, CS, CS);
-            c.fillStyle = 'rgba(0,0,0,0.18)';
-            c.fillRect(x * CS, y * CS + CS - 3, CS, 3);
-          }
-        }
-        // 地氈（中間）
-        c.fillStyle = '#7f1d1d';
-        c.fillRect(3 * CS + 6, 3 * CS + 6, 4 * CS - 12, 3 * CS - 12);
-        c.fillStyle = '#facc15';
-        c.fillRect(3 * CS + 14, 3 * CS + 14, 4 * CS - 28, 3);
-        c.fillRect(3 * CS + 14, 6 * CS - 17, 4 * CS - 28, 3);
-        // 門口地氈（最底行中間 = 出口）
-        c.fillStyle = '#111827';
-        c.fillRect(4 * CS + 4, 6 * CS + 8, 2 * CS - 8, CS - 16);
-        c.fillStyle = '#f8fafc';
-        c.font = '700 15px "Noto Sans TC", sans-serif';
-        c.textAlign = 'center';
-        c.fillText('🚪 出口', 5 * CS, 6 * CS + 40);
-        // 傢俬（跟 y 排序，低嘅畫喺前面）
-        const placedIds = Object.keys(this.data.placed).sort((a, b) => this.data.placed[a].y - this.data.placed[b].y);
-        placedIds.forEach(id => this.drawFurniture(c, id, this.data.placed[id].x * CS, this.data.placed[id].y * CS, CS));
-        // 已揀選（準備放置）嘅傢俬提示框
-        if (this.selected) {
-          c.strokeStyle = '#facc15';
-          c.lineWidth = 3;
-          c.strokeRect(2, 2, HOUSE_COLS * CS - 4, HOUSE_ROWS * CS - 4);
-        }
-      },
-      drawFurniture(c, id, x, y, CS) {
-        const B = (gx, gy, gw, gh, col) => { c.fillStyle = col; c.fillRect(x + gx, y + gy, gw, gh); };
-        if (id === 'tv') {
-          B(6, 40, CS * 2 - 12, 8, '#78350f'); // 電視櫃
-          B(10, 6, CS * 2 - 20, 36, '#111827'); // 螢幕框
-          B(14, 10, CS * 2 - 28, 28, '#38bdf8'); // 螢幕
-          B(20, 14, 26, 5, '#f8fafc');
-          B(58, 26, 34, 4, '#0ea5e9');
-        } else if (id === 'sofa') {
-          B(4, 26, CS * 2 - 8, 22, '#1d4ed8'); // 靠背
-          B(4, 40, CS * 2 - 8, 16, '#2563eb'); // 坐墊
-          B(4, 34, 12, 22, '#1e40af'); // 扶手
-          B(CS * 2 - 16, 34, 12, 22, '#1e40af');
-          B(24, 30, 30, 12, '#60a5fa'); // 咕𠱸
-          B(74, 30, 30, 12, '#f472b6');
-        } else if (id === 'pc') {
-          B(4, 42, CS * 2 - 8, 8, '#78350f'); // 書枱
-          B(8, 50, 6, 10, '#451a03');
-          B(CS * 2 - 14, 50, 6, 10, '#451a03');
-          B(30, 8, 52, 34, '#111827'); // 螢幕
-          B(34, 12, 44, 26, '#0f172a');
-          c.fillStyle = '#4ade80';
-          [16, 22, 28].forEach((ly, i) => c.fillRect(x + 38, y + ly, 20 + (i % 2) * 12, 3));
-          B(44, 44, 26, 5, '#f8fafc'); // 鍵盤
-          B(96, 12, 14, 30, '#1f2937'); // 主機
-          B(100, 16, 6, 6, '#4ade80');
-        } else if (id === 'tank') {
-          B(6, 50, CS * 2 - 12, 8, '#78350f'); // 櫃腳枱
-          B(8, 8, CS * 2 - 16, 44, '#475569'); // 魚缸框
-          B(12, 12, CS * 2 - 24, 36, '#0284c7'); // 水
-          B(12, 40, CS * 2 - 24, 8, '#fde68a'); // 沙
-          B(18, 30, 8, 10, '#166534'); // 水草
-          B(CS * 2 - 30, 32, 8, 8, '#166534');
-          const fish = this.tankFish();
-          c.font = '17px sans-serif';
-          c.textAlign = 'center';
-          if (fish.length === 0) {
-            c.fillStyle = '#e0f2fe';
-            c.font = '700 11px "Noto Sans TC", sans-serif';
-            c.fillText('未有魚…去釣魚啦！', x + CS, y + 32);
-          } else {
-            fish.slice(0, 5).forEach((em, i) => {
-              c.fillText(em, x + 26 + i * 20, y + 26 + (i % 2) * 10);
-            });
-          }
-          c.fillStyle = 'rgba(248,250,252,0.5)';
-          c.fillRect(x + 14, y + 13, 5, 30); // 玻璃反光
-        } else if (id === 'tree') {
-          B(26, 52, 12, 8, '#78350f'); // 樹幹
-          B(14, 38, 36, 14, '#166534');
-          B(18, 26, 28, 13, '#15803d');
-          B(23, 14, 18, 13, '#16a34a');
-          B(29, 4, 6, 6, '#facc15'); // 星
-          B(18, 32, 5, 5, '#ef4444');
-          B(38, 30, 5, 5, '#38bdf8');
-          B(28, 20, 5, 5, '#e879f9');
-          B(24, 44, 5, 5, '#facc15');
-        } else if (id === 'poster') {
-          B(8, 6, CS * 2 - 16, 46, '#f8fafc'); // 畫框
-          B(12, 10, CS * 2 - 24, 38, '#1e3a8a'); // 海報底
-          B(18, 16, 40, 12, '#f43f5e');
-          B(66, 16, 30, 12, '#facc15');
-          c.fillStyle = '#f8fafc';
-          c.font = '700 11px "Noto Sans TC", sans-serif';
-          c.textAlign = 'center';
-          c.fillText('hkgames.fun', x + CS, y + 42);
-        }
-      }
-    };
-    PlayerHouse.load();
-
-    function openHouse() {
-      SoundFX.blip();
-      PlayerHouse.selected = null;
-      renderHouse();
-      houseModal.classList.add('open');
-    }
-
-    function closeHouse() {
-      if (houseModal.classList.contains('open')) {
-        SoundFX.close();
-        houseModal.classList.remove('open');
-      }
-    }
-
-    function renderHouse() {
-      PlayerHouse.syncLabel();
-      const named = !!PlayerHouse.data.name;
-      document.getElementById('house-name-row').style.display = named ? 'none' : 'block';
-      document.getElementById('house-room').style.display = named ? 'block' : 'none';
-      if (!named) return;
-      document.getElementById('house-coins').textContent = Wallet.coins;
-      PlayerHouse.draw();
-      renderHouseItems();
-    }
-
-    function renderHouseItems() {
-      const wrap = document.getElementById('house-items');
-      wrap.innerHTML = '';
-      FURNITURE.forEach(it => {
-        const row = document.createElement('div');
-        row.className = 'shop-row';
-        const info = document.createElement('div');
-        info.className = 'shop-info';
-        const owned = PlayerHouse.owns(it.id);
-        const placed = !!PlayerHouse.data.placed[it.id];
-        info.innerHTML = `<b>${it.name}</b><span>${it.desc}${owned ? (placed ? ' · 已擺好' : ' · 已擁有') : ''}</span>`;
-        row.appendChild(info);
-        if (!owned) {
-          const btn = document.createElement('button');
-          btn.className = 'rpg-btn rpg-btn-primary';
-          btn.type = 'button';
-          btn.textContent = `買 💰${it.price}`;
-          btn.addEventListener('click', () => {
-            if (PlayerHouse.buy(it.id)) {
-              showToast(`✅ 買咗 ${it.name}！撳「放置」揀位啦`);
-              renderHouse();
-            } else {
-              showToast('💸 唔夠維他利幣！去跑腿、送禮物或者釣魚賺啦');
-            }
-          });
-          row.appendChild(btn);
-        } else {
-          const placeBtn = document.createElement('button');
-          placeBtn.className = 'rpg-btn rpg-btn-primary';
-          placeBtn.type = 'button';
-          placeBtn.textContent = placed ? '移動' : '放置';
-          placeBtn.addEventListener('click', () => {
-            PlayerHouse.selected = it.id;
-            showToast(`拎住 ${it.name}，撳地板格仔放低佢`);
-            renderHouse();
-          });
-          row.appendChild(placeBtn);
-          if (placed) {
-            const upBtn = document.createElement('button');
-            upBtn.className = 'rpg-btn rpg-btn-secondary';
-            upBtn.type = 'button';
-            upBtn.textContent = '收起';
-            upBtn.addEventListener('click', () => {
-              if (PlayerHouse.selected === it.id) PlayerHouse.selected = null;
-              PlayerHouse.unplace(it.id);
-              renderHouse();
-            });
-            row.appendChild(upBtn);
-          }
-        }
-        wrap.appendChild(row);
-      });
-    }
-
-    function handleHouseTile(gx, gy) {
-      if (gx < 0 || gy < 0 || gx >= HOUSE_COLS || gy >= HOUSE_ROWS) return;
-      if (PlayerHouse.selected) {
-        if (PlayerHouse.placeAt(PlayerHouse.selected, gx, gy)) {
-          SoundFX.blip();
-          PlayerHouse.selected = null;
-          renderHouse();
-        } else {
-          showToast('嗰格擺唔落（撞到其他傢俬或者出界），試下其他位置啦');
-        }
-        return;
-      }
-      // 門口地氈 = 出口
-      if (gy === HOUSE_ROWS - 1 && (gx === 4 || gx === 5)) {
-        closeHouse();
-        return;
-      }
-      const hit = PlayerHouse.footprintAt(gx, gy, null);
-      if (hit) {
-        PlayerHouse.selected = hit;
-        showToast(`拎起咗 ${PlayerHouse.item(hit).name}，撳另一個格仔放低佢`);
-        renderHouse();
-      }
-    }
-
-    document.getElementById('house-canvas').addEventListener('click', (e) => {
-      const canvas = document.getElementById('house-canvas');
-      const rect = canvas.getBoundingClientRect();
-      const gx = Math.floor((e.clientX - rect.left) / rect.width * HOUSE_COLS);
-      const gy = Math.floor((e.clientY - rect.top) / rect.height * HOUSE_ROWS);
-      handleHouseTile(gx, gy);
-    });
-    document.getElementById('house-name-btn').addEventListener('click', () => {
-      const v = document.getElementById('house-name-input').value;
-      if (PlayerHouse.setName(v)) {
-        showToast(`🏠 間屋以後就叫「${PlayerHouse.data.name}之家」！`);
-        renderHouse();
-      } else {
-        showToast('入返個名先啦（最多 16 字）');
-      }
-    });
-    document.getElementById('house-close-btn').addEventListener('click', closeHouse);
-    houseModal.addEventListener('click', (e) => {
-      if (e.target === houseModal) closeHouse();
-    });
-
-
     // 釣魚動畫：拋竿 → 等魚 → 上鉤 → 收竿，全程約 3 秒，期間唔可以再釣（防連按刷魚）
     const FishingAnim = {
       active: false,
@@ -8399,8 +7968,6 @@
           openShop('village');
         } else if (h.type === 'santa') {
           triggerSanta();
-        } else if (h.type === 'house') {
-          openHouse();
         } else {
           openDialog({
             icon: h.icon,
