@@ -435,14 +435,14 @@ async function handleWaterPoloWS(request, env, roomCode) {
 // ============================================================================
 // 開發者登入（Developer Login）：伺服器端驗證（共用 LEADERBOARD_KV 計數）
 // 登入碼本身不會出現在任何程式碼或檔案入面：Worker 只存放以 PBKDF2-HMAC-SHA256
-// （600,000 次迭代 + 隨機鹽）衍生出嚟嘅雜湊值，驗證時重新衍生並以常數時間比對。
+// （200,000 次迭代 + 隨機鹽）衍生出嚟嘅雜湊值，驗證時重新衍生並以常數時間比對。
 // 成功登入後發出 HMAC 簽署、12 小時有效嘅令牌；前端只會檢查令牌到期時間嚟
 // 顯示／隱藏開發者面板（純外觀用途，唔涉及任何伺服器權限）。
 // 限流：以 CF-Connecting-IP 計，15 分鐘內最多 5 次失敗，之後回 429 鎖定至窗口結束。
 // ============================================================================
 const DEV_CODE_SALT_HEX = '4548f9b03ef5e777415fc41c7428709a16f2d5cd0ae8bbb14a28f222b7246984';
-const DEV_CODE_HASH_HEX = '2bdf2ae30272644464033c1f01c7747808ff9efce8159911bdde0bf32c80f5d8';
-const DEV_CODE_ITERATIONS = 600000;
+const DEV_CODE_HASH_HEX = 'a27a874b12a0ad66d1e0b46341c6ae54f751a4736654eb6e349e23a910efdb06';
+const DEV_CODE_ITERATIONS = 200000;
 const DEV_TOKEN_HMAC_KEY_HEX = '103368e30dc679552330d72c8ef401eb863db6d88081934d30ac1f4a04f7e8c4';
 const DEV_LOGIN_MAX_FAILS = 5;
 const DEV_LOGIN_WINDOW_MS = 15 * 60 * 1000;
