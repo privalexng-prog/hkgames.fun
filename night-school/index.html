@@ -94,6 +94,15 @@
 
   /* ---------- Phase 2: keypad / piano / ending overlays ---------- */
   #btnContinue { margin-top:14px; }
+  /* ---------- Phase 3: mode select ---------- */
+  #modeRow { display:flex; gap:12px; margin-top:22px; flex-wrap:wrap; justify-content:center; }
+  .modebtn { background:#101223; color:#9aa0bd; border:2px solid #4a5170; padding:10px 22px;
+    font-size:15px; letter-spacing:3px; cursor:pointer; border-radius:6px; font-family:inherit;
+    min-height:44px; min-width:44px; }
+  .modebtn.on { background:#232842; color:#f0ead2; border-color:#aab; }
+  .modebtn.hardbtn.on { background:#3a0f16; color:#ff9a9a; border-color:#a33327; }
+  .modebtn.locked { opacity:.45; cursor:not-allowed; }
+  #hardHint { margin-top:10px; color:#767c99; font-size:12px; letter-spacing:2px; }
   #btnE.glow { animation:epulse 0.9s ease-in-out infinite; border-color:#ffe9a8; color:#ffe9a8; }
   @keyframes epulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,233,168,.0);} 50% { box-shadow:0 0 18px 4px rgba(255,233,168,.55);} }
   .panel { background:rgba(10,11,24,.96); border:2px solid #565d85; border-radius:10px;
@@ -104,7 +113,7 @@
     font-family:"Courier New",monospace; min-height:30px; }
   #kpGrid { display:grid; grid-template-columns:repeat(3,74px); gap:8px; justify-content:center; }
   .kpbtn { background:#171a2e; color:#f0ead2; border:2px solid #4a5170; border-radius:8px;
-    font-size:20px; padding:12px 0; cursor:pointer; font-family:inherit; }
+    font-size:20px; padding:12px 0; cursor:pointer; font-family:inherit; min-height:48px; min-width:44px; }
   .kpbtn:active { background:#2a3050; }
   .kpbtn.fn { font-size:14px; color:#9aa0bd; }
   .kpbtn.ok { color:#8fe388; border-color:#3f7a3a; }
@@ -115,7 +124,7 @@
   #pianoScore b { color:#ffe9a8; font-size:19px; }
   #pianoScore .done { color:#8fe388; }
   #pianoKeys { display:flex; gap:3px; justify-content:center; }
-  .pkey { width:40px; height:120px; background:linear-gradient(#f4f1e6,#cfc9b8); border:2px solid #555;
+  .pkey { width:44px; height:120px; background:linear-gradient(#f4f1e6,#cfc9b8); border:2px solid #555;
     border-radius:0 0 5px 5px; color:#333; font-size:11px; display:flex; align-items:flex-end;
     justify-content:center; padding-bottom:6px; cursor:pointer; font-family:inherit; }
   .pkey:active, .pkey.hit { background:#ffe9a8; }
@@ -160,6 +169,11 @@
   <div class="tag">放學後，唔好返嚟。</div>
   <button class="bigbtn" id="btnStart">入 校</button>
   <button class="bigbtn hidden" id="btnContinue">繼 續</button>
+  <div id="modeRow">
+    <button class="modebtn on" id="modeNormal">普通模式</button>
+    <button class="modebtn hardbtn locked" id="modeHard">困難模式 HARD</button>
+  </div>
+  <div id="hardHint">困難模式未解鎖 — 先成功逃出夜校一次 🔒</div>
   <div class="howto">
     <b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
     匿入<b>儲物櫃</b>避開紅衣學姐 · 唔好俾佢見到你<br>
@@ -227,10 +241,10 @@
 <script>
 'use strict';
 /* =====================================================================
-   《夜校 NIGHT SCHOOL》 Phase 2 — the full game: 6-step puzzle chain,
-   inventory, physical pickups, interaction prompts, milestone saves,
-   ghost escalation, finale + 3 endings. Single file, no external assets.
-   See night-school-proposal.pdf.
+   《夜校 NIGHT SCHOOL》 Phase 3 — the full game (Phase 2) plus HARD
+   mode (faster ghost, scarcer batteries, 2 extra hidden notes) and a
+   final polish pass. NO leaderboard (cut by Alex). Single file, no
+   external assets. See night-school-proposal.pdf.
    ===================================================================== */
 
 /* ---------------- constants & tile legend ----------------
@@ -476,8 +490,13 @@ const BOOK_DEFS = {
    visible pixel sprites with a glint, picked up with E in range.
    dormant pickups don't exist in the world until something spawns them
    (the library returns cabinet spills batteries + score half A).      */
+/* Difficulty of the current run + the title-screen selection.
+   gameMode is set from selMode when a run starts (Start / Continue). */
+let gameMode = 'normal';   // 'normal' | 'hard'
+let selMode  = 'normal';
 let PICKUPS = [];
 function buildPickups(){
+  const hard = gameMode==='hard';
   PICKUPS = [
     { id:'torch',    f:1, x:20, y:14, kind:'torch',       name:'手電筒', taken:false },
     { id:'screw',    f:1, x:19, y:17, kind:'screwdriver', name:'螺絲批', taken:false },
@@ -493,6 +512,17 @@ function buildPickups(){
     { id:'bat_lib2', f:1, x:26, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
     { id:'scoreA',   f:1, x:26, y:3,  kind:'scoreA',      name:'樂譜（上半）', taken:false, dormant:true },
   ];
+  if(hard){
+    // HARD: batteries are scarce — the classroom battery and one of the
+    // two cabinet batteries are gone (2 left in the whole school).
+    PICKUPS = PICKUPS.filter(p=>p.id!=='bat_room' && p.id!=='bat_lib2');
+    // …but two extra pages of the 1999 story exist only in HARD mode,
+    // tucked off the speedrun path as exploration rewards.
+    PICKUPS.push(
+      { id:'note_hall',   f:0, x:21, y:19, kind:'note', noteId:'hallstage',  name:'舞台邊的字條', taken:false },
+      { id:'note_office', f:0, x:36, y:6,  kind:'note', noteId:'officedesk', name:'壓喺枱底的字條', taken:false },
+    );
+  }
 }
 buildPickups();
 /* Note spots that live on furniture (drawn by the room renderer, not as
@@ -514,8 +544,8 @@ const LIGHTS = [
   { f:1, x:38, y:10, r:66, type:'exit' },  // stairs 1/F
   { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
 ];
-/* The 8 lore notes (ids counted toward x/8) + two uncounted readables
-   (classphoto = the desk-code source, thankyou = the true-ending note). */
+/* The lore notes (8 in normal mode, +2 in HARD → x/10) + two uncounted
+   readables (classphoto = desk-code source, thankyou = true-ending). */
 const NOTES = {
   classmate:{ title:'字條 — 同班同學留低', body:'「如果你睇到呢張字條，即係你都瞓過頭。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：3 月 5 日 → 0503）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。」' },
   caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔好理，唔好應，快啲走。 — 校工權叔」' },
@@ -525,10 +555,16 @@ const NOTES = {
   memorial:{ title:'1999 紀念角', body:'銅牌上面刻住：「紀念一位未能畢業的同學。」\n銅牌下面，俾人用原子筆加咗一句：\n「佢唔係唔見咗。佢只係仲未放學。」' },
   toilet:{ title:'濕透的字條 — 洗手間地下', body:'字跡化開晒，勉強睇到幾行：\n「……畢業禮嗰朝，我將校章收喺最後一格水箱後面，\n諗住典禮完咗返嚟拎……點知……\n如果有人見到，幫我掛返去禮堂張班相隔籬。唔該。」' },
   office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼沿用舊例——畢業年份 + 班別數字。\n今年畢業班：1999 年 · 4A（A=1）。\n即係 1999 加 41，自己計。 — 校務處」' },
+  hallstage:{ title:'舞台邊的字條 — 1999 年畢業禮綵排', body:'「綵排完，成班人走晒，得返我一個喺舞台邊執嘢。\n禮堂啲燈突然熄剩一盞，照住張班相。\n我行過去睇——相入面企喺我隔籬嗰個同學，\n明明今日仲同我一齊食晏，但相入面佢個樣……老咗廿幾年咁。\n\n我冇出聲。我將字條壓喺舞台邊，希望以後有人睇到：\n如果夜晚返嚟，唔好喺禮堂留太耐。\n相入面嘅嘢，會記住邊個望過佢。 — 琳」' },
+  officedesk:{ title:'壓喺枱底的字條 — 校務處 1999 年備忘', body:'「6 月 30 日，畢業禮當日：\n陳同學放學後話返嚟拎返啲嘢，之後冇再出現。\n家長嚟學校問過三次，最後一次，佢阿媽企喺大閘門口，\n望住禮堂方向，講咗句：『佢件校服仲喺屋企，點會唔見？』\n\n本備忘毋須存檔。保險箱密碼維持舊例：\n畢業年份 + 班別數字。此事，到此為止。 — 校務處主任」\n\n字條邊緣俾人撕走咗一截，最尾嗰行只剩半句：\n「……唔係唔見咗，係唔俾走……」' },
   classphoto:{ title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 2026 年 11 月 14 日 · 校慶開放日」' },
   thankyou:{ title:'班相隔籬 — 多咗一張字條', body:'你將校章掛返上空勾嗰一刻，走廊嘅喊聲停咗。\n班相入面，嗰張俾人刮花咗嘅面，慢慢變返清楚——\n係一個笑住嘅女仔。\n\n相框下面，多咗一張細細嘅字條：\n「多謝你，我可以畢業喇。 — 琳」' },
 };
 const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office'];
+/* HARD mode adds two more pages of the story (counter becomes x/10). */
+const LORE_NOTES_HARD = ['hallstage','officedesk'];
+function loreList(){ return gameMode==='hard' ? LORE_NOTES.concat(LORE_NOTES_HARD) : LORE_NOTES; }
+function loreTotal(){ return loreList().length; }
 
 /* ---------------- game state ---------------- */
 const state = {
@@ -565,13 +601,38 @@ function getObjective(){
 /* How many main-chain steps are done — she speeds up per step. */
 function chainDone(){ return (prog.deskOpen?1:0)+(prog.cabinetOpened?1:0)
   +(prog.pianoSolved?1:0)+(prog.safeOpened?1:0); }
-function ghostMul(){ return 1 + 0.08*chainDone(); }
+/* Speed multiplier. Normal: +8% per solved step. HARD: +25% base from
+   the very start, and +12% per solved step on top of that. */
+function ghostMul(){ return gameMode==='hard' ? 1.25 + 0.12*chainDone()
+                                              : 1 + 0.08*chainDone(); }
+/* All her speeds in one place (also read by the test harness).
+   Finale speeds are flat-tuned in normal; HARD bumps their base +25%
+   ("faster again on top" — the per-step mul does not stack there). */
+function ghostSpeeds(){
+  const m = ghostMul();
+  const fb = gameMode==='hard' ? 1.25 : 1;
+  return { patrol: ghost.speedPatrol*m, investigate: ghost.speedInvestigate*m,
+           chase: ghost.speedChase*m,
+           finalePatrol: 175*fb, finaleChase: 205*fb };
+}
 
-/* ---------------- milestone saves (localStorage) ---------------- */
+/* ---------------- meta progress (localStorage) ----------------
+   The HARD-mode unlock lives OUTSIDE the per-run saves so it survives
+   New Game / cleared saves. Unlock = escape once (either ending).   */
+const META_KEY = 'night_school_meta_v1';
+let meta = { unlockedHard:false };
+try { const m=localStorage.getItem(META_KEY); if(m) meta = { ...meta, ...JSON.parse(m) }; } catch(e){}
+function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e){} }
+
+/* ---------------- milestone saves (localStorage) ----------------
+   Saves are PER MODE: normal keeps the original v1 key, hard gets its
+   own — a hard save never overwrites a normal save and vice versa.  */
 const SAVE_KEY = 'night_school_save_v1';
+const SAVE_KEY_HARD = 'night_school_save_hard_v1';
+function saveKey(m){ return (m||gameMode)==='hard' ? SAVE_KEY_HARD : SAVE_KEY; }
 let milestoneSnap = null;
 function snapshot(){
-  return { v:2,
+  return { v:2, mode:gameMode,
     inv:{ ...inv, books:inv.books.slice() },
     prog:{ deskOpen:prog.deskOpen, doorUnlocked:prog.doorUnlocked,
       hallUnlocked:prog.hallUnlocked, booksShelved:prog.booksShelved,
@@ -584,17 +645,18 @@ function snapshot(){
 }
 function saveGame(){
   milestoneSnap = snapshot();
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(milestoneSnap)); } catch(e){}
+  try { localStorage.setItem(saveKey(), JSON.stringify(milestoneSnap)); } catch(e){}
 }
-function loadStoredSave(){
-  try { const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }
+function loadStoredSave(m){
+  try { const s=localStorage.getItem(saveKey(m)); return s?JSON.parse(s):null; }
   catch(e){ return null; }
 }
-function clearSave(){
+function clearSave(m){
   milestoneSnap=null;
-  try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+  try { localStorage.removeItem(saveKey(m)); } catch(e){}
 }
 function applySnapshot(s){
+  if(s.mode) gameMode = s.mode; // a save always restores its own mode
   resetWorld();
   inv = { ...freshInv(), ...s.inv, books:(s.inv.books||[]).slice() };
   prog = { ...freshProg(), ...s.prog, notes:new Set(s.prog.notes||[]) };
@@ -647,7 +709,11 @@ const FINALE_PATROL = [
   { f:0, x:7,  y:16, pauseAfter:0.6 },  // entrance hall
 ];
 let battery = 100; // percent; ~4 minutes of light at full drain
-const BATTERY_DRAIN = 100/240; // per second
+const BATTERY_DRAIN = 100/240; // per second (normal mode)
+/* HARD mode: the torch eats batteries 25% faster on top of there
+   being fewer of them lying around. */
+function batteryDrain(){ return gameMode==='hard' ? BATTERY_DRAIN*1.25 : BATTERY_DRAIN; }
+let justUnlocked = false; // set by doEscape when this run unlocks HARD
 
 /* ---------------- audio (all WebAudio, generated) ---------------- */
 let AC=null, masterGain=null, muted=false, rainGain=null, heartT=0;
@@ -666,7 +732,7 @@ function initAudio(){
     for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
     const src = AC.createBufferSource(); src.buffer=buf; src.loop=true;
     const lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
-    rainGain = AC.createGain(); rainGain.gain.value=0.045;
+    rainGain = AC.createGain(); rainGain.gain.value=0.035; // Phase 3 balance: rain sits UNDER everything
     src.connect(lp); lp.connect(rainGain); rainGain.connect(masterGain);
     src.start();
   } catch(e){ AC=null; }
@@ -693,13 +759,13 @@ function noiseHit(dur,vol,freq){
 function sndPickup(){ blip(660,0.09,'sine',0.15); setTimeout(()=>blip(990,0.12,'sine',0.15),70); }
 function sndUnlock(){ noiseHit(0.08,0.25,1800); setTimeout(()=>blip(520,0.1,'square',0.08),60); }
 function sndRattle(){ noiseHit(0.06,0.2,500); setTimeout(()=>noiseHit(0.06,0.18,420),90); }
-function sndSting(){ blip(392,0.7,'sawtooth',0.05,370); blip(415,0.7,'sawtooth',0.05,390); blip(98,0.8,'triangle',0.12,60); }
+function sndSting(){ blip(392,0.7,'sawtooth',0.065,370); blip(415,0.7,'sawtooth',0.065,390); blip(98,0.8,'triangle',0.14,60); }
 function sndCry(){
   // distant crying: two soft descending wails (the toilet set-piece)
   blip(740,0.5,'sine',0.07,520); setTimeout(()=>blip(690,0.7,'sine',0.06,430),420);
   noiseHit(0.3,0.05,1200);
 }
-function sndStep(run){ noiseHit(0.03, run?0.10:0.05, run?300:240); }
+function sndStep(run){ noiseHit(0.03, run?0.12:0.07, run?300:240); }
 function heartbeat(rate){ // rate = beats per second
   blip(52,0.11,'sine',0.5,40);
   setTimeout(()=>blip(48,0.09,'sine',0.32,38), 170);
@@ -758,6 +824,13 @@ function setupTouch(){
     const m=Math.hypot(dx,dy), max=r.width/2;
     if(m>max){ dx*=max/m; dy*=max/m; }
     joy.dx=dx/max; joy.dy=dy/max;
+    /* Phase 3 feel pass: a 14% deadzone with smooth rescaling past it,
+       so a resting thumb doesn't drift and small corrections near the
+       centre don't flip the direction. The knob still shows the raw
+       thumb position — only the reported vector is cleaned. */
+    const DZ=0.14, jm=Math.hypot(joy.dx,joy.dy);
+    if(jm<DZ){ joy.dx=0; joy.dy=0; }
+    else { const s=(jm-DZ)/(1-DZ)/jm; joy.dx*=s; joy.dy*=s; }
     knob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   }
   const btnE=document.getElementById('btnE');
@@ -963,15 +1036,24 @@ function startPlaying(){
   showToast('23:47 — 你瞓醒咗，學校鎖晒。搵方法出去…', 3600);
 }
 function refreshTitle(){
-  const has=!!loadStoredSave();
-  document.getElementById('btnContinue').classList.toggle('hidden', !has);
+  if(!meta.unlockedHard && selMode==='hard') selMode='normal';
+  const has=!!loadStoredSave(selMode);
+  const btnC=document.getElementById('btnContinue');
+  btnC.classList.toggle('hidden', !has);
+  btnC.textContent = '繼 續（'+(selMode==='hard'?'困難':'普通')+'）';
   document.getElementById('btnStart').textContent = has?'新 遊戲':'入 校';
+  // mode select: HARD stays locked (and labelled) until the first escape
+  document.getElementById('modeNormal').classList.toggle('on', selMode==='normal');
+  const hb=document.getElementById('modeHard');
+  hb.classList.toggle('on', selMode==='hard');
+  hb.classList.toggle('locked', !meta.unlockedHard);
+  document.getElementById('hardHint').classList.toggle('hidden', !!meta.unlockedHard);
 }
 function readNote(id, onClose){
-  const first = LORE_NOTES.includes(id) && !prog.notes.has(id);
+  const first = loreList().includes(id) && !prog.notes.has(id);
   if(first) prog.notes.add(id);
   showNote(NOTES[id], ()=>{
-    if(first){ showToast('📝 字條收集 '+prog.notes.size+'/8', 1800); saveGame(); }
+    if(first){ showToast('📝 字條收集 '+prog.notes.size+'/'+loreTotal(), 1800); saveGame(); }
     if(onClose) onClose();
   });
 }
@@ -1079,8 +1161,8 @@ function updatePianoUI(){
 }
 function pressPianoNote(i){
   if(state.mode!=='piano') return;
-  blip(PIANO_FREQS[i],0.4,'triangle',0.22);
-  blip(PIANO_FREQS[i]*2,0.18,'sine',0.05);
+  blip(PIANO_FREQS[i],0.4,'triangle',0.24);
+  blip(PIANO_FREQS[i]*2,0.18,'sine',0.06);
   const kids=document.getElementById('pianoKeys').children;
   if(kids && kids[i]){ kids[i].classList.add('hit');
     setTimeout(()=>kids[i].classList.remove('hit'),160); }
@@ -1130,6 +1212,9 @@ function doEscape(){
   state.ending = prog.badgeHung ? 'true' : 'normal';
   state.mode='ended';
   clearSave();
+  // Escaping (either ending) unlocks HARD mode — permanently.
+  justUnlocked = !meta.unlockedHard;
+  if(justUnlocked){ meta.unlockedHard=true; saveMeta(); }
   showEnding();
 }
 function fmtTime(s){
@@ -1147,7 +1232,10 @@ function showEnding(){
     b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚校章，你始終冇搞清楚。';
   }
   document.getElementById('endStats').textContent =
-    '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/8'+(state.ending==='true'?' · 🎖 真結局':'');
+    '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/'+loreTotal()
+    +(state.ending==='true'?' · 🎖 真結局':'')
+    +(gameMode==='hard'?' · 🔴 HARD':'')
+    +(justUnlocked?' · 🔓 困難模式解鎖！':'');
   document.getElementById('endOverlay').classList.remove('hidden');
   blip(392,0.4,'sine',0.12); setTimeout(()=>blip(523,0.6,'sine',0.12),150);
 }
@@ -1505,6 +1593,7 @@ function updateGhost(dt){
     ghost.trail.unshift({x:ghost.x, y:ghost.y, f:ghost.f});
     if(ghost.trail.length>7) ghost.trail.pop();
   }
+  const GS = ghostSpeeds();
   const sees = ghostSeesPlayer();
   if(sees && ghost.mode!=='chase'){
     ghost.mode='chase'; ghost.loseT=0; ghost.repath=0;
@@ -1519,7 +1608,7 @@ function updateGhost(dt){
       if(!ghost._enRoute){
         setGhostPath(wp.x, wp.y, wp.f); ghost._enRoute=true;
       }
-      if(followPath(dt, state.finale?175:ghost.speedPatrol*ghostMul())){
+      if(followPath(dt, state.finale?GS.finalePatrol:GS.patrol)){
         ghost._enRoute=false;
         if(wp.pauseAfter>0){ ghost.mode='wait'; ghost.pauseT=wp.pauseAfter; ghost._resumeWp=(ghost.wpIndex+1)%list.length; }
         else ghost.wpIndex=(ghost.wpIndex+1)%list.length;
@@ -1532,7 +1621,7 @@ function updateGhost(dt){
       break;
     }
     case 'investigate': {
-      if(followPath(dt, ghost.speedInvestigate*ghostMul())){
+      if(followPath(dt, GS.investigate)){
         ghost.mode='patrol'; ghost._enRoute=false;
         rejoinPatrol();
       }
@@ -1552,7 +1641,7 @@ function updateGhost(dt){
           setGhostPath(door.x, door.y, ghost.f);
         }
       }
-      followPath(dt, state.finale?205:ghost.speedChase*ghostMul());
+      followPath(dt, state.finale?GS.finaleChase:GS.chase);
       if(ghost.loseT>3){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
@@ -2229,7 +2318,7 @@ function drawHUD(){
   ctx.font='10px monospace'; ctx.fillStyle='#9aa0bd';
   ctx.fillText(player.f===0?'G/F':'1/F', bx, by+26);
   if(inv.torch) ctx.fillText('🔦', bx+28, by+26);
-  ctx.fillText('📝 '+prog.notes.size+'/8', bx+50, by+26);
+  ctx.fillText('📝 '+prog.notes.size+'/'+loreTotal(), bx+50, by+26);
   // objective (top-centre)
   ctx.font='14px "PingFang HK","Microsoft JhengHei",sans-serif';
   const txt=getObjective();
@@ -2295,7 +2384,7 @@ function update(dt){
   if(stairCooldown>0) stairCooldown-=dt;
   if(state.cryT>0) state.cryT-=dt;
   if(inv.torch){
-    battery=Math.max(0, battery-BATTERY_DRAIN*dt);
+    battery=Math.max(0, battery-batteryDrain()*dt);
     if(battery===0 && !state._warnedBattery){
       state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
     }
@@ -2323,9 +2412,21 @@ function frame(ts){
 }
 
 /* ---------------- start ---------------- */
+document.getElementById('modeNormal').addEventListener('click', ()=>{
+  selMode='normal'; refreshTitle();
+});
+document.getElementById('modeHard').addEventListener('click', ()=>{
+  if(!meta.unlockedHard){
+    const h=document.getElementById('hardHint');
+    h.textContent='困難模式未解鎖 — 先成功逃出夜校一次 🔒';
+    return; // locked: HARD cannot be selected before the first escape
+  }
+  selMode='hard'; refreshTitle();
+});
 document.getElementById('btnStart').addEventListener('click', ()=>{
   initAudio();
   if(AC && AC.state==='suspended') AC.resume();
+  gameMode = selMode;
   clearSave(); resetWorld();
   saveGame(); // step-0 milestone: a catch before the desk restarts cleanly
   startPlaying();
@@ -2333,6 +2434,7 @@ document.getElementById('btnStart').addEventListener('click', ()=>{
 document.getElementById('btnContinue').addEventListener('click', ()=>{
   initAudio();
   if(AC && AC.state==='suspended') AC.resume();
+  gameMode = selMode;
   const s=loadStoredSave();
   if(s) applySnapshot(s); else resetWorld();
   startPlaying();
@@ -2389,6 +2491,12 @@ const NS = {
     else if(kind==='book_hist') inv.books.push('hist');
   },
   DESK_CODE, SAFE_CODE, MELODY,
+  /* Phase 3 hooks */
+  get gameMode(){ return gameMode; }, get selMode(){ return selMode; },
+  get meta(){ return meta; },
+  setGameMode(m){ gameMode=m; selMode=m; },
+  setMeta(v){ Object.assign(meta, v); saveMeta(); },
+  ghostSpeeds, batteryDrain, loreTotal, loreList, refreshTitle, NOTES,
   setPlayerPos(f,x,y){ player.f=f; player.x=x; player.y=y; player.hidden=false; },
   setGhostPos(f,x,y){ ghost.f=f; ghost.x=x; ghost.y=y; },
   setKeys(k){ for(const key in keys) delete keys[key]; Object.assign(keys,k); },
