@@ -435,14 +435,18 @@ async function handleWaterPoloWS(request, env, roomCode) {
 // ============================================================================
 // 開發者登入（Developer Login）：伺服器端驗證（共用 LEADERBOARD_KV 計數）
 // 登入碼本身不會出現在任何程式碼或檔案入面：Worker 只存放以 PBKDF2-HMAC-SHA256
-// （200,000 次迭代 + 隨機鹽）衍生出嚟嘅雜湊值，驗證時重新衍生並以常數時間比對。
+// （合共 200,000 次迭代 + 隨機鹽）衍生出嚟嘅雜湊值，驗證時重新衍生並以常數時間比對。
+// 註：Workers 嘅 WebCrypto 對單次 PBKDF2 deriveBits 呼叫設有迭代上限，故衍生分
+// 8 輪鏈式進行（每輪 25,000 次，上一輪輸出作下一輪輸入），總工作量同為 200,000 次。
 // 成功登入後發出 HMAC 簽署、12 小時有效嘅令牌；前端只會檢查令牌到期時間嚟
 // 顯示／隱藏開發者面板（純外觀用途，唔涉及任何伺服器權限）。
 // 限流：以 CF-Connecting-IP 計，15 分鐘內最多 5 次失敗，之後回 429 鎖定至窗口結束。
 // ============================================================================
 const DEV_CODE_SALT_HEX = '4548f9b03ef5e777415fc41c7428709a16f2d5cd0ae8bbb14a28f222b7246984';
-const DEV_CODE_HASH_HEX = 'a27a874b12a0ad66d1e0b46341c6ae54f751a4736654eb6e349e23a910efdb06';
+const DEV_CODE_HASH_HEX = 'fadfd44d425fc41f44bee939dc090f86d0b869a0b44dc8d76b3f03b75640e93b';
 const DEV_CODE_ITERATIONS = 200000;
+const DEV_PBKDF2_ROUNDS = 8;
+const DEV_PBKDF2_PER_ROUND = 25000;
 const DEV_TOKEN_HMAC_KEY_HEX = '103368e30dc679552330d72c8ef401eb863db6d88081934d30ac1f4a04f7e8c4';
 const DEV_LOGIN_MAX_FAILS = 5;
 const DEV_LOGIN_WINDOW_MS = 15 * 60 * 1000;
@@ -527,14 +531,19 @@ async function handleDevLogin(request, env) {
 
   let matched = false;
   try {
-    const baseKey = await crypto.subtle.importKey(
-      'raw', new TextEncoder().encode(candidate), 'PBKDF2', false, ['deriveBits']
-    );
-    const bits = await crypto.subtle.deriveBits(
-      { name: 'PBKDF2', salt: devHexToBytes(DEV_CODE_SALT_HEX), iterations: DEV_CODE_ITERATIONS, hash: 'SHA-256' },
-      baseKey, 256
-    );
-    matched = devConstantTimeEqual(new Uint8Array(bits), devHexToBytes(DEV_CODE_HASH_HEX));
+    // 鏈式 PBKDF2：DEV_PBKDF2_ROUNDS 輪 × DEV_PBKDF2_PER_ROUND 次迭代
+    // （合共 DEV_CODE_ITERATIONS 次），上一輪輸出作下一輪輸入。
+    const salt = devHexToBytes(DEV_CODE_SALT_HEX);
+    let material = new TextEncoder().encode(candidate);
+    for (let round = 0; round < DEV_PBKDF2_ROUNDS; round++) {
+      const baseKey = await crypto.subtle.importKey('raw', material, 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits(
+        { name: 'PBKDF2', salt, iterations: DEV_PBKDF2_PER_ROUND, hash: 'SHA-256' },
+        baseKey, 256
+      );
+      material = new Uint8Array(bits);
+    }
+    matched = devConstantTimeEqual(material, devHexToBytes(DEV_CODE_HASH_HEX));
   } catch (e) {
     matched = false;
   }
