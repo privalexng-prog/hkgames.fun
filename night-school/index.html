@@ -36,10 +36,16 @@
   .overlay { position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
     align-items:center; justify-content:center; text-align:center; padding:20px; }
   .hidden { display:none !important; }
-  #titleScreen { background:radial-gradient(ellipse at 50% 38%, #101426 0%, #04040a 68%); }
+  #titleScreen { background:
+    radial-gradient(ellipse 60% 34% at 50% 88%, rgba(150,16,26,.16) 0%, rgba(150,16,26,0) 70%),
+    repeating-linear-gradient(90deg, rgba(120,130,180,.045) 0 2px, rgba(120,130,180,0) 2px 92px),
+    repeating-linear-gradient(0deg, rgba(120,130,180,.03) 0 2px, rgba(120,130,180,0) 2px 64px),
+    radial-gradient(ellipse at 50% 38%, #12162a 0%, #04040a 68%); }
   #titleScreen .clock { color:#7d84a6; letter-spacing:4px; font-size:14px; margin-bottom:10px; }
   #titleScreen h1 { font-size:clamp(44px,11vw,92px); letter-spacing:14px; color:#e8e2cf;
-    text-shadow:0 0 26px rgba(160,30,40,.55), 0 4px 0 #1a0508; font-weight:bold; }
+    text-shadow:0 0 26px rgba(160,30,40,.55), 0 4px 0 #1a0508; font-weight:bold;
+    animation:flick 7s linear infinite; }
+  @keyframes flick { 0%,93.4%,94.2%,100% { opacity:1; } 93.8% { opacity:.55; } 96.5% { opacity:.8; } 96.8% { opacity:1; } }
   #titleScreen h2 { font-size:clamp(15px,3.4vw,24px); letter-spacing:10px; color:#8f96b5; margin-top:6px; font-weight:normal; }
   #titleScreen .tag { color:#a33; margin-top:14px; letter-spacing:3px; font-size:clamp(12px,2.6vw,16px); }
   .bigbtn { margin-top:30px; background:#171a2e; color:#f0ead2; border:2px solid #6a7194;
@@ -397,6 +403,9 @@ function initAudio(){
   if(AC) return;
   try {
     AC = new (window.AudioContext||window.webkitAudioContext)();
+    // iOS: request the media-playback audio session so WebAudio is not
+    // silenced by the phone's silent switch (Safari 17.4+; no-op elsewhere).
+    try { if(navigator.audioSession) navigator.audioSession.type='playback'; } catch(e){}
     masterGain = AC.createGain(); masterGain.gain.value = muted?0:0.9;
     masterGain.connect(AC.destination);
     // rain: looped filtered noise
@@ -770,6 +779,22 @@ function followPath(dt, speed){
 }
 function updateGhost(dt){
   ghost.hover += dt*2;
+  // Watchdog: if she ever ends up on a tile she cannot path from
+  // (defensive — unreachable through normal play, but a soft-lock if it
+  // ever happened), snap her back to the hall patrol start.
+  { const [gtx, gty]=ghostTile();
+    if(!walkableGhost(ghost.f, gtx, gty)){
+      ghost.f=0; ghost.x=33.5*TILE; ghost.y=16.5*TILE;
+      ghost.mode='patrol'; ghost.wpIndex=0; ghost._enRoute=false; ghost.path=[];
+    } }
+  // glide trail samples (for the renderer's trailing fade)
+  ghost._trailT=(ghost._trailT||0)+dt;
+  if(ghost._trailT>0.06){
+    ghost._trailT=0;
+    ghost.trail=ghost.trail||[];
+    ghost.trail.unshift({x:ghost.x, y:ghost.y, f:ghost.f});
+    if(ghost.trail.length>7) ghost.trail.pop();
+  }
   const sees = ghostSeesPlayer();
   if(sees && ghost.mode!=='chase'){
     ghost.mode='chase'; ghost.loseT=0; ghost.repath=0;
@@ -813,9 +838,10 @@ function updateGhost(dt){
         ghost.repath=0.35;
         setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
         if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f){
-          // target unreachable (safe room): wait at its door instead
-          const door = ghost.lastSeen.y>12 ? {x:33,y:12} : {x:19,y:12};
-          if(ghost.lastSeen.x>=29) setGhostPath(33,12,ghost.f); else setGhostPath(door.x,door.y,ghost.f);
+          // target unreachable (safe room): wait at ITS door instead —
+          // toilets door (33,12) · caretaker closet door (19,12)
+          const door = ghost.lastSeen.x>=29 ? {x:33,y:12} : {x:19,y:12};
+          setGhostPath(door.x, door.y, ghost.f);
         }
       }
       followPath(dt, ghost.speedChase);
@@ -879,29 +905,137 @@ document.getElementById('btnRetry').addEventListener('click', ()=>{
 const darkCanvas=document.createElement('canvas');
 darkCanvas.width=VW; darkCanvas.height=VH;
 const dctx=darkCanvas.getContext('2d');
-const FLOOR_COLORS = { // by room zh name
-  '校門大堂':'#31313c','走廊':'#2b2b33','校務處':'#2c3038','禮堂':'#342e28',
-  '4A 課室':'#332f28','圖書館':'#2e2a34','音樂室':'#2d2f38','校工儲物室':'#2a2a2e','洗手間':'#26343a',
-};
+/* Deterministic per-tile hash — stable decoration that never flickers. */
+function hash2(x,y){
+  let h = Math.imul(x+1, 374761393) ^ Math.imul(y+1, 668265263);
+  h = Math.imul(h ^ (h>>>13), 1274126177);
+  return ((h ^ (h>>>16))>>>0)/4294967296;
+}
+/* Procedural floor textures, distinct per room. */
+function drawFloorBase(sx,sy,x,y,room){
+  const zh = room?room.zh:'';
+  const h = hash2(x,y);
+  if(zh==='4A 課室'){ // warm wood planks
+    ctx.fillStyle = (y%2===0)?'#3a3126':'#352c21'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(sx,sy,TILE,2);
+    ctx.fillStyle='rgba(255,235,200,.05)'; ctx.fillRect(sx,sy+2,TILE,2);
+    ctx.fillStyle='rgba(0,0,0,.22)'; ctx.fillRect(sx+((x*29)%40), sy, 2, TILE);
+    if(h<0.5){ ctx.fillStyle='rgba(0,0,0,.16)'; ctx.fillRect(sx+6+h*56, sy+14+((h*97)%20), 15, 2); }
+    return;
+  }
+  if(zh==='走廊'){ // worn corridor tiles, polished centre band
+    ctx.fillStyle = ((x+y)%2===0)?'#2c3033':'#272b2e'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(y===10){ ctx.fillStyle='rgba(215,205,165,.07)'; ctx.fillRect(sx,sy+15,TILE,18); }
+    if(h<0.22){ ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(sx+8+h*72, sy+8+h*54, 5, 3); }
+    return;
+  }
+  if(zh==='圖書館'){ // deep carpet with speckle
+    ctx.fillStyle='#33222d'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='rgba(255,180,200,.05)';
+    for(let i=0;i<3;i++) ctx.fillRect(sx+((h*97+i*17)%44), sy+((h*57+i*23)%44), 2, 2);
+    ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    return;
+  }
+  if(zh==='洗手間'){ // small pale tiles + grime
+    ctx.fillStyle='#2b3d42'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='rgba(200,230,235,.06)'; ctx.fillRect(sx,sy,23,23); ctx.fillRect(sx+24,sy+24,23,23);
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    ctx.beginPath(); ctx.moveTo(sx+24,sy); ctx.lineTo(sx+24,sy+TILE); ctx.moveTo(sx,sy+24); ctx.lineTo(sx+TILE,sy+24); ctx.stroke();
+    if(h<0.3){ ctx.fillStyle='rgba(8,14,12,.35)'; ctx.beginPath(); ctx.arc(sx+10+h*64, sy+10+h*54, 4+h*5, 0, 7); ctx.fill(); }
+    return;
+  }
+  if(zh==='校務處'){ // pale lino, big checker
+    ctx.fillStyle = (((x>>1)+(y>>1))%2===0)?'#303633':'#2a2f2c'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(0,0,0,.22)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(h<0.18){ ctx.fillStyle='rgba(0,0,0,.2)'; ctx.fillRect(sx+30, sy+6, 9, 2); }
+    return;
+  }
+  if(zh==='禮堂'){ // hall boards
+    ctx.fillStyle = (x%2===0)?'#372e24':'#33291f'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fillRect(sx,sy,2,TILE);
+    ctx.fillStyle='rgba(255,230,190,.04)'; ctx.fillRect(sx+2,sy,2,TILE);
+    return;
+  }
+  if(zh==='校門大堂'){ // entrance marble checker
+    ctx.fillStyle = ((x+y)%2===0)?'#33333e':'#2d2d38'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(190,180,140,.13)'; ctx.strokeRect(sx+1.5,sy+1.5,TILE-3,TILE-3);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    return;
+  }
+  if(zh==='校工儲物室'){ // bare concrete
+    ctx.fillStyle='#2a2a2e'; ctx.fillRect(sx,sy,TILE,TILE);
+    if(h<0.3){ ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(sx+6+h*40, sy+8); ctx.lineTo(sx+16+h*40, sy+24); ctx.lineTo(sx+12+h*40, sy+40); ctx.stroke(); }
+    return;
+  }
+  // 音樂室 + fallback: plain dark boards
+  ctx.fillStyle = ((x+y)%2===0)?'#2d2f38':'#2a2c34'; ctx.fillRect(sx,sy,TILE,TILE);
+  ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+}
 function drawTile(sx,sy,x,y){
   const t=tileAt(player.f,x,y);
   if(t===T.VOID){ ctx.fillStyle='#030308'; ctx.fillRect(sx,sy,TILE,TILE); return; }
+  const room=roomAt(player.f,x,y);
   if(t===T.WALL){
-    ctx.fillStyle='#232636'; ctx.fillRect(sx,sy,TILE,TILE);
-    ctx.fillStyle='#313650'; ctx.fillRect(sx,sy,TILE,5);
-    ctx.fillStyle='#181a28'; ctx.fillRect(sx,sy+TILE-5,TILE,5);
+    ctx.fillStyle='#252939'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#39405e'; ctx.fillRect(sx,sy,TILE,9);          // top face
+    ctx.fillStyle='rgba(255,255,255,.06)'; ctx.fillRect(sx,sy+9,TILE,2);
+    ctx.fillStyle='#4a5170'; ctx.fillRect(sx,sy+TILE-9,TILE,2);    // skirting line
+    ctx.fillStyle='#161826'; ctx.fillRect(sx,sy+TILE-7,TILE,7);    // shadow base
+    // blackboard on the classroom's north wall (1/F, row 0)
+    if(player.f===1 && y===0 && x>=3 && x<=9){
+      ctx.fillStyle='#3a2c1c'; ctx.fillRect(sx,sy+13,TILE,25);
+      ctx.fillStyle='#17352a'; ctx.fillRect(sx+2,sy+15,TILE-4,19);
+      ctx.fillStyle='rgba(232,240,230,.45)';
+      ctx.fillRect(sx+6,sy+20,14,2); ctx.fillRect(sx+6,sy+25,22,2); ctx.fillRect(sx+27,sy+20,10,2);
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+35,sy+31,6,2); // chalk
+      return;
+    }
+    // windows with rain on the exterior rows (top / bottom of the map)
+    if((y===0 || y===MH-1) && hash2(x, y*7+1)<0.62){
+      ctx.fillStyle='#0c1420'; ctx.fillRect(sx+7,sy+5,34,32);
+      ctx.fillStyle='#39506b'; ctx.fillRect(sx+9,sy+7,30,28);
+      ctx.fillStyle='rgba(170,200,235,.22)'; ctx.fillRect(sx+9,sy+7,30,8);
+      ctx.fillStyle='#0c1420'; ctx.fillRect(sx+22,sy+7,3,28); ctx.fillRect(sx+9,sy+20,30,3);
+      ctx.fillStyle='rgba(205,228,255,.55)'; // rain streaks, animated
+      for(let i=0;i<2;i++){
+        const rx=sx+12+((x*13+i*17)%22);
+        const ry=sy+7+((state.time*38 + x*31 + i*47)%22);
+        ctx.fillRect(rx, ry, 1.6, 6);
+      }
+      return;
+    }
+    // posters / notices on the corridor-facing wall rows
+    if(y===8 || y===12){
+      const h=hash2(x*3+5, y);
+      if(h<0.32){
+        const cols=['#7a4a3a','#3a5a7a','#66662f','#5a3a5e'];
+        ctx.fillStyle=cols[Math.floor(h*40)%4]; ctx.fillRect(sx+10,sy+9,28,27);
+        ctx.fillStyle='rgba(240,238,225,.88)'; ctx.fillRect(sx+13,sy+12,22,21);
+        ctx.fillStyle='rgba(40,40,50,.7)';
+        ctx.fillRect(sx+16,sy+16,16,2); ctx.fillRect(sx+16,sy+21,13,2); ctx.fillRect(sx+16,sy+26,15,2);
+        return;
+      }
+      if(h>0.93){ // hairline crack
+        ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.beginPath();
+        ctx.moveTo(sx+8,sy+14); ctx.lineTo(sx+13,sy+24); ctx.lineTo(sx+10,sy+36); ctx.stroke();
+        return;
+      }
+    }
     return;
   }
-  // floor base (room-tinted checker)
-  const room=roomAt(player.f,x,y);
-  let base = room ? (FLOOR_COLORS[room.zh]||'#2e2c33') : '#2e2c33';
-  ctx.fillStyle=base; ctx.fillRect(sx,sy,TILE,TILE);
-  if((x+y)%2===0){ ctx.fillStyle='rgba(255,255,255,0.03)'; ctx.fillRect(sx,sy,TILE,TILE); }
-  ctx.strokeStyle='rgba(0,0,0,0.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+  // floor base — procedural texture per room
+  drawFloorBase(sx,sy,x,y,room);
   if(t===T.STAGE){
     ctx.fillStyle='#4a3421'; ctx.fillRect(sx,sy,TILE,TILE);
     ctx.fillStyle='#5d422a'; ctx.fillRect(sx,sy,TILE,10);
     ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(sx,sy+22,TILE,3); ctx.fillRect(sx,sy+40,TILE,3);
+    ctx.fillStyle='rgba(255,220,150,.05)'; ctx.fillRect(sx+((x*17)%36),sy+12,8,3); // worn boards
+    if(y===19){ ctx.fillStyle='#8a6f35'; ctx.fillRect(sx,sy,TILE,3); } // gold front trim
+    if(x===28 || x===38){ // side curtains
+      ctx.fillStyle='#5e1f28'; ctx.fillRect(sx,sy,9,TILE);
+      ctx.fillStyle='#47161e'; ctx.fillRect(sx+3,sy,2,TILE); ctx.fillRect(sx+7,sy,2,TILE);
+    }
     return;
   }
   if(t===T.DOOR || t===T.DOOR_LOCKED){
@@ -925,7 +1059,10 @@ function drawTile(sx,sy,x,y){
   if(t===T.LOCKER){
     ctx.fillStyle='#33505a'; ctx.fillRect(sx+3,sy+1,TILE-6,TILE-1);
     ctx.fillStyle='#40636f'; ctx.fillRect(sx+6,sy+4,TILE-12,TILE-8);
+    if(hash2(x,y)<0.5){ ctx.fillStyle='rgba(0,0,0,.09)'; ctx.fillRect(sx+6,sy+4,TILE-12,TILE-8); } // per-locker tint
     ctx.fillStyle='#22383f'; ctx.fillRect(sx+10,sy+9,TILE-20,3); ctx.fillRect(sx+10,sy+15,TILE-20,3);
+    ctx.fillStyle='rgba(235,238,245,.5)'; ctx.fillRect(sx+19,sy+5,10,5); // number plate
+    ctx.fillStyle='rgba(30,34,44,.8)'; ctx.fillRect(sx+21,sy+7,6,1);
     ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+TILE-13,sy+24,4,9);
     if(player.hidden && player.hiddenLocker && player.hiddenLocker.f===player.f
        && player.hiddenLocker.x===x && player.hiddenLocker.y===y){
@@ -937,9 +1074,13 @@ function drawTile(sx,sy,x,y){
   if(t===T.GATE){
     ctx.fillStyle='#101018'; ctx.fillRect(sx,sy,TILE,TILE);
     ctx.fillStyle='#565d75'; for(let i=0;i<4;i++) ctx.fillRect(sx+5+i*12,sy,5,TILE);
+    ctx.fillStyle='rgba(255,255,255,.07)'; for(let i=0;i<4;i++) ctx.fillRect(sx+5+i*12,sy,2,TILE);
     ctx.fillStyle='#3c4258'; ctx.fillRect(sx,sy+8,TILE,5); ctx.fillRect(sx,sy+TILE-13,TILE,5);
-    ctx.fillStyle='#8a8fa8'; ctx.fillRect(sx+18,sy+20,12,3); // chain
-    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+20,sy+23,8,10); // padlock
+    ctx.fillStyle='rgba(158,92,40,.22)'; ctx.fillRect(sx+2,sy+32,44,7); // rust band
+    ctx.strokeStyle='#9aa0b5'; ctx.lineWidth=2; // diagonal chain
+    ctx.beginPath(); ctx.moveTo(sx+6,sy+16); ctx.lineTo(sx+42,sy+27); ctx.stroke(); ctx.lineWidth=1;
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+20,sy+20,9,11); // padlock
+    ctx.fillStyle='#8a6f1f'; ctx.fillRect(sx+23,sy+24,3,4);
     return;
   }
   if(t===T.PROP){ drawProp(sx,sy,x,y,room); return; }
@@ -947,72 +1088,160 @@ function drawTile(sx,sy,x,y){
 function drawProp(sx,sy,x,y,room){
   const p=PROPS[player.f+','+x+','+y];
   const kind=p?p.kind:(room?room.zh:'');
-  if(kind==='desk'){
+  const h=hash2(x*7+1,y*3+2);
+  if(kind==='desk'){ // teacher's desk: papers, red pen, book stack
     ctx.fillStyle='#5a4630'; ctx.fillRect(sx+2,sy+10,TILE-4,26);
     ctx.fillStyle='#6e573a'; ctx.fillRect(sx+2,sy+10,TILE-4,6);
     ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+16,sy+16,15,10); // paper
+    ctx.fillStyle='rgba(60,50,30,.6)'; ctx.fillRect(sx+18,sy+19,11,1); ctx.fillRect(sx+18,sy+22,9,1);
+    ctx.fillStyle='#a33327'; ctx.fillRect(sx+30,sy+20,7,2); // red pen
+    ctx.fillStyle='#31517d'; ctx.fillRect(sx+5,sy+15,8,4); ctx.fillStyle='#7d3131'; ctx.fillRect(sx+5,sy+19,8,3); // books
     ctx.fillStyle='#3a2c1c'; ctx.fillRect(sx+6,sy+28,6,8); ctx.fillRect(sx+36,sy+28,6,8);
-  } else if(kind==='piano'){
+  } else if(kind==='piano'){ // grand piano: open lid, sheet music, full keys, pedals
     ctx.fillStyle='#0c0c12'; ctx.fillRect(sx+1,sy+6,TILE-2,32);
+    ctx.fillStyle='#17171f'; ctx.beginPath(); // open lid
+    ctx.moveTo(sx+4,sy+6); ctx.lineTo(sx+TILE-4,sy+6); ctx.lineTo(sx+TILE-10,sy+16); ctx.lineTo(sx+8,sy+16);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+18,sy+9,12,8); // sheet music
+    ctx.fillStyle='rgba(40,40,50,.7)'; ctx.fillRect(sx+20,sy+12,8,1); ctx.fillRect(sx+20,sy+14,8,1);
     ctx.fillStyle='#e8e8e8'; ctx.fillRect(sx+4,sy+28,TILE-8,7);
-    ctx.fillStyle='#111'; for(let i=0;i<6;i++) ctx.fillRect(sx+7+i*7,sy+28,3,4);
-  } else if(kind==='safe'){
+    ctx.fillStyle='#111'; for(let i=0;i<9;i++) ctx.fillRect(sx+6+i*4.4,sy+28,2.4,4);
+    ctx.fillStyle='#c8b84a'; ctx.fillRect(sx+18,sy+37,3,3); ctx.fillRect(sx+27,sy+37,3,3); // pedals
+  } else if(kind==='safe'){ // safe: door seams, dial, handle
     ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+6,sy+6,TILE-12,TILE-12);
     ctx.fillStyle='#454b5c'; ctx.fillRect(sx+10,sy+10,TILE-20,TILE-20);
-    ctx.fillStyle='#c8b84a'; ctx.beginPath(); ctx.arc(sx+24,sy+24,5,0,7); ctx.fill();
-  } else if(kind==='photo'){
+    ctx.fillStyle='rgba(255,255,255,.09)'; ctx.fillRect(sx+10,sy+10,TILE-20,4);
+    ctx.strokeStyle='#20232c'; ctx.strokeRect(sx+13.5,sy+13.5,TILE-27,TILE-27);
+    ctx.fillStyle='#c8b84a'; ctx.beginPath(); ctx.arc(sx+24,sy+22,5,0,7); ctx.fill();
+    ctx.fillStyle='#20232c'; ctx.beginPath(); ctx.arc(sx+24,sy+22,2,0,7); ctx.fill();
+    ctx.fillStyle='#9aa0b5'; ctx.fillRect(sx+15,sy+31,18,3); ctx.fillRect(sx+22,sy+28,3,6); // handle
+  } else if(kind==='photo'){ // 1999 class photo + the empty hook beside it
     ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
     ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
     ctx.fillStyle='#5a5142';
     for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+28,3,0,7); ctx.fill(); }
     ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+30,sy+13,7,10); // the scratched-out face
     ctx.fillStyle='#222'; ctx.fillRect(sx+31,sy+14,5,2); ctx.fillRect(sx+31,sy+18,5,2);
-  } else if(kind==='memorial'){
+    ctx.fillStyle='rgba(255,255,255,.13)'; ctx.beginPath(); // glass glare
+    ctx.moveTo(sx+8,sy+36); ctx.lineTo(sx+20,sy+9); ctx.lineTo(sx+26,sy+9); ctx.lineTo(sx+14,sy+36);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#8a744a'; ctx.beginPath(); ctx.arc(sx+24,sy+2,3,0.4,2.6); ctx.stroke(); // empty hook above
+  } else if(kind==='memorial'){ // memorial corner, flickering candle
     ctx.fillStyle='#1d1d26'; ctx.fillRect(sx+6,sy+6,TILE-12,TILE-14);
     ctx.fillStyle='#8a744a'; ctx.fillRect(sx+10,sy+10,TILE-20,12);
-    ctx.fillStyle='#ffb84a'; ctx.beginPath(); ctx.arc(sx+24,sy+32,3,0,7); ctx.fill(); // candle
-  } else if(kind==='圖書館'){
+    ctx.fillStyle='#5a5142'; ctx.beginPath(); ctx.arc(sx+24,sy+16,4,0,7); ctx.fill(); // portrait silhouette
+    const fl=0.75+Math.sin(state.time*11+x)*0.25;
+    ctx.fillStyle='rgba(255,160,60,'+(0.16*fl)+')'; ctx.beginPath(); ctx.arc(sx+24,sy+32,8,0,7); ctx.fill();
+    ctx.fillStyle='#ffb84a'; ctx.beginPath(); ctx.arc(sx+24,sy+32,2.6*fl+0.6,0,7); ctx.fill(); // candle flame
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+22,sy+34,4,4); // candle body
+  } else if(kind==='圖書館'){ // shelves: two rows of varied books, one leaning
     ctx.fillStyle='#4a3421'; ctx.fillRect(sx+2,sy+4,TILE-4,TILE-8);
+    ctx.fillStyle='#5d422a'; ctx.fillRect(sx+2,sy+22,TILE-4,3);
     const cols=['#7a3b3b','#3b5a7a','#3b7a4a','#7a6a3b','#5a3b7a'];
-    for(let i=0;i<5;i++){ ctx.fillStyle=cols[(x+i)%5]; ctx.fillRect(sx+6+i*8,sy+8,5,14); ctx.fillRect(sx+6+i*8,sy+26,5,10); }
-  } else if(kind==='洗手間'){
-    ctx.fillStyle='#3d4a52'; ctx.fillRect(sx+4,sy+8,TILE-8,TILE-14);
-    ctx.fillStyle='#5a6d78'; ctx.fillRect(sx+8,sy+12,TILE-16,10);
-    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+21,sy+30,6,4);
+    for(let i=0;i<5;i++){ ctx.fillStyle=cols[Math.abs((x+i)%5)]; ctx.fillRect(sx+6+i*8,sy+8,5,14); ctx.fillRect(sx+6+i*8,sy+26,5,10); }
+    ctx.fillStyle=cols[Math.floor(h*5)]; ctx.save();
+    ctx.translate(sx+38,sy+20); ctx.rotate(0.35); ctx.fillRect(-2,-11,5,13); ctx.restore(); // leaning book
+    ctx.fillStyle='rgba(255,255,255,.16)'; ctx.fillRect(sx+8,sy+9,2,6); ctx.fillRect(sx+24,sy+27,2,5); // spine glints
+  } else if(kind==='洗手間' && y===13){ // sinks + mirror + faucets
+    ctx.fillStyle='rgba(190,220,230,.14)'; ctx.fillRect(sx+4,sy+2,TILE-8,9); // mirror
+    ctx.fillStyle='rgba(255,255,255,.1)'; ctx.fillRect(sx+8,sy+3,10,3);
+    ctx.fillStyle='#46545e'; ctx.fillRect(sx+2,sy+12,TILE-4,16);
+    ctx.fillStyle='#d5dde2'; ctx.beginPath(); ctx.ellipse(sx+24,sy+19,13,6,0,0,7); ctx.fill(); // basin
+    ctx.fillStyle='#8b98a3'; ctx.beginPath(); ctx.ellipse(sx+24,sy+19,7,3,0,0,7); ctx.fill();
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+22,sy+11,4,5); ctx.fillRect(sx+19,sy+11,10,2); // faucet
+  } else if(kind==='洗手間'){ // cubicle doors
+    ctx.fillStyle='#3d4a52'; ctx.fillRect(sx+4,sy+4,TILE-8,TILE-6);
+    ctx.fillStyle='#4d5f6a'; ctx.fillRect(sx+8,sy+8,TILE-16,TILE-14);
+    ctx.fillStyle='#2c383f'; ctx.fillRect(sx+12,sy+12,10,3); // vent slots
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+TILE-13,sy+24,4,3); // handle
+    ctx.fillStyle= h<0.5 ? '#7dc86e' : '#c86e6e'; ctx.fillRect(sx+10,sy+26,5,5); // vacant / engaged dot
+  } else if(kind==='4A 課室'){ // student desk: exercise book + pencil
+    ctx.fillStyle='#5d4a30'; ctx.fillRect(sx+5,sy+13,TILE-10,22);
+    ctx.fillStyle='#715a3a'; ctx.fillRect(sx+5,sy+13,TILE-10,5);
+    ctx.fillStyle='#31517d'; ctx.fillRect(sx+14,sy+19,13,9); // exercise book
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+16,sy+21,9,5);
+    ctx.fillStyle='#e8c832'; ctx.fillRect(sx+31,sy+22,2,9); // pencil
+    ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(sx+9,sy+29,4,6); ctx.fillRect(sx+35,sy+29,4,6);
+  } else if(kind==='校務處'){ // office desk: paper stack, mug, phone
+    ctx.fillStyle='#4c4238'; ctx.fillRect(sx+3,sy+12,TILE-6,24);
+    ctx.fillStyle='#5d5142'; ctx.fillRect(sx+3,sy+12,TILE-6,5);
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+8,sy+18,12,9); ctx.fillRect(sx+10,sy+16,12,9); // paper stack
+    ctx.fillStyle='#7d3131'; ctx.fillRect(sx+34,sy+18,7,7); // mug
+    ctx.fillStyle='#15151c'; ctx.fillRect(sx+24,sy+26,10,6); // desk phone
+    ctx.fillStyle='#3ddc5a'; ctx.fillRect(sx+26,sy+28,2,2);
+  } else if(kind==='禮堂'){ // stacked chairs
+    ctx.fillStyle='#37414e';
+    for(let i=0;i<3;i++){ const oy=sy+10+i*8; ctx.fillRect(sx+8,oy,TILE-16,5); ctx.fillRect(sx+10,oy+5,3,5); ctx.fillRect(sx+35,oy+5,3,5); }
+    ctx.fillStyle='rgba(255,255,255,.08)'; ctx.fillRect(sx+8,sy+10,TILE-16,2);
+  } else if(kind==='校工儲物室'){ // cardboard boxes + mop
+    ctx.fillStyle='#6b573a'; ctx.fillRect(sx+6,sy+14,30,22);
+    ctx.fillStyle='#7d6845'; ctx.fillRect(sx+6,sy+14,30,5);
+    ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(sx+19,sy+14,3,22);
+    ctx.fillStyle='#5d4a30'; ctx.fillRect(sx+12,sy+6,20,10); // box on top
+    ctx.fillStyle='#8a8f7d'; ctx.fillRect(sx+38,sy+8,3,20); ctx.fillStyle='#b8bca8'; ctx.fillRect(sx+36,sy+28,7,8); // mop
+  } else if(kind==='校門大堂'){ // trophy cabinet: glass, cups, glint
+    ctx.fillStyle='#3a2f1e'; ctx.fillRect(sx+2,sy+4,TILE-4,TILE-6);
+    ctx.fillStyle='rgba(170,205,235,.12)'; ctx.fillRect(sx+5,sy+7,TILE-10,TILE-12);
+    ctx.fillStyle='#5d4a26'; ctx.fillRect(sx+5,sy+22,TILE-10,3);
+    ctx.fillStyle='#d8b84a'; // trophy cups
+    ctx.fillRect(sx+11,sy+12,6,5); ctx.fillRect(sx+13,sy+17,2,4);
+    ctx.fillRect(sx+29,sy+12,6,5); ctx.fillRect(sx+31,sy+17,2,4);
+    ctx.fillStyle='#b8bcc8'; ctx.fillRect(sx+20,sy+27,7,5); ctx.fillRect(sx+22,sy+32,3,3); // silver cup
+    const gl=0.5+0.5*Math.sin(state.time*1.7+x*2.1);
+    ctx.fillStyle='rgba(255,255,255,'+(0.10+0.13*gl)+')';
+    ctx.beginPath(); ctx.moveTo(sx+10,sy+40); ctx.lineTo(sx+22,sy+8); ctx.lineTo(sx+27,sy+8); ctx.lineTo(sx+15,sy+40); ctx.closePath(); ctx.fill();
   } else { // generic desk / boxes / chairs
     ctx.fillStyle='#54452e'; ctx.fillRect(sx+4,sy+12,TILE-8,24);
     ctx.fillStyle='#665636'; ctx.fillRect(sx+4,sy+12,TILE-8,5);
     ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(sx+4,sy+24,TILE-8,3);
+    if(h<0.5){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+12,sy+17,11,7); } // paper on some
   }
 }
 function drawPlayer(){
   if(player.hidden) return;
   const bob = player.moving ? Math.sin(player.walkPhase)*2 : Math.sin(state.time*2)*0.7;
-  const x=player.x-12, y=player.y-22+bob*0.4;
+  const x=player.x-camX-12, y=player.y-camY-22+bob*0.4;
   const legSwing = player.moving ? Math.sin(player.walkPhase)*4 : 0;
-  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(player.x,player.y+13,11,4,0,0,7); ctx.fill();
-  // legs
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(player.x-camX,player.y-camY+13,11,4,0,0,7); ctx.fill();
+  // legs + shoes
   ctx.fillStyle='#23232e';
   ctx.fillRect(x+4, y+24+Math.max(0,legSwing), 6, 8-Math.max(0,legSwing));
   ctx.fillRect(x+14, y+24+Math.max(0,-legSwing), 6, 8-Math.max(0,-legSwing));
+  ctx.fillStyle='#0e0e13';
+  ctx.fillRect(x+3, y+30, 7, 3); ctx.fillRect(x+14, y+30, 7, 3); // shoes
   // body: white shirt
   ctx.fillStyle='#d8d8d2'; ctx.fillRect(x+3,y+12,18,13);
   ctx.fillStyle='#b9bcc4'; ctx.fillRect(x+3,y+12,18,3);
-  // school bag strap
-  ctx.fillStyle='#34558b'; ctx.fillRect(x+5,y+13,4,11); ctx.fillRect(x+16,y+18,7,7);
-  // head
+  if(player.dir==='down'){ // tie + collar when facing the camera
+    ctx.fillStyle='#7d2430'; ctx.fillRect(x+11,y+14,3,8);
+    ctx.fillStyle='#f2f2ec'; ctx.fillRect(x+9,y+12,2,3); ctx.fillRect(x+14,y+12,2,3);
+  }
+  if(player.dir==='up'){ // school bag worn on the back
+    ctx.fillStyle='#2c4a78'; ctx.fillRect(x+4,y+13,16,11);
+    ctx.fillStyle='#3c619b'; ctx.fillRect(x+4,y+13,16,4);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(x+10,y+18,4,3);
+  } else { // bag strap across the shirt
+    ctx.fillStyle='#34558b'; ctx.fillRect(x+5,y+13,4,11); ctx.fillRect(x+16,y+18,7,7);
+  }
+  // head + hair (fringe, side strands, highlight)
   ctx.fillStyle='#e8b98d'; ctx.fillRect(x+6,y+1,12,11);
-  ctx.fillStyle='#1c1c22'; ctx.fillRect(x+6,y+0,12,4); ctx.fillRect(x+6,y+4,2,4); ctx.fillRect(x+16,y+4,2,4);
-  // phone held out in facing direction
+  ctx.fillStyle='#191920'; ctx.fillRect(x+5,y-1,14,5);
+  ctx.fillRect(x+5,y+4,3,6); ctx.fillRect(x+16,y+4,3,6);
+  ctx.fillRect(x+8,y+4,2,2); ctx.fillRect(x+13,y+4,2,2); // fringe gaps
+  ctx.fillStyle='#2e2e3c'; ctx.fillRect(x+7,y-1,6,2); // hair highlight
+  if(player.dir==='down'){ ctx.fillStyle='#26221f'; ctx.fillRect(x+8,y+7,2,2); ctx.fillRect(x+14,y+7,2,2); } // eyes
+  // phone held out in facing direction (screen glow first)
   const off={up:[9,-4],down:[9,26],left:[-4,14],right:[22,14]}[player.dir];
+  ctx.fillStyle='rgba(255,233,168,.28)'; ctx.fillRect(x+off[0]-2,y+off[1]-2,10,13);
   ctx.fillStyle='#111'; ctx.fillRect(x+off[0],y+off[1],6,9);
   ctx.fillStyle='#ffe9a8'; ctx.fillRect(x+off[0]+1,y+off[1]+1,4,5);
 }
 function drawGhost(){
   const hov=Math.sin(ghost.hover)*2;
-  const x=ghost.x-12, y=ghost.y-26+hov;
+  const x=ghost.x-camX-12, y=ghost.y-camY-26+hov;
   const chase=ghost.mode==='chase';
-  ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(ghost.x,ghost.y+13,12,4,0,0,7); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(ghost.x-camX,ghost.y-camY+13,12,4,0,0,7); ctx.fill();
   // dress (faded crimson trapezoid, hem sways)
   const sway=Math.sin(ghost.hover*1.4)*2;
   ctx.fillStyle= chase ? '#82222f' : '#6e1f2b';
@@ -1021,13 +1250,20 @@ function drawGhost(){
   ctx.lineTo(x+22+sway,y+36); ctx.lineTo(x+2+sway,y+36);
   ctx.closePath(); ctx.fill();
   ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(x+10,y+20,4,14);
+  // hem shading + frayed edge
+  ctx.fillStyle='rgba(0,0,0,.38)'; ctx.fillRect(x+3+sway,y+31,18,5);
+  ctx.fillStyle= chase ? '#82222f' : '#6e1f2b';
+  ctx.fillRect(x+4+sway,y+36,3,2); ctx.fillRect(x+11+sway,y+36,3,3); ctx.fillRect(x+18+sway,y+36,3,2);
   // arms (raised in chase)
   ctx.fillStyle='#cfc8bd';
   if(chase){ ctx.fillRect(x-1,y+13,4,12); ctx.fillRect(x+21,y+13,4,12); }
   else { ctx.fillRect(x+2,y+15,3,10); ctx.fillRect(x+19,y+15,3,10); }
-  // hair mass over face
+  // hair mass over face + separated strands
   ctx.fillStyle='#08080b'; ctx.fillRect(x+4,y-2,16,17);
   ctx.fillRect(x+4,y+15,4,9); ctx.fillRect(x+16,y+15,4,9);
+  ctx.fillStyle='#17171f';
+  ctx.fillRect(x+7,y+2,1.6,13); ctx.fillRect(x+11,y+2,1.6,16); ctx.fillRect(x+15,y+2,1.6,12);
+  ctx.fillStyle='rgba(210,200,190,.16)'; ctx.fillRect(x+5,y-2,2,8); // one pale strand
   if(chase){ // hair parts — a sliver of pale face
     ctx.fillStyle='#cfc8bd'; ctx.fillRect(x+10,y+3,4,9);
     ctx.fillStyle='#08080b'; ctx.fillRect(x+11,y+6,1,2); ctx.fillRect(x+13,y+6,1,2);
@@ -1042,10 +1278,13 @@ function lightRadius(){
   }
   return r;
 }
+/* Camera offset (screen = world - cam). Set by render() every frame;
+   ALL world-space drawing (tiles, items, player, ghost) must subtract it. */
+let camX=0, camY=0;
 function render(){
   ctx.fillStyle='#000'; ctx.fillRect(0,0,VW,VH);
-  const camX=Math.max(0, Math.min(MW*TILE-VW, player.x-VW/2));
-  const camY=Math.max(0, Math.min(MH*TILE-VH, player.y-VH/2));
+  camX=Math.max(0, Math.min(MW*TILE-VW, player.x-VW/2));
+  camY=Math.max(0, Math.min(MH*TILE-VH, player.y-VH/2));
   const tx0=Math.floor(camX/TILE), ty0=Math.floor(camY/TILE);
   const tx1=Math.min(MW-1, tx0+Math.ceil(VW/TILE)+1), ty1=Math.min(MH-1, ty0+Math.ceil(VH/TILE)+1);
   for(let y=ty0;y<=ty1;y++) for(let x=tx0;x<=tx1;x++)
@@ -1059,6 +1298,19 @@ function render(){
     ctx.fillStyle='#d8ffd8'; ctx.fillRect(sx-2,sy-9+bobY,4,3);
     ctx.fillStyle='#08330f'; ctx.fillRect(sx-5,sy-3+bobY,3,6); ctx.fillRect(sx+2,sy-3+bobY,3,6);
   }
+  // ghost glide trail — fading afterimages (oldest first)
+  if(ghost.trail) for(let i=ghost.trail.length-1;i>=1;i--){
+    const tr=ghost.trail[i]; if(tr.f!==player.f) continue;
+    const txp=tr.x-camX, typ=tr.y-camY;
+    ctx.globalAlpha=0.09*(1-i/ghost.trail.length);
+    ctx.fillStyle='#6e1f2b';
+    ctx.beginPath();
+    ctx.moveTo(txp-6,typ-14); ctx.lineTo(txp+6,typ-14);
+    ctx.lineTo(txp+10,typ+10); ctx.lineTo(txp-10,typ+10);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#08080b'; ctx.fillRect(txp-8,typ-28,16,15);
+  }
+  ctx.globalAlpha=1;
   if(ghost.f===player.f) drawGhost();
   drawPlayer();
   /* ---- darkness mask ---- */
@@ -1069,7 +1321,9 @@ function render(){
   const cut=(sx,sy,r,a)=>{
     if(sx<-r||sy<-r||sx>VW+r||sy>VH+r) return;
     const g=dctx.createRadialGradient(sx,sy,0,sx,sy,r);
-    g.addColorStop(0,'rgba(0,0,0,'+a+')'); g.addColorStop(1,'rgba(0,0,0,0)');
+    g.addColorStop(0,'rgba(0,0,0,'+a+')');
+    g.addColorStop(0.55,'rgba(0,0,0,'+(a*0.88)+')'); // softer edge falloff
+    g.addColorStop(1,'rgba(0,0,0,0)');
     dctx.fillStyle=g; dctx.beginPath(); dctx.arc(sx,sy,r,0,7); dctx.fill();
   };
   const px=player.x-camX, py=player.y-camY;
@@ -1086,6 +1340,21 @@ function render(){
     } else cut(sx,sy,L.r, 0.5+Math.sin(state.time*2+L.x)*0.05);
   }
   ctx.drawImage(darkCanvas,0,0);
+  // warm torch tint over the lit area (the light feels like a phone torch)
+  const wg=ctx.createRadialGradient(px,py,0,px,py,lr);
+  wg.addColorStop(0,'rgba(255,186,92,0.13)');
+  wg.addColorStop(0.6,'rgba(255,160,70,0.05)');
+  wg.addColorStop(1,'rgba(255,150,60,0)');
+  ctx.fillStyle=wg; ctx.beginPath(); ctx.arc(px,py,lr,0,7); ctx.fill();
+  // dust motes drifting inside the light
+  for(let i=0;i<14;i++){
+    const mx=px+Math.sin(state.time*0.23+i*2.39)*lr*0.6+Math.sin(state.time*0.9+i)*3;
+    const my=py+Math.cos(state.time*0.19+i*1.71)*lr*0.45+(((state.time*7+i*31)%Math.max(24,lr))-lr/2);
+    const dd=Math.hypot(mx-px,my-py); if(dd>lr*0.92) continue;
+    ctx.globalAlpha=0.32*(1-dd/lr);
+    ctx.fillStyle='#fff0c8'; ctx.fillRect(mx,my,2,2);
+  }
+  ctx.globalAlpha=1;
   // EXIT sign glow dots (drawn over darkness so they read as light sources)
   for(const L of LIGHTS){
     if(L.f!==player.f||L.type!=='exit') continue;
@@ -1179,6 +1448,16 @@ document.getElementById('btnStart').addEventListener('click', ()=>{
 });
 setupTouch();
 checkOrientation();
+/* iOS/touch audio unlock hardening: create/resume the context inside real
+   user gestures (not just the Start button) and recover it when the tab
+   becomes visible again — iOS drops contexts to 'interrupted' on
+   backgrounding and never resumes them on its own. */
+function pokeAudio(){
+  initAudio();
+  if(AC && AC.state!=='running') AC.resume().catch(()=>{});
+}
+['pointerdown','touchend','click'].forEach(ev=>addEventListener(ev, pokeAudio, {passive:true, capture:true}));
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pokeAudio(); });
 requestAnimationFrame(frame);
 
 /* Test hooks (used by the headless verification harness; harmless in play). */
