@@ -210,6 +210,17 @@
       }
     }
   </style>
+
+  <style>
+    /* === Mobile landscape fit pass (2026-12-05) === */
+    /* Taller top-bar targets on touch devices (bar floats over the canvas,
+       so growing the buttons does not affect the game stage). */
+    @media (pointer: coarse) {
+      #btnToggleTouch, #btnMute, #btnPause, a.pixel-btn-secondary {
+        min-height: 40px;
+      }
+    }
+  </style>
 </head>
 <body class="relative select-none overflow-hidden">
 

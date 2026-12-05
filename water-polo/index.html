@@ -911,6 +911,33 @@
       box-shadow: 0 0 10px rgba(255, 213, 65, 0.45);
     }
   </style>
+
+  <style>
+    /* === Mobile landscape fit pass (2026-12-05) === */
+    /* Slightly taller top-bar + customiser targets on touch devices. */
+    @media (pointer: coarse) {
+      .retro-mini-btn { min-height: 34px; }
+      .cycle-btn { min-width: 36px; min-height: 36px; }
+    }
+    /* Narrow portrait: the 36px top bar clipped its buttons (they wrapped
+       and overflowed above the screen). Give the bar two rows and shift the
+       canvas / menu overlay down to match. */
+    @media (max-width: 560px) {
+      #top-bar {
+        height: 68px;
+        flex-wrap: wrap;
+        align-content: center;
+        row-gap: 2px;
+        padding: 4px 6px;
+      }
+      .brand-badge > span { display: none; }
+      .top-actions { flex-wrap: nowrap; gap: 4px; margin-left: auto; }
+      .retro-mini-btn { font-size: 11px; padding: 3px 5px; white-space: nowrap; }
+      #canvas-wrapper { margin-top: 68px; height: calc(100% - 68px); }
+      #app.has-touch-pad #canvas-wrapper { height: calc(100% - 68px - 156px); }
+      .overlay-screen { top: 68px; }
+    }
+  </style>
 </head>
 <body>
   <div id="app">

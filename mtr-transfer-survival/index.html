@@ -291,6 +291,25 @@
       }
     }
   </style>
+
+  <style>
+    /* === Mobile landscape fit pass (2026-12-05) === */
+    html { overflow-x: clip; }
+    /* Let the username input actually shrink so the leaderboard bar fits
+       narrow landscape screens instead of overflowing ~6px. */
+    #usernameInput { min-width: 0; }
+    /* If the username bar still cannot fit, wrap the leaderboard button
+       onto its own line instead of overflowing the right edge. */
+    #menuScreen div:has(> #btnOpenLeaderboard) { flex-wrap: wrap; }
+    /* Bigger menu utility targets on touch devices. */
+    @media (pointer: coarse) {
+      #btnAudioToggle, #btnTogglePad, #btnBackToMenu, #btnOpenLeaderboard,
+      #btnDailyBoard, #btnCloseLeaderboard, #btnRefreshLeaderboard,
+      #btnResultLeaderboard, #btnResultToMenu {
+        min-height: 40px;
+      }
+    }
+  </style>
 </head>
 <body class="p-2 sm:p-4">
 

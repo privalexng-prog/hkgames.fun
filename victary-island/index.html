@@ -1541,6 +1541,16 @@
       }
     }
   </style>
+
+  <style>
+    /* === Mobile landscape fit pass (2026-12-05) === */
+    /* HUD buttons are 35px tall; raise touch targets to 44px on coarse
+       pointers (phones/tablets). Desktop unchanged. */
+    @media (pointer: coarse) {
+      #mobile-hud-toggle { min-height: 44px; }
+      .hud-btn { min-height: 44px; }
+    }
+  </style>
 </head>
 <body>
 

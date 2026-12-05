@@ -1584,6 +1584,40 @@
       }
     }
   </style>
+
+  <style>
+    /* === Mobile landscape fit pass (2026-12-05) === */
+    /* Tall modals (title / pause / result / leaderboard / rename) scroll
+       internally instead of clipping their buttons off-screen. */
+    .pixel-modal {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    /* Short landscape screens (e.g. iPhone 852x393) get the same full-bleed
+       touch stage as the <=820px layout: no keyboard-hint bar, canvas fills
+       the stage. */
+    @media (max-height: 500px) and (orientation: landscape) {
+      #desktop-hints { display: none !important; }
+      #stage-wrap { padding: 0; flex: 1 1 auto; min-height: 0; }
+      #canvas-frame {
+        width: 100%; height: 100%;
+        border-width: 2px 0; border-radius: 0; box-shadow: none;
+      }
+      canvas#gameCanvas { width: 100%; height: 100%; }
+      .overlay-screen { padding: 6px; }
+      .pixel-modal { max-height: calc(100dvh - 12px); }
+    }
+    /* Bigger HUD icon buttons on touch devices (pause / mute / quit). */
+    @media (pointer: coarse) and (min-width: 481px) {
+      .hud-icon-btn { min-width: 44px; height: 44px; }
+    }
+    /* Narrow portrait: let the top HUD wrap instead of pushing the quit
+       button off the right edge. */
+    @media (max-width: 480px) {
+      #top-hud { flex-wrap: wrap; row-gap: 2px; }
+    }
+  </style>
 </head>
 <body>
   <div id="app-shell">

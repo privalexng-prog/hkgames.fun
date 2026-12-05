@@ -211,6 +211,33 @@
       }
     }
   </style>
+
+  <style>
+    /* === Mobile landscape fit pass (2026-12-05) === */
+    @media (pointer: coarse) {
+      #btnToggleTouch, #btnMute, #btnPause, a.pixel-btn-secondary {
+        min-height: 40px;
+      }
+    }
+    /* Narrow portrait: the touch-control row (D-pad + two wide action
+       buttons) overflowed the right edge. Shrink the D-pad, let the action
+       buttons use their short labels only. */
+    @media (max-width: 480px) {
+      .touch-dpad-btn { width: 52px; height: 52px; font-size: 12px; }
+      .touch-action-btn { min-width: 56px; min-height: 60px; }
+      #touchControlsLayer .touch-action-btn span:last-of-type { display: none; }
+      #touchControlsLayer .touch-action-btn span:nth-of-type(2) { font-size: 9px; }
+      /* The D-pad centre label ("Bamboo Scaffolding" in wide pixel type)
+         set a ~98px min-content for the whole grid; shrink it and let it
+         wrap anywhere so the buttons drive the column size. */
+      #touchControlsLayer > div:first-of-type > div:nth-child(5) {
+        font-size: 5px; line-height: 1.3; text-align: center;
+        overflow-wrap: anywhere;
+      }
+      #touchControlsLayer { padding-left: 4px; padding-right: 4px; gap: 4px; }
+      #touchControlsLayer > div:last-of-type { gap: 4px; }
+    }
+  </style>
 </head>
 <body class="relative select-none overflow-hidden">
 
