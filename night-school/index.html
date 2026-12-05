@@ -89,7 +89,10 @@
   /* ---------- touch controls ---------- */
   #touchUI { position:fixed; inset:0; z-index:35; pointer-events:none; display:none; }
   body.touch #touchUI { display:block; }
-  #joyBase { position:absolute; left:calc(26px + env(safe-area-inset-left, 0px)); bottom:calc(26px + env(safe-area-inset-bottom, 0px)); width:124px; height:124px; border-radius:50%;
+  /* Joystick raised +36px (bottom 26→62) so its centre sits up with the
+     right-side button cluster instead of hugging the bottom edge;
+     safe-area inset remains a floor on top of the 62px, not the driver. */
+  #joyBase { position:absolute; left:calc(26px + env(safe-area-inset-left, 0px)); bottom:calc(62px + env(safe-area-inset-bottom, 0px)); width:124px; height:124px; border-radius:50%;
     background:rgba(20,22,40,.35); border:2px solid rgba(140,148,190,.45); pointer-events:auto; }
   #joyKnob { position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
     background:rgba(90,98,140,.55); border:2px solid rgba(190,196,225,.6);
