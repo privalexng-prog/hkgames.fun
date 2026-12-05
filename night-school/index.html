@@ -134,6 +134,25 @@
   #endBody { color:#b9bdd2; font-size:clamp(14px,3vw,17px); line-height:2.1; letter-spacing:2px;
     white-space:pre-wrap; max-width:min(560px,90vw); }
   #endStats { margin-top:18px; color:#ffe9a8; letter-spacing:3px; font-size:15px; }
+  /* ---------- Part 2 stingers (post-ending scenes + credits card) ---------- */
+  #stingOverlay { background:#000; z-index:90; cursor:pointer; }
+  #stingText { color:#cfc9b8; font-size:clamp(16px,3.4vw,23px); letter-spacing:2px;
+    line-height:2.15; white-space:pre-line; text-align:left;
+    max-width:min(680px,88vw); min-height:42vh; }
+  #stingCard { text-align:center; }
+  #stingCardTitle { font-size:clamp(44px,10vw,84px); color:#e8e2d0; letter-spacing:10px;
+    text-shadow:0 0 22px rgba(178,34,52,.55), 3px 3px 0 #57141d;
+    animation:stingFlicker 3.2s linear infinite; }
+  #stingCardSub { margin-top:20px; color:#9aa0b8; letter-spacing:14px;
+    font-size:clamp(14px,3vw,20px); animation:stingPulse 2.6s ease-in-out infinite; }
+  @keyframes stingFlicker { 0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:.5} 94%{opacity:1} 96%{opacity:.65} 97%{opacity:1} }
+  @keyframes stingPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
+  #stingHint { color:#5c6178; font-size:12px; letter-spacing:3px; margin-top:26px; }
+  /* the drawer note on the caught screen — dated tomorrow */
+  #caughtNote { background:#d8d2bd; color:#2b2b26; padding:14px 22px; margin:6px 0 20px;
+    transform:rotate(-1.6deg); box-shadow:0 6px 24px rgba(0,0,0,.65);
+    font-size:clamp(15px,3.2vw,20px); letter-spacing:2px; line-height:1.95;
+    white-space:pre-line; max-width:min(560px,88vw); }
   /* ---------- in-game map overlay ---------- */
   #mapOverlay { background:rgba(2,3,10,.85); z-index:65; }
   #mapPanel { max-width:min(940px,96vw); }
@@ -188,6 +207,7 @@
 
 <div id="caughtOverlay" class="overlay">
   <p>你醒返嚟……<br>但枱底，多咗一張唔屬於你嘅字條。<br><span class="sub">07:00 · 4A 課室 · 好似只係一場夢</span></p>
+  <div id="caughtNote"></div>
   <button class="bigbtn" id="btnRetry">再 入 夜 校</button>
 </div>
 
@@ -235,6 +255,15 @@
   <button class="bigbtn" id="btnEndTitle">回 到 標 題</button>
 </div>
 
+<div id="stingOverlay" class="overlay hidden">
+  <p id="stingText"></p>
+  <div id="stingCard" class="hidden">
+    <div id="stingCardTitle">《夜校 II》</div>
+    <div id="stingCardSub">敬 請 期 待</div>
+  </div>
+  <div id="stingHint">— 點擊 / 撳 E 繼續 —</div>
+</div>
+
 <div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
   <div style="font-size:13px;color:#8f96b5;letter-spacing:2px;">PLEASE ROTATE — 遊戲已暫停</div></div>
 
@@ -243,8 +272,10 @@
 /* =====================================================================
    《夜校 NIGHT SCHOOL》 Phase 3 — the full game (Phase 2) plus HARD
    mode (faster ghost, scarcer batteries, 2 extra hidden notes) and a
-   final polish pass. NO leaderboard (cut by Alex). Single file, no
-   external assets. See night-school-proposal.pdf.
+   final polish pass. NO leaderboard (cut by Alex). Endings reworked
+   as a Part 2 setup: per-ending stingers, a shared 《夜校 II》
+   post-credits card, the 41-vs-40 photo seed and the changed photo.
+   Single file, no external assets. See night-school-proposal.pdf.
    ===================================================================== */
 
 /* ---------------- constants & tile legend ----------------
@@ -545,13 +576,14 @@ const LIGHTS = [
   { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
 ];
 /* The lore notes (8 in normal mode, +2 in HARD → x/10) + two uncounted
-   readables (classphoto = desk-code source, thankyou = true-ending). */
+   readables (classphoto = desk-code source, thankyou = true-ending,
+   photoafter = the changed photo once the badge is hung).         */
 const NOTES = {
   classmate:{ title:'字條 — 同班同學留低', body:'「如果你睇到呢張字條，即係你都瞓過頭。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：3 月 5 日 → 0503）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。」' },
   caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔好理，唔好應，快啲走。 — 校工權叔」' },
   librarian:{ title:'還書櫃入面 — 圖書館老師字條', body:'「同學：肯將啲書放返啱，先係真正鍾意書嘅人。\n櫃入面有兩粒電池，同半張樂譜，送俾你。\n樂譜係 1999 年嗰位陳同學留低嘅……佢成日嚟借琴譜。\n唉，唔講喇。小心啲，夜晚唔好留咁夜。」' },
   music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯：\nSol、Mi、Re、Do——好似落樓梯咁，一步一步落去。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
-  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 32 個學生，面孔都好清楚——\n除咗一個。嗰個位置俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚校章嘅影。\n相框隔籬有個空勾，本來應該掛住啲乜。\n\n相框背面仲寫住一行細字：\n「校務處保險箱密碼 = 畢業年份 + 班別數字。\n我哋係 1999 年畢業，4A 班（A=1）……即係 1999 加 41。\n邊個搵返我枚校章，邊個就幫我畢業。 — 琳」' },
+  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 41 個學生，面孔都好清楚——\n除咗一個。嗰個位置俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚校章嘅影。\n相框隔籬有個空勾，本來應該掛住啲乜。\n\n你數咗兩次：相入面，係 41 個學生。\n但相框隔籬塊班別牌寫住：\n「1999 年 · 4A 班 · 全班 40 人」\n多咗嗰一個……係邊個？\n\n相框背面仲寫住一行細字：\n「校務處保險箱密碼 = 畢業年份 + 班別數字。\n我哋係 1999 年畢業，4A 班（A=1）……即係 1999 加 41。\n邊個搵返我枚校章，邊個就幫我畢業。 — 琳」' },
   memorial:{ title:'1999 紀念角', body:'銅牌上面刻住：「紀念一位未能畢業的同學。」\n銅牌下面，俾人用原子筆加咗一句：\n「佢唔係唔見咗。佢只係仲未放學。」' },
   toilet:{ title:'濕透的字條 — 洗手間地下', body:'字跡化開晒，勉強睇到幾行：\n「……畢業禮嗰朝，我將校章收喺最後一格水箱後面，\n諗住典禮完咗返嚟拎……點知……\n如果有人見到，幫我掛返去禮堂張班相隔籬。唔該。」' },
   office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼沿用舊例——畢業年份 + 班別數字。\n今年畢業班：1999 年 · 4A（A=1）。\n即係 1999 加 41，自己計。 — 校務處」' },
@@ -559,6 +591,10 @@ const NOTES = {
   officedesk:{ title:'壓喺枱底的字條 — 校務處 1999 年備忘', body:'「6 月 30 日，畢業禮當日：\n陳同學放學後話返嚟拎返啲嘢，之後冇再出現。\n家長嚟學校問過三次，最後一次，佢阿媽企喺大閘門口，\n望住禮堂方向，講咗句：『佢件校服仲喺屋企，點會唔見？』\n\n本備忘毋須存檔。保險箱密碼維持舊例：\n畢業年份 + 班別數字。此事，到此為止。 — 校務處主任」\n\n字條邊緣俾人撕走咗一截，最尾嗰行只剩半句：\n「……唔係唔見咗，係唔俾走……」' },
   classphoto:{ title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 2026 年 11 月 14 日 · 校慶開放日」' },
   thankyou:{ title:'班相隔籬 — 多咗一張字條', body:'你將校章掛返上空勾嗰一刻，走廊嘅喊聲停咗。\n班相入面，嗰張俾人刮花咗嘅面，慢慢變返清楚——\n係一個笑住嘅女仔。\n\n相框下面，多咗一張細細嘅字條：\n「多謝你，我可以畢業喇。 — 琳」' },
+  /* After the badge is hung, the photo itself has changed — the face
+     that came back is NOT hers, and someone tall is standing behind
+     the back row who was not in the photo before. (Part 2 seed.)    */
+  photoafter:{ title:'1999 班相 — 再睇一次', body:'嗰張俾人刮花嘅面，已經變返清楚——\n一個笑住嘅女仔。\n但你望耐啲，心入面忽然好肯定：\n唔係佢。成晚守住呢間學校嗰個，唔係相入面呢個女仔。\n\n同埋……最後一排後面，陰影入面，\n多咗一個好高嘅男人，企喺全班身後。\n你好肯定：頭先張相，冇呢個人。\n\n相框背面嗰行字仲喺度：\n「保險箱密碼 = 畢業年份 + 班別數字（1999 + 41）。」' },
 };
 const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office'];
 /* HARD mode adds two more pages of the story (counter becomes x/10). */
@@ -776,6 +812,7 @@ const keys = {};
 let interactQueued = false;
 addEventListener('keydown', e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
   if(state.mode==='keypad'){ keypadKey(e); return; }
   if(state.mode==='piano'){ pianoKey(e); return; }
   if(state.mapOpen){
@@ -1237,7 +1274,70 @@ function showEnding(){
     +(gameMode==='hard'?' · 🔴 HARD':'')
     +(justUnlocked?' · 🔓 困難模式解鎖！':'');
   document.getElementById('endOverlay').classList.remove('hidden');
+  // the result screen is only the first beat — 繼續 runs the stinger
+  stingStage=0; stingDone=false;
+  document.getElementById('btnEndTitle').textContent='繼 續 ▸';
   blip(392,0.4,'sine',0.12); setTimeout(()=>blip(523,0.6,'sine',0.12),150);
+}
+
+/* ---------------- Part 2 stingers ----------------
+   After an escape's result screen, 繼續 plays a short per-ending
+   scene, then a shared post-credits card teasing 《夜校 II》.
+   琳 was never the threat — she was guarding the school from the
+   figure in the 1999 photo. Click / E advances (first click while
+   typing completes the text). Dismissing the card returns to title. */
+const STING = {
+  normal:'返到屋企，部手機成晚捱到 0%，臨天光自己熄咗。\n你冇理佢，瞓到朝早。\n\n你㩒著部電話——佢自己著返。電量：0%。\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，\n影住你企喺度嘅背脊。\n\n相底下，得一行字：\n「佢唔係唯一一個。」',
+  true:'天光之後，你返過去睇多次。\n禮堂張班相隔籬，琳嗰張字條仲喺度——\n但最底，多咗一行字。\n筆跡好急，支筆好似就嚟穿過張紙：\n\n「多謝你。但唔好再喺夜晚返嚟——\n佢醒咗。」',
+  shared:'1999 年嘅畢業相入面，\n企喺最後排嗰個——\n唔係學生。',
+};
+const stingOverlay=document.getElementById('stingOverlay');
+const stingTextEl=document.getElementById('stingText');
+const stingCardEl=document.getElementById('stingCard');
+let stingStage=0, stingTimer=null, stingFull='', stingShown=0, stingDone=false;
+function stingType(text){
+  stingFull=text; stingShown=0; stingTextEl.textContent='';
+  if(stingTimer) clearInterval(stingTimer);
+  stingTimer=setInterval(()=>{
+    stingShown++;
+    stingTextEl.textContent=stingFull.slice(0,stingShown);
+    if(stingShown>=stingFull.length){ clearInterval(stingTimer); stingTimer=null; }
+  },26);
+}
+function startStinger(){
+  document.getElementById('endOverlay').classList.add('hidden');
+  stingCardEl.classList.add('hidden');
+  stingTextEl.classList.remove('hidden');
+  stingOverlay.classList.remove('hidden');
+  stingStage=1;
+  stingType(STING[state.ending==='true'?'true':'normal']);
+}
+function advanceStinger(){
+  if(!stingStage) return;
+  if(stingTimer){ // still typing: complete the text first
+    clearInterval(stingTimer); stingTimer=null;
+    stingShown=stingFull.length; stingTextEl.textContent=stingFull;
+    return;
+  }
+  if(stingStage===1){ stingStage=2; stingType(STING.shared); }
+  else if(stingStage===2){
+    stingStage=3;
+    stingTextEl.classList.add('hidden');
+    stingCardEl.classList.remove('hidden');
+    blip(196,0.7,'sine',0.1); setTimeout(()=>blip(98,1.1,'sine',0.1),220);
+  }
+  else if(stingStage===3){
+    stingStage=0; stingDone=true;
+    stingOverlay.classList.add('hidden');
+    gotoTitle();
+  }
+}
+stingOverlay.addEventListener('click', advanceStinger);
+function gotoTitle(){
+  document.getElementById('endOverlay').classList.add('hidden');
+  resetWorld();
+  document.getElementById('titleScreen').classList.remove('hidden');
+  refreshTitle();
 }
 
 /* ---------------- collision & movement ---------------- */
@@ -1413,6 +1513,9 @@ function doInteract(){
         if(state.finale){ state.finale=false; ghost.mode='gone'; }
         saveGame();
         showNote(NOTES.thankyou, ()=>showToast('喊聲停咗。走廊靜晒。',3000));
+      } else if(prog.badgeHung){
+        // the photo has changed since the badge went back up
+        showNote(NOTES.photoafter);
       } else readNote('photo');
       break;
     case 'memorial': readNote('memorial'); break;
@@ -1682,6 +1785,14 @@ function updateGhost(dt){
 function onCaught(){
   state.mode='caught';
   noiseHit(0.4,0.4,200); blip(70,0.9,'sawtooth',0.2,38);
+  // the drawer note is dated TOMORROW and addressed to the player by
+  // class + seat — it is a warning about the next night (Part 2 seed)
+  const tmr=new Date(Date.now()+864e5);
+  document.getElementById('caughtNote').textContent =
+    '字條上面嘅日期，係聽日——'
+    + tmr.getFullYear()+' 年 '+(tmr.getMonth()+1)+' 月 '+tmr.getDate()+' 日。\n'
+    + '收字條嘅人，寫住：4A 07號。\n嗰個，係你嘅座位。\n\n'
+    + '「聽日，唔好瞓着。」';
   document.getElementById('caughtOverlay').classList.add('show');
 }
 document.getElementById('btnRetry').addEventListener('click', ()=>{
@@ -2440,10 +2551,9 @@ document.getElementById('btnContinue').addEventListener('click', ()=>{
   startPlaying();
 });
 document.getElementById('btnEndTitle').addEventListener('click', ()=>{
-  document.getElementById('endOverlay').classList.add('hidden');
-  resetWorld();
-  document.getElementById('titleScreen').classList.remove('hidden');
-  refreshTitle();
+  // escape endings play their Part 2 stinger before returning to title
+  if(state.ending && !stingDone){ startStinger(); return; }
+  gotoTitle();
 });
 refreshTitle();
 setupTouch();
@@ -2476,6 +2586,12 @@ const NS = {
   openKeypad, kpPress, kpSubmit, closeKeypad, openPiano, pressPianoNote, closePiano,
   saveGame, loadStoredSave, clearSave, snapshot, applySnapshot, resetWorld,
   retryFromCaught(){ if(milestoneSnap) applySnapshot(milestoneSnap); state.mode='playing'; },
+  /* Part 2 stinger hooks */
+  startStinger, advanceStinger, STING,
+  get sting(){ return { stage:stingStage, full:stingFull,
+    shown:stingTextEl.textContent, done:stingDone,
+    cardShown:!stingCardEl.classList.contains('hidden'),
+    overlayShown:!stingOverlay.classList.contains('hidden') }; },
   getMilestone(){ return milestoneSnap; },
   debugGive(kind){
     if(kind==='torch') inv.torch=true;
