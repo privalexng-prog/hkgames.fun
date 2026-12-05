@@ -12,13 +12,20 @@
     -webkit-tap-highlight-color:transparent; }
   #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#04040a; }
   canvas#game { image-rendering:pixelated; image-rendering:crisp-edges; background:#000;
-    max-width:100vw; max-height:100vh; }
+    /* Fit the 16:9 stage inside the *dynamic* viewport: dvh/dvw track the
+       area actually visible on mobile (plain vh is the large, toolbar-hidden
+       height on mobile Safari, which pushed the stage off-screen). The
+       script's fitStage() refines this with exact visualViewport pixels. */
+    width:min(100vw, 177.78vh); height:min(100vh, 56.25vw);
+    width:min(100dvw, 177.78dvh); height:min(100dvh, 56.25dvw); }
   /* ---------- top-right buttons ---------- */
-  .sysbtn { position:fixed; top:10px; z-index:40; width:44px; height:44px; border-radius:8px;
+  .sysbtn { position:fixed; top:calc(10px + env(safe-area-inset-top, 0px)); z-index:40; width:44px; height:44px; border-radius:8px;
     background:rgba(16,18,32,.72); border:2px solid #3a3f5c; color:#e8eaf4; font-size:20px;
     display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .sysbtn:active { background:rgba(50,56,90,.85); }
-  #btnPause { right:64px; } #btnMute { right:10px; } #btnMap { right:118px; }
+  #btnPause { right:calc(64px + env(safe-area-inset-right, 0px)); }
+  #btnMute { right:calc(10px + env(safe-area-inset-right, 0px)); }
+  #btnMap { right:calc(118px + env(safe-area-inset-right, 0px)); }
   /* ---------- toast ---------- */
   #toast { position:fixed; left:50%; bottom:12%; transform:translateX(-50%) translateY(20px);
     background:rgba(8,8,18,.92); border:2px solid #565d85; color:#f2ead8; padding:10px 18px;
@@ -33,8 +40,16 @@
   #banner.show { opacity:1; }
   #banner small { display:block; font-size:.5em; letter-spacing:4px; color:#9aa0bd; margin-top:4px; }
   /* ---------- overlays (title / note / caught) ---------- */
-  .overlay { position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; text-align:center; padding:20px; }
+  .overlay { position:fixed; left:0; top:0; width:100%; height:100vh; height:100dvh; z-index:60;
+    display:flex; text-align:center; padding:20px;
+    overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+  /* Centre via auto margins on the overlay's single child (multi-child
+     overlays wrap their content in .col). Unlike justify-content:center,
+     auto margins never clip tall content: when a panel is taller than the
+     screen the margins collapse to 0 and the overlay scrolls from the top,
+     so everything stays reachable on short landscape phones. */
+  .overlay > * { margin:auto; flex-shrink:0; max-width:100%; }
+  .col { display:flex; flex-direction:column; align-items:center; text-align:center; max-width:100%; }
   .hidden { display:none !important; }
   #titleScreen { background:
     radial-gradient(ellipse 60% 34% at 50% 88%, rgba(150,16,26,.16) 0%, rgba(150,16,26,0) 70%),
@@ -59,6 +74,8 @@
   #noteOverlay { background:rgba(0,0,0,.72); z-index:70; }
   #notePaper { background:linear-gradient(175deg,#efe6cc 0%,#e3d7b4 55%,#d9cba0 100%);
     color:#2c2416; max-width:min(520px,88vw); padding:30px 30px 24px; border-radius:2px;
+    max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+    overflow-y:auto; touch-action:pan-y;
     box-shadow:0 18px 50px rgba(0,0,0,.8); transform:rotate(-1.2deg);
     font-family:"PingFang HK","Microsoft JhengHei",serif; text-align:left; }
   #notePaper h3 { font-size:15px; letter-spacing:3px; color:#7a5c22; margin-bottom:12px; }
@@ -72,7 +89,7 @@
   /* ---------- touch controls ---------- */
   #touchUI { position:fixed; inset:0; z-index:35; pointer-events:none; display:none; }
   body.touch #touchUI { display:block; }
-  #joyBase { position:absolute; left:26px; bottom:26px; width:124px; height:124px; border-radius:50%;
+  #joyBase { position:absolute; left:calc(26px + env(safe-area-inset-left, 0px)); bottom:calc(26px + env(safe-area-inset-bottom, 0px)); width:124px; height:124px; border-radius:50%;
     background:rgba(20,22,40,.35); border:2px solid rgba(140,148,190,.45); pointer-events:auto; }
   #joyKnob { position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
     background:rgba(90,98,140,.55); border:2px solid rgba(190,196,225,.6);
@@ -82,10 +99,10 @@
     background:rgba(20,22,40,.42); border:2px solid rgba(140,148,190,.5);
     font-family:inherit; letter-spacing:1px; }
   .tbtn.on { background:rgba(120,40,50,.55); }
-  #btnE { right:30px; bottom:34px; width:88px; height:88px; font-size:30px; font-weight:bold; }
-  #btnRun { right:134px; bottom:26px; width:58px; height:58px; font-size:12px; }
-  #btnCracker { right:134px; bottom:92px; width:52px; height:52px; font-size:20px; }
-  #btnBox { right:36px; bottom:140px; width:52px; height:52px; font-size:20px; }
+  #btnE { right:calc(30px + env(safe-area-inset-right, 0px)); bottom:calc(34px + env(safe-area-inset-bottom, 0px)); width:88px; height:88px; font-size:30px; font-weight:bold; }
+  #btnRun { right:calc(134px + env(safe-area-inset-right, 0px)); bottom:calc(26px + env(safe-area-inset-bottom, 0px)); width:58px; height:58px; font-size:12px; }
+  #btnCracker { right:calc(134px + env(safe-area-inset-right, 0px)); bottom:calc(92px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; font-size:20px; }
+  #btnBox { right:calc(36px + env(safe-area-inset-right, 0px)); bottom:calc(140px + env(safe-area-inset-bottom, 0px)); width:52px; height:52px; font-size:20px; }
   /* ---------- PA announcement (post-power set-piece) ---------- */
   #paOverlay { background:rgba(0,0,0,.9); z-index:87; cursor:pointer; }
   #paText { color:#d8d2ba; font-size:clamp(16px,3.4vw,23px); letter-spacing:2px;
@@ -114,7 +131,9 @@
   #btnE.glow { animation:epulse 0.9s ease-in-out infinite; border-color:#ffe9a8; color:#ffe9a8; }
   @keyframes epulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,233,168,.0);} 50% { box-shadow:0 0 18px 4px rgba(255,233,168,.55);} }
   .panel { background:rgba(10,11,24,.96); border:2px solid #565d85; border-radius:10px;
-    padding:22px 22px 18px; max-width:min(430px,92vw); box-shadow:0 18px 50px rgba(0,0,0,.85); }
+    padding:22px 22px 18px; max-width:min(430px,92vw); box-shadow:0 18px 50px rgba(0,0,0,.85);
+    max-height:calc(100vh - 24px); max-height:calc(100dvh - 24px);
+    overflow-y:auto; touch-action:pan-y; }
   .panel .ptitle { letter-spacing:4px; color:#e9e4d2; font-size:17px; margin-bottom:14px; text-align:center; }
   #kpDisplay { background:#05050e; border:2px solid #3a3f5c; color:#ffe9a8; font-size:26px;
     letter-spacing:10px; text-align:center; padding:10px 6px; border-radius:6px; margin-bottom:14px;
@@ -171,7 +190,8 @@
   #mapOverlay { background:rgba(2,3,10,.85); z-index:65; }
   #mapPanel { max-width:min(940px,96vw); }
   #mapCanvas { display:block; margin:0 auto; background:#0d1128; border:2px solid #4a5170;
-    max-width:92vw; height:auto; image-rendering:pixelated; }
+    max-width:100%; max-height:calc(100vh - 215px); max-height:calc(100dvh - 215px);
+    width:auto; height:auto; image-rendering:pixelated; }
   #mapFloorBtns { display:flex; gap:10px; justify-content:center; margin-bottom:12px; }
   #mapFloorBtns .kpbtn { padding:8px 26px; font-size:15px; }
   #mapFloorBtns .kpbtn.on { background:#2a3050; border-color:#ffe9a8; color:#ffe9a8; }
@@ -195,6 +215,59 @@
   #sosBtn { margin-top:12px; }
   #sosBtn:active { background:#3a3050; border-color:#ffe9a8; }
   #sosPanel .bigbtn { display:block; margin-left:auto; margin-right:auto; }
+  /* ---------- short viewports (landscape phones, ~360–500px tall) ----------
+     Compact the title screen and panels so they fit whole on screen;
+     anything still taller scrolls safely inside its overlay/panel. */
+  @media (max-height: 500px) {
+    .overlay { padding:10px; }
+    #titleScreen .clock { margin-bottom:4px; font-size:12px; }
+    #titleScreen h1 { font-size:clamp(34px, 13vh, 56px); letter-spacing:8px; }
+    #titleScreen h2 { margin-top:2px; }
+    #titleScreen .tag { margin-top:8px; }
+    .bigbtn { margin-top:14px; padding:10px 34px; font-size:17px; }
+    #btnContinue { margin-top:10px; }
+    #modeRow { margin-top:12px; }
+    .modebtn { padding:8px 18px; }
+    #hardHint { margin-top:6px; }
+    #titleScreen .howto { margin-top:12px; line-height:1.65; }
+    .panel { padding:14px 16px 12px; }
+    .panel .ptitle { margin-bottom:8px; font-size:15px; }
+    .panel .bigbtn { margin-top:10px; padding:8px 26px; font-size:14px; }
+    #kpDisplay { font-size:22px; padding:6px; margin-bottom:10px; }
+    #kpGrid { gap:6px; }
+    .kpbtn { min-height:44px; padding:8px 0; }
+    .pkey { height:84px; }
+    #pianoScore { margin-bottom:8px; line-height:1.7; }
+    #notePaper { padding:20px 22px 16px; }
+    #notePaper p { line-height:1.75; }
+    #mapFloorBtns { margin-bottom:8px; }
+    #mapHint { margin-top:6px; }
+    #mapPanel .bigbtn { margin-top:10px; }
+    #bottleMsg, #sosMsg { line-height:1.7; margin-bottom:8px; }
+    .bbtn { height:84px; }
+    #sosPattern { margin:4px 0 8px; min-height:34px; font-size:26px; }
+    #sosBtn { margin-top:8px; }
+    #stingText, #prologueText { min-height:0; }
+    #paText { min-height:0; }
+    #endTitle { margin-bottom:8px; }
+    #endBody { line-height:1.9; }
+    #endStats { margin-top:10px; }
+    #caughtOverlay p { line-height:1.9; }
+    #caughtNote { margin:4px 0 12px; }
+  }
+  /* very short viewports (small phones in landscape): tighten further so
+     even the title screen fits whole without scrolling */
+  @media (max-height: 400px) {
+    #titleScreen .clock { font-size:11px; margin-bottom:2px; }
+    #titleScreen h1 { font-size:clamp(28px, 10vh, 40px); letter-spacing:6px; line-height:1.1; }
+    #titleScreen h2 { font-size:16px; letter-spacing:7px; }
+    #titleScreen .tag { font-size:12px; margin-top:4px; }
+    .bigbtn { margin-top:8px; padding:8px 30px; font-size:15px; }
+    #modeRow { margin-top:6px; }
+    .modebtn { padding:6px 14px; font-size:13px; min-height:44px; }
+    #hardHint { font-size:11px; margin-top:4px; }
+    #titleScreen .howto { margin-top:6px; line-height:1.45; font-size:12px; }
+  }
 </style>
 </head>
 <body>
@@ -216,6 +289,7 @@
 </div>
 
 <div id="titleScreen" class="overlay">
+ <div class="col">
   <div class="clock">23:47 · SCHOOL LOCKED · BATTERY 8%</div>
   <h1>夜校</h1>
   <h2>NIGHT SCHOOL</h2>
@@ -233,6 +307,7 @@
     <b>F</b> 掟爆竹 · <b>G</b> 放音樂盒 — 引開佢（佢望住你嗰陣，爆竹唔會令佢分心）<br>
     <span style="color:#767c99">手機：橫置 + 左搖桿 + 右 E 掣</span>
   </div>
+ </div>
 </div>
 
 <div id="noteOverlay" class="overlay hidden">
@@ -241,9 +316,11 @@
 </div>
 
 <div id="caughtOverlay" class="overlay">
+ <div class="col">
   <p>你醒返嚟……<br>但枱底，多咗一張唔屬於你嘅字條。<br><span class="sub">07:00 · 4A 課室 · 好似只係一場夢</span></p>
   <div id="caughtNote"></div>
   <button class="bigbtn" id="btnRetry">再 入 夜 校</button>
+ </div>
 </div>
 
 
@@ -304,29 +381,37 @@
 </div>
 
 <div id="endOverlay" class="overlay hidden">
+ <div class="col">
   <div id="endTitle"></div>
   <p id="endBody"></p>
   <div id="endStats"></div>
   <button class="bigbtn" id="btnEndTitle">回 到 標 題</button>
+ </div>
 </div>
 
 <div id="stingOverlay" class="overlay hidden">
+ <div class="col">
   <p id="stingText"></p>
   <div id="stingCard" class="hidden">
     <div id="stingCardTitle">《夜校 II》</div>
     <div id="stingCardSub">敬 請 期 待</div>
   </div>
   <div id="stingHint">— 點擊 / 撳 E 繼續 —</div>
+ </div>
 </div>
 
 <div id="prologueOverlay" class="overlay hidden">
+ <div class="col">
   <p id="prologueText"></p>
   <div id="prologueHint">— 點擊 / 撳 E 繼續 —</div>
+ </div>
 </div>
 
 <div id="paOverlay" class="overlay hidden">
+ <div class="col">
   <p id="paText"></p>
   <div id="paHint">— 學校廣播 · SCHOOL PA —</div>
+ </div>
 </div>
 
 <div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
@@ -1188,6 +1273,31 @@ function checkOrientation(){
   state.rotatePaused = rot;
 }
 addEventListener('resize', checkOrientation);
+
+/* ---------------- stage fit (mobile layout) ----------------
+   Fit the stage to the *visible* viewport. On mobile Safari the CSS vh
+   unit is the large (toolbar-hidden) height, so a canvas sized from vh
+   alone can be taller than the visible area and its top/bottom — HUD
+   included — are cut off. visualViewport reports the region actually on
+   screen: size the 16:9 stage to fit inside it exactly and pin the wrap
+   over that rect. Internal render resolution (960x540) is untouched —
+   only the displayed size changes. */
+const wrapEl = document.getElementById('wrap');
+function fitStage(){
+  const vv = window.visualViewport || null;
+  const w = vv ? vv.width : innerWidth;
+  const h = vv ? vv.height : innerHeight;
+  if(!(w > 0) || !(h > 0)) return;
+  const s = Math.min(w / VW, h / VH);
+  canvas.style.width = Math.max(1, Math.floor(VW * s)) + 'px';
+  canvas.style.height = Math.max(1, Math.floor(VH * s)) + 'px';
+  wrapEl.style.top = (vv ? vv.offsetTop : 0) + 'px';
+  wrapEl.style.height = h + 'px';
+}
+addEventListener('resize', fitStage);
+addEventListener('orientationchange', ()=>{ fitStage(); setTimeout(fitStage, 250); });
+if(window.visualViewport) visualViewport.addEventListener('resize', fitStage);
+fitStage();
 
 /* ---------------- UI helpers ---------------- */
 const toastEl=document.getElementById('toast');
