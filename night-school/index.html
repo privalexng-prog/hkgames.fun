@@ -169,6 +169,24 @@
   #mapFloorBtns .kpbtn.on { background:#2a3050; border-color:#ffe9a8; color:#ffe9a8; }
   #mapHint { text-align:center; color:#9aa0bd; font-size:12px; margin-top:10px; letter-spacing:2px; }
   #mapPanel .bigbtn { display:block; margin:14px auto 0; }
+  /* ---------- Extended Cut: bottle puzzle + SOS ---------- */
+  #bottleMsg { text-align:center; color:#9aa0bd; letter-spacing:2px; font-size:13px; line-height:2; margin-bottom:14px; }
+  #bottleRow { display:flex; gap:8px; justify-content:center; }
+  .bbtn { width:56px; height:96px; border-radius:8px 8px 5px 5px; border:2px solid #4a5170;
+    color:#f2ead8; font-family:inherit; cursor:pointer; position:relative; padding-top:26px; }
+  .bbtn .bnum { display:block; font-size:22px; font-weight:bold; }
+  .bbtn .blab { display:block; font-size:10px; letter-spacing:1px; margin-top:4px; color:#dfe4f5; }
+  .bbtn.done { opacity:.45; border-color:#3f7a3a; }
+  .bbtn:active { filter:brightness(1.3); }
+  #bottlePanel.bad { animation:kpshake .3s linear; }
+  #sosPattern { text-align:center; font-size:30px; letter-spacing:6px; color:#565d85;
+    font-family:"Courier New",monospace; margin:8px 0 12px; min-height:40px; }
+  #sosPattern .done { color:#ffe9a8; text-shadow:0 0 12px rgba(255,233,168,.7); }
+  #sosPattern .cur { color:#e8eaf4; text-decoration:underline; }
+  #sosMsg { text-align:center; color:#9aa0bd; letter-spacing:2px; font-size:13px; line-height:2; margin-bottom:6px; }
+  #sosBtn { margin-top:12px; }
+  #sosBtn:active { background:#3a3050; border-color:#ffe9a8; }
+  #sosPanel .bigbtn { display:block; margin-left:auto; margin-right:auto; }
 </style>
 </head>
 <body>
@@ -247,10 +265,30 @@
     <div id="mapFloorBtns">
       <button class="kpbtn fn" id="mapBtnG">G/F 地下</button>
       <button class="kpbtn fn" id="mapBtn1">1/F 一樓</button>
+      <button class="kpbtn fn" id="mapBtnR">天台 ROOF</button>
     </div>
     <canvas id="mapCanvas" width="880" height="484"></canvas>
     <div id="mapHint">▲ 你嘅位置 · ◎ 而家嘅目標 · 撳 M / Esc 關閉地圖</div>
     <button class="bigbtn" id="mapClose">關 閉</button>
+  </div>
+</div>
+
+<div id="bottleOverlay" class="overlay hidden">
+  <div class="panel" id="bottlePanel">
+    <div class="ptitle">實驗枱 — 試劑瓶排序</div>
+    <div id="bottleMsg">守則：由最靜（最細編號）排到最爆（最大編號）<br>順住編號㩒落去，㩒錯會好大聲…</div>
+    <div id="bottleRow"></div>
+    <button class="bigbtn" id="bottleClose">離 開</button>
+  </div>
+</div>
+
+<div id="sosOverlay" class="overlay hidden">
+  <div class="panel" id="sosPanel">
+    <div class="ptitle">天台泛光燈 — 發 SOS 求救信號</div>
+    <div id="sosPattern"></div>
+    <div id="sosMsg">短撳 E / 掣 = ·（點）　長撳（㩒實）= −（劃）<br>撳錯會由嗰個字母重新嚟過。對面街嘅權叔會睇到㗎…</div>
+    <button class="bigbtn" id="sosBtn">㩒 實 發 信 號</button>
+    <button class="bigbtn" id="sosCancel">停 手</button>
   </div>
 </div>
 
@@ -289,6 +327,12 @@
    Story pass: the full 1999 concept (琳 the monitress, the Collector
    in the class photo, the guard reveal) integrated into all lore
    notes, a New-Game prologue card and seat-07 framing.
+   Extended Cut: canteen + 阿聰 NPC quest, science lab bottle puzzle,
+   electrical room (fuse → office power, floodlight lever), rooftop
+   SOS rescue ending (4th ending), and per-run randomisation — the
+   desk code (photo date), safe code (Lam's phone password), piano
+   melody, lab bottle numbers and light item placement are generated
+   from a seed each New Game and stored in the (now v3) run save.
    Single file, no external assets. See night-school-proposal.pdf.
    ===================================================================== */
 
@@ -337,10 +381,14 @@ function buildGF(){
   rectT(g, 26, 1, 38, 7, T.FLOOR);   // 校務處 general office
   rectT(g, 20, 13, 38, 20, T.FLOOR); // 禮堂 assembly hall
   rectT(g, 28, 19, 38, 20, T.STAGE); // 禮堂舞台 stage
+  rectT(g, 1, 1, 13, 7, T.FLOOR);    // 飯堂 canteen (Extended Cut)
+  rectT(g, 16, 1, 24, 7, T.FLOOR);   // 電機房 electrical room (Extended Cut)
   // doors (in the y=8 / y=12 wall rows)
   setT(g,32,8,T.DOOR);                       // office door
   setT(g,5,12,T.DOOR); setT(g,11,12,T.DOOR); // entrance hall doors
   setT(g,24,12,T.DOOR_LOCKED); setT(g,33,12,T.DOOR_LOCKED);// hall doors — locked until the brass key
+  setT(g,7,8,T.DOOR);                        // canteen door
+  setT(g,20,8,T.DOOR_LOCKED);                // electrical room door — keycard
   // main gate on the south wall of the entrance hall
   setT(g,6,21,T.GATE); setT(g,7,21,T.GATE); setT(g,8,21,T.GATE);
   setT(g,38,10,T.STAIR);                     // staircase (east end)
@@ -353,6 +401,17 @@ function buildGF(){
   setT(g,28,3,T.PROP); setT(g,29,3,T.PROP); setT(g,34,5,T.PROP); // office desks
   setT(g,22,17,T.PROP); setT(g,23,17,T.PROP);// stacked chairs in hall
   setT(g,33,20,T.PROP);                      // 1999 班相 photo board (on stage)
+  // canteen: kitchen stoves along the back wall, serving counter row
+  // （阿聰 hides under the middle counter tile), tables, clinic cabinet
+  setT(g,2,1,T.PROP); setT(g,3,1,T.PROP); setT(g,10,1,T.PROP); setT(g,11,1,T.PROP);
+  setT(g,2,3,T.PROP); setT(g,3,3,T.PROP); setT(g,4,3,T.PROP);
+  setT(g,5,3,T.PROP); // ← 阿聰's counter
+  setT(g,6,3,T.PROP); setT(g,7,3,T.PROP);
+  setT(g,3,5,T.PROP); setT(g,6,5,T.PROP); setT(g,9,5,T.PROP); // tables
+  setT(g,13,5,T.PROP);                       // 醫療櫃 clinic cabinet
+  // electrical room: fuse box + floodlight lever on the north wall, generators
+  setT(g,20,1,T.PROP); setT(g,22,1,T.PROP);
+  setT(g,17,3,T.PROP); setT(g,23,5,T.PROP);
   pruneWalls(g);
   return g;
 }
@@ -364,13 +423,22 @@ function build1F(){
   rectT(g, 29, 1, 38, 7, T.FLOOR);   // 音樂室 music room
   rectT(g, 16, 13, 22, 18, T.FLOOR); // 校工儲物室 caretaker closet
   rectT(g, 29, 13, 38, 20, T.FLOOR); // 洗手間 toilets
+  rectT(g, 1, 13, 14, 20, T.FLOOR);  // 科學實驗室 science lab (Extended Cut)
+  // lab prep room: an inner room (x11-14, y13-15) sealed by a wall with
+  // a single locked door — opened by solving the bottle puzzle.
+  setT(g,10,13,T.WALL); setT(g,10,15,T.WALL);
+  setT(g,10,16,T.WALL); setT(g,11,16,T.WALL); setT(g,12,16,T.WALL);
+  setT(g,13,16,T.WALL); setT(g,14,16,T.WALL);
+  setT(g,10,14,T.DOOR_LOCKED);               // prep room door
   // doors
   setT(g,6,8,T.DOOR_LOCKED);                 // classroom door — locked!
   setT(g,20,8,T.DOOR);                       // library door
   setT(g,33,8,T.DOOR);                       // music room door
   setT(g,19,12,T.DOOR);                      // closet door
   setT(g,33,12,T.DOOR);                      // toilets door
+  setT(g,7,12,T.DOOR);                       // lab door
   setT(g,38,10,T.STAIR);                     // staircase (east end)
+  setT(g,2,10,T.STAIR);                      // roof staircase (west end)
   // lockers along the corridor north wall (x3)
   setT(g,10,8,T.LOCKER); setT(g,23,8,T.LOCKER); setT(g,36,8,T.LOCKER);
   // classroom props: teacher desk (holds the spare key) + student desks
@@ -391,10 +459,27 @@ function build1F(){
   // toilets: sinks + cubicles
   setT(g,30,13,T.PROP); setT(g,31,13,T.PROP);
   setT(g,30,19,T.PROP); setT(g,32,19,T.PROP); setT(g,34,19,T.PROP); setT(g,36,19,T.PROP);
+  // lab: safety-rules board, benches (3,15 is the bottle bench), sinks row
+  setT(g,1,13,T.PROP);
+  setT(g,2,15,T.PROP); setT(g,3,15,T.PROP); setT(g,4,15,T.PROP);
+  setT(g,6,18,T.PROP); setT(g,7,18,T.PROP); setT(g,8,18,T.PROP);
+  // music room: Lam's old phone left on a side desk near the piano
+  setT(g,33,6,T.PROP);
   pruneWalls(g);
   return g;
 }
-const MAPS = [buildGF(), build1F()];
+function buildRoof(){
+  const g = new Array(MW*MH).fill(T.WALL);
+  rectT(g, 8, 6, 31, 15, T.FLOOR);   // 天台 rooftop slab (Extended Cut)
+  setT(g,10,14,T.STAIR);             // roof staircase (links to 1/F west end)
+  setT(g,12,7,T.PROP); setT(g,13,7,T.PROP); // water tanks
+  setT(g,25,8,T.PROP);               // water tank
+  setT(g,20,7,T.PROP);               // 泛光燈 floodlight
+  setT(g,28,13,T.PROP);              // air-con unit / pipes
+  pruneWalls(g);
+  return g;
+}
+const MAPS = [buildGF(), build1F(), buildRoof()];
 function tileAt(f,x,y){
   if(x<0||y<0||x>=MW||y>=MH) return T.WALL;
   return MAPS[f][y*MW+x];
@@ -405,12 +490,16 @@ const ROOMS = [
   { f:0, x0:1,  y0:9,  x1:38, y1:11, zh:'走廊', en:'CORRIDOR · G/F' },
   { f:0, x0:26, y0:1,  x1:38, y1:7,  zh:'校務處', en:'GENERAL OFFICE' },
   { f:0, x0:20, y0:13, x1:38, y1:20, zh:'禮堂', en:'ASSEMBLY HALL' },
+  { f:0, x0:1,  y0:1,  x1:13, y1:7,  zh:'飯堂', en:'CANTEEN' },
+  { f:0, x0:16, y0:1,  x1:24, y1:7,  zh:'電機房', en:'ELECTRICAL ROOM' },
   { f:1, x0:1,  y0:1,  x1:12, y1:7,  zh:'4A 課室', en:'CLASSROOM 4A' },
   { f:1, x0:1,  y0:9,  x1:38, y1:11, zh:'走廊', en:'CORRIDOR · 1/F' },
   { f:1, x0:15, y0:1,  x1:26, y1:7,  zh:'圖書館', en:'LIBRARY' },
   { f:1, x0:29, y0:1,  x1:38, y1:7,  zh:'音樂室', en:'MUSIC ROOM' },
   { f:1, x0:16, y0:13, x1:22, y1:18, zh:'校工儲物室', en:'CARETAKER CLOSET' },
   { f:1, x0:29, y0:13, x1:38, y1:20, zh:'洗手間', en:'TOILETS' },
+  { f:1, x0:1,  y0:13, x1:14, y1:20, zh:'科學實驗室', en:'SCIENCE LAB' },
+  { f:2, x0:8,  y0:6,  x1:31, y1:15, zh:'天台', en:'ROOFTOP' },
 ];
 function roomAt(f,x,y){
   for(const r of ROOMS) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return r;
@@ -420,6 +509,9 @@ function roomAt(f,x,y){
 const GHOST_BANNED = [
   { f:1, x0:29, y0:13, x1:38, y1:20 }, // toilets
   { f:1, x0:16, y0:13, x1:22, y1:18 }, // caretaker closet
+  { f:2, x0:0,  y0:0,  x1:39, y1:21 }, // the whole rooftop — she never goes up;
+                                       // the SOS sequence is timed pressure
+                                       // (battery drain), not a chase
 ];
 function ghostBanned(f,x,y){
   for(const r of GHOST_BANNED) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return true;
@@ -439,10 +531,21 @@ function walkableGhost(f,x,y){
   return false;
 }
 
+/* Stair pairings: "f,x,y" of a STAIR tile → the STAIR tile it lands on.
+   STAIR_ARRIVE gives the walkable tile a traveller steps OUT onto.   */
+const STAIR_LINKS = {
+  '0,38,10':[1,38,10], '1,38,10':[0,38,10],   // main staircase G/F ↔ 1/F
+  '1,2,10':[2,10,14],  '2,10,14':[1,2,10],    // roof staircase 1/F ↔ roof
+};
+const STAIR_ARRIVE = {
+  '0,38,10':[1,37,10], '1,38,10':[0,37,10],
+  '1,2,10':[2,11,14],  '2,10,14':[1,3,10],
+};
 /* ---------------- pathfinding (BFS, stairs link the floors) ----------------
-   Nodes are (f,x,y). The two STAIR tiles are linked, so a path may cross
-   floors. Returns an array of nodes from start (exclusive) to goal
-   (inclusive), or null when unreachable. mode: 'player' | 'ghost'.     */
+   Nodes are (f,x,y). STAIR tiles are linked via STAIR_LINKS, so a path
+   may cross floors (including up to the roof). Returns an array of
+   nodes from start (exclusive) to goal (inclusive), or null when
+   unreachable. mode: 'player' | 'ghost'.     */
 function bfsPath(f0,x0,y0, f1,x1,y1, mode){
   const walk = mode==='ghost' ? walkableGhost : walkablePlayer;
   if(!walk(f1,x1,y1)) return null;
@@ -452,7 +555,10 @@ function bfsPath(f0,x0,y0, f1,x1,y1, mode){
   while(q.length){
     const [f,x,y] = q.shift();
     const nb = [[f,x+1,y],[f,x-1,y],[f,x,y+1],[f,x,y-1]];
-    if(tileAt(f,x,y)===T.STAIR) nb.push([1-f, 38, 10]); // stair link
+    if(tileAt(f,x,y)===T.STAIR){
+      const link=STAIR_LINKS[f+','+x+','+y];
+      if(link) nb.push(link); // stair link
+    }
     for(const [nf,nx,ny] of nb){
       const k=key(nf,nx,ny);
       if(prev.has(k)) continue;
@@ -511,18 +617,68 @@ const PROPS = {
   '1,36,1': { kind:'piano', label:'鋼琴' },
   '1,37,1': { kind:'piano', label:'鋼琴' },
   '0,13,13': { kind:'memorial', label:'1999 紀念角' },
+  // Extended Cut props
+  '0,5,3':  { kind:'cong',     label:'阿聰（匿喺枱底）' },
+  '0,13,5': { kind:'clinic',   label:'醫療櫃' },
+  '0,20,1': { kind:'fusebox',  label:'電掣箱' },
+  '0,22,1': { kind:'lever',    label:'泛光燈電閘' },
+  '1,3,15': { kind:'labbench', label:'實驗枱（試劑瓶）' },
+  '1,33,6': { kind:'phone',    label:'琳嘅舊手機' },
+  '2,20,7': { kind:'floodlight', label:'泛光燈' },
 };
-/* Locked doors and the inventory key that opens each. */
+/* Locked doors and the inventory key that opens each. A door with
+   needProg instead of key opens when a puzzle flag is set (the lab
+   prep room, unlocked by the bottle puzzle). */
 const LOCKED_DOORS = [
   { f:1, x:6,  y:8,  key:'spareKey', flag:'doorUnlocked', label:'課室門' },
   { f:0, x:24, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
   { f:0, x:33, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
+  { f:0, x:20, y:8,  key:'keycard',  flag:'elecUnlocked', label:'電機房門' },
+  { f:1, x:10, y:14, needProg:'bottlesSolved', flag:'prepUnlocked', label:'準備室門' },
 ];
 function lockedDoorAt(f,x,y){ return LOCKED_DOORS.find(d=>d.f===f&&d.x===x&&d.y===y) || null; }
-/* Puzzle codes & the piano melody (indices into the 8 piano keys C..C'). */
-const DESK_CODE = '1411';   // 班相拍攝日期 11月14日 → 日+月 (DDMM), spelt out in the notes
-const SAFE_CODE = '199941'; // 畢業年份 1999 + 班別 4A (A=1) → 41, spelt out in the notes
-const MELODY = [4,2,1,0];   // Sol Mi Re Do （簡譜 5 3 2 1)
+/* ---------------- per-run randomisation (Extended Cut) ----------------
+   Every New Game generates a RUN from a fresh seed: the class photo's
+   date (→ the desk code), Lam's phone password (→ the safe code), the
+   piano melody, the lab bottle numbering, and light item-placement
+   shuffles. The RUN is stored inside the run's save, so Continue
+   restores the SAME run's values — and every clue text in the game is
+   rendered from the RUN, so a run is always solvable from in-game
+   information alone. rngFor is a small deterministic PRNG (mulberry32
+   over a salted seed) so a seed fully determines a run.              */
+function rngFor(seed, salt){
+  let a = ((seed>>>0) ^ Math.imul(salt|0, 0x9E3779B9)) >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a>>>15), 1 | a);
+    t = (t + Math.imul(t ^ (t>>>7), 61 | t)) ^ t;
+    return ((t ^ (t>>>14)) >>> 0) / 4294967296;
+  };
+}
+const MELODY_SET = [ // all strictly descending — Lam's diary calls the
+  [4,2,1,0], [5,3,2,0], [6,4,2,1],   // tune "walking down stairs", and
+  [7,5,3,1], [3,2,1,0], [5,4,3,2],   // every candidate keeps that true
+];
+function genRun(seed){
+  const r = rngFor(seed, 101);
+  const months = [9,10,11,12,1,2,3,4,5,6]; // the school year, Sep–Jun
+  const photoMonth = months[Math.floor(r()*months.length)];
+  const photoDay = 1 + Math.floor(r()*28);
+  const pad2 = n => String(n).padStart(2,'0');
+  const safeCode = String(Math.floor(r()*1000000)).padStart(6,'0');
+  const melody = MELODY_SET[Math.floor(r()*MELODY_SET.length)].slice();
+  const bottleNums = [1,2,3,4,5]; // hazard number carried by bench slot i
+  for(let i=bottleNums.length-1;i>0;i--){
+    const j=Math.floor(r()*(i+1));
+    [bottleNums[i],bottleNums[j]]=[bottleNums[j],bottleNums[i]];
+  }
+  return { seed:seed>>>0, photoDay, photoMonth,
+    photoYear: photoMonth>=9 ? 2026 : 2027,
+    deskCode: pad2(photoDay)+pad2(photoMonth),
+    safeCode, melody, bottleNums };
+}
+let RUN = genRun(19990630); // boot default; New Game re-rolls it
+function newRun(seed){ RUN = genRun(seed); }
 const NOTE_NAMES = ['C','D','E','F','G','A','B','C′'];
 const JIANPU = ['1','2','3','4','5','6','7','1̇'];
 const CLS_NAME = { lit:'文學', sci:'科學', hist:'歷史', comic:'漫畫' };
@@ -542,25 +698,45 @@ let selMode  = 'normal';
 let PICKUPS = [];
 function buildPickups(){
   const hard = gameMode==='hard';
+  // Light per-run placement shuffle (Extended Cut): loose batteries and
+  // the three library books pick one of a few preset spots per run,
+  // derived deterministically from the run seed so a Continue restores
+  // the same layout. Story-critical items stay fixed.
+  const sh = rngFor(RUN.seed, 777);
+  const pick = arr => arr[Math.floor(sh()*arr.length)];
+  const batRoomSpot = pick([[10,5],[2,2],[11,6]]);
+  const batWcSpot   = pick([[30,14],[37,14],[31,17]]);
+  const bookLitSpot = pick([[25,6],[20,3]]);
+  const bookSciSpot = pick([[17,4],[24,6]]);
+  const bookHistSpot= pick([[21,6],[18,6]]);
+  // 阿聰's inhaler: by the canteen clinic cabinet in normal mode; in
+  // HARD it slipped all the way to the far east end of the G/F
+  // corridor — right on her patrol route by the staircase.
+  const inhalerSpot = hard ? [0,36,10] : [0,12,6];
   PICKUPS = [
     { id:'torch',    f:1, x:20, y:14, kind:'torch',       name:'手電筒', taken:false },
     { id:'screw',    f:1, x:19, y:17, kind:'screwdriver', name:'螺絲批', taken:false },
-    { id:'bat_room', f:1, x:10, y:5,  kind:'battery',     name:'電池', taken:false },
-    { id:'bat_wc',   f:1, x:30, y:14, kind:'battery',     name:'電池', taken:false },
-    { id:'book_lit', f:1, x:25, y:6,  kind:'book', cls:'lit',  name:'《飄》', taken:false },
-    { id:'book_sci', f:1, x:17, y:4,  kind:'book', cls:'sci',  name:'《宇宙探索》', taken:false },
-    { id:'book_hist',f:1, x:21, y:6,  kind:'book', cls:'hist', name:'《香港史話》', taken:false },
+    { id:'bat_room', f:1, x:batRoomSpot[0], y:batRoomSpot[1], kind:'battery', name:'電池', taken:false },
+    { id:'bat_wc',   f:1, x:batWcSpot[0],   y:batWcSpot[1],   kind:'battery', name:'電池', taken:false },
+    { id:'book_lit', f:1, x:bookLitSpot[0], y:bookLitSpot[1], kind:'book', cls:'lit',  name:'《飄》', taken:false },
+    { id:'book_sci', f:1, x:bookSciSpot[0], y:bookSciSpot[1], kind:'book', cls:'sci',  name:'《宇宙探索》', taken:false },
+    { id:'book_hist',f:1, x:bookHistSpot[0],y:bookHistSpot[1],kind:'book', cls:'hist', name:'《香港史話》', taken:false },
     { id:'scoreB',   f:1, x:30, y:6,  kind:'scoreB',      name:'樂譜（下半）', taken:false },
     { id:'note_music', f:1, x:31, y:6, kind:'note', noteId:'music',  name:'練琴日記', taken:false },
     { id:'note_wc',  f:1, x:37, y:14, kind:'note', noteId:'toilet', name:'濕透的字條', taken:false },
     { id:'bat_lib1', f:1, x:25, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
     { id:'bat_lib2', f:1, x:26, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
     { id:'scoreA',   f:1, x:26, y:3,  kind:'scoreA',      name:'樂譜（上半）', taken:false, dormant:true },
+    // Extended Cut pickups
+    { id:'inhaler',  f:inhalerSpot[0], x:inhalerSpot[1], y:inhalerSpot[2], kind:'inhaler', name:'吸入器', taken:false },
+    { id:'fuse',     f:1, x:13, y:14, kind:'fuse',        name:'保險絲', taken:false },
+    { id:'bat_lab',  f:1, x:12, y:15, kind:'battery',     name:'電池', taken:false },
   ];
   if(hard){
-    // HARD: batteries are scarce — the classroom battery and one of the
-    // two cabinet batteries are gone (2 left in the whole school).
-    PICKUPS = PICKUPS.filter(p=>p.id!=='bat_room' && p.id!=='bat_lib2');
+    // HARD: batteries are scarce — the classroom battery, one of the
+    // two cabinet batteries and the lab battery are gone (2 left in
+    // the whole school: toilets + one cabinet battery).
+    PICKUPS = PICKUPS.filter(p=>p.id!=='bat_room' && p.id!=='bat_lib2' && p.id!=='bat_lab');
     // …but two extra pages of the 1999 story exist only in HARD mode,
     // tucked off the speedrun path as exploration rewards.
     PICKUPS.push(
@@ -576,6 +752,7 @@ const NOTE_SPOTS = [
   { f:1, x:3,  y:3,  id:'classmate', label:'睇同學字條' },
   { f:1, x:17, y:16, id:'caretaker', label:'睇校工字條' },
   { f:0, x:28, y:3,  id:'office',    label:'睇校務處字條' },
+  { f:1, x:1,  y:13, id:'labnote',   label:'睇實驗室守則' },
 ];
 /* Extra light sources cut into the darkness mask (tile coords, centres). */
 const LIGHTS = [
@@ -588,28 +765,48 @@ const LIGHTS = [
   { f:1, x:33, y:12, r:60, type:'exit' },  // toilets door
   { f:1, x:38, y:10, r:66, type:'exit' },  // stairs 1/F
   { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
+  { f:0, x:7,  y:8,  r:60, type:'exit' },  // canteen door
+  { f:0, x:20, y:8,  r:60, type:'exit' },  // electrical room door
+  { f:1, x:7,  y:12, r:60, type:'exit' },  // lab door
+  { f:1, x:2,  y:10, r:60, type:'exit' },  // roof staircase, 1/F end
 ];
 /* The lore notes (8 in normal mode, +2 in HARD → x/10) + two uncounted
    readables (classphoto = desk-code source, thankyou = true-ending,
    photoafter = the changed photo once the badge is hung).         */
 const NOTES = {
-  classmate:{ title:'字條 — 同班同學留低', body:'（呢張字條壓喺你張枱嘅枱底，紙邊黃晒，\n字跡舊到唔似呢個年代嘅人寫嘅。）\n「如果你睇到呢張字條，即係你都瞓過頭。\n唔使驚，我嗰陣都係咁。坐 07 號位嘅，特別易俾人留低。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：3 月 5 日 → 0503）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。\n望得太耐，佢會望返你。」' },
+  classmate:{ title:'字條 — 同班同學留低', body:'（呢張字條壓喺你張枱嘅枱底，紙邊黃晒，\n字跡舊到唔似呢個年代嘅人寫嘅。）\n「如果你睇到呢張字條，即係你都瞓過頭。\n唔使驚，我嗰陣都係咁。坐 07 號位嘅，特別易俾人留低。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：2 月 30 日 → 3002——二月冇 30 號，呢個純粹係例子。）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。\n望得太耐，佢會望返你。」' },
   caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n我晚晚收工前都放返齊——唔知點解，總有人用得着。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔使驚，嗰個女仔唔會搞你。\n佢喺度行嚟行去，係趕人走咋。\n真正要驚嘅，唔係佢。 — 校工權叔」' },
   librarian:{ title:'還書櫃入面 — 圖書館老師字條', body:'「同學：肯將啲書放返啱，先係真正鍾意書嘅人。\n櫃入面有兩粒電池，同半張樂譜，送俾你。\n樂譜係 1999 年嗰位林同學留低嘅——佢係 4A 班長，\n成日嚟借琴譜，話畢業禮嗰晚要彈俾全班聽。\n畢業禮之後，就冇人再見過佢。\n學校話佢離家出走……佢阿媽嚟問嗰陣，我唔敢出聲。\n唉，唔講喇。小心啲，夜晚唔好留咁夜。」' },
-  music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯：\nSol、Mi、Re、Do——好似落樓梯咁，一步一步落去。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n綵排嗰日，禮堂熄剩一盞燈，照住張班相。\n我企喺台上面數——數咗好多次，都唔啱數。\n……唔諗喇。畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
-  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 41 個學生，面孔都好清楚——\n除咗一個。前排一個女仔，成塊面俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚班長章嘅影。\n相框隔籬有個空勾，本來應該掛住嗰枚章。\n\n你數咗兩次：相入面，係 41 個學生。\n但相框隔籬塊班別牌寫住：\n「1999 年 · 4A 班 · 全班 40 人」\n多咗嗰一個……係邊個？\n仲有，每次你數到最後一排，視線總係滑開——\n好似嗰度有啲嘢，你對眼唔肯停低。\n\n相框背面仲寫住一行細字，字跡好急：\n「校務處保險箱密碼 = 畢業年份 + 班別數字。\n我哋係 1999 年畢業，4A 班（A=1）……即係 1999 加 41。\n張相入面嗰塊面，係我自己刮花嘅。\n佢要攞走邊個，先要睇清楚邊個——我唔俾佢睇。\n邊個搵返我枚班長章，邊個就幫我畢業。 — 琳」' },
+  music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯——\n好似落樓梯咁，一級一級，慢慢落去。\n成首樂譜我抄好咗，唔怕唔記得。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n綵排嗰日，禮堂熄剩一盞燈，照住張班相。\n我企喺台上面數——數咗好多次，都唔啱數。\n……唔諗喇。畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
+  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 41 個學生，面孔都好清楚——\n除咗一個。前排一個女仔，成塊面俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚班長章嘅影。\n相框隔籬有個空勾，本來應該掛住嗰枚章。\n\n你數咗兩次：相入面，係 41 個學生。\n但相框隔籬塊班別牌寫住：\n「1999 年 · 4A 班 · 全班 40 人」\n多咗嗰一個……係邊個？\n仲有，每次你數到最後一排，視線總係滑開——\n好似嗰度有啲嘢，你對眼唔肯停低。\n\n相框背面仲寫住一行細字，字跡好急：\n「校務處保險箱密碼，嗰年校務處改咗——改做我部手機嘅密碼。\n部手機我留咗喺音樂室，密碼寫咗喺入面嘅備忘，費事唔記得。\n張相入面嗰塊面，係我自己刮花嘅。\n佢要攞走邊個，先要睇清楚邊個——我唔俾佢睇。\n邊個搵返我枚班長章，邊個就幫我畢業。 — 琳」' },
   memorial:{ title:'1999 紀念角', body:'銅牌上面刻住：「紀念一位未能畢業的同學。」\n銅牌下面，俾人用原子筆加咗一句，\n字跡好舊，但一筆一劃都好用力：\n「佢唔係唔見咗。佢只係仲未放學。\n晚晚，佢都仲喺度行。」' },
   toilet:{ title:'濕透的字條 — 洗手間地下', body:'字跡化開晒，勉強睇到幾行：\n「……畢業禮嗰朝，我將我枚班長章收喺最後一格水箱後面，\n諗住典禮完咗返嚟拎……點知嗰晚，我返唔到嚟。\n如果有人見到——章後面刻住我個名，琳。\n幫我掛返去禮堂張班相隔籬個空勾度。唔該。」' },
-  office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼沿用舊例——畢業年份 + 班別數字。\n今年畢業班：1999 年 · 4A（A=1）。\n即係 1999 加 41，自己計。 — 校務處」\n\n便箋背面，仲有一行字。唔係校務處嘅字跡——\n係你成晚見到嗰種，舊舊哋、一筆一劃嘅字：\n「開咗保險箱，拎咗鎖匙，就即刻走，唔好返轉頭。\n最後同你講多次：成晚追住你嗰個，係我。\n我唔係捉你——我係推你走。\n佢企喺張相入面，望住成間學校。\n你行得慢，佢就會望實你。\n走啦。唔好俾佢記住你塊面。 — 琳」' },
+  office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼，唔再用年份班別喇。\n嗰年改咗做 4A 班長琳部手機嘅密碼——主任話：\n『佢唔會唔記得自己密碼。』\n部手機喺音樂室，密碼寫咗喺入面，自己去睇。 — 校務處」\n\n便箋背面，仲有一行字。唔係校務處嘅字跡——\n係你成晚見到嗰種，舊舊哋、一筆一劃嘅字：\n「開咗保險箱，拎咗鎖匙，就即刻走，唔好返轉頭。\n最後同你講多次：成晚追住你嗰個，係我。\n我唔係捉你——我係推你走。\n佢企喺張相入面，望住成間學校。\n你行得慢，佢就會望實你。\n走啦。唔好俾佢記住你塊面。 — 琳」' },
   hallstage:{ title:'舞台邊的字條 — 1999 年畢業禮綵排', body:'「綵排完，成班人走晒，得返我一個喺舞台邊執嘢。\n禮堂啲燈突然熄剩一盞，照住張班相。\n我企喺台上面，逐塊面數：39、40、41……\n我哋班，得 40 個人。\n多咗嗰個，企喺最後一排——好高，着住西裝，\n一隻手搭住排尾嗰個男仔膊頭。\n嗰個男仔，三月嗰陣明明已經『轉咗校』，\n但成班人都唔記得佢幾時走、點解走。\n相入面，佢個樣老咗廿幾年。\n\n我嗰晚返屋企，將自己塊面，用𠝹刀刮走咗。\n如果佢要喺張相度攞人——攞唔到一個冇面嘅人。\n呢張字條壓喺舞台邊，希望以後有人睇到：\n相入面嘅嘢，會記住邊個望過佢。 — 琳」' },
-  officedesk:{ title:'壓喺枱底的字條 — 校務處 1999 年備忘', body:'「6 月 30 日，畢業禮當日：\n4A 班班長林同學，典禮前話返課室拎返啲嘢，\n之後冇再出現，亦冇上台拎畢業證書。\n家長嚟學校問過三次。最後一次，佢阿媽企喺大閘門口，\n由入夜等到天光，望住禮堂方向，講咗句：\n『佢件校服仲喺屋企，點會唔見？』\n\n對外統一口徑：該生離家出走，事件與學校無關。\n東翼 4A 課室即日起封存——對外稱『裝修』，不得開啟。\n本備忘毋須存檔。保險箱密碼維持舊例：\n畢業年份 + 班別數字。此事，到此為止。 — 校務處主任」\n\n字條邊緣俾人撕走咗一截，最尾嗰行只剩半句：\n「……唔係唔見咗，係唔俾走……」' },
-  classphoto:{ title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 2026 年 11 月 14 日 · 校慶開放日」\n\n相框隔籬，仲釘住一張黃晒嘅舊座位表——\n1999 年 · 4A 班。就係呢間房。\n40 個位，每個位都有個名。\n07 號位俾人用舊墨水圈到紙都就嚟穿，\n隔籬寫住一個名：琳。\n07 號位……即係你而家坐緊嗰個位。' },
+  officedesk:{ title:'壓喺枱底的字條 — 校務處 1999 年備忘', body:'「6 月 30 日，畢業禮當日：\n4A 班班長林同學，典禮前話返課室拎返啲嘢，\n之後冇再出現，亦冇上台拎畢業證書。\n家長嚟學校問過三次。最後一次，佢阿媽企喺大閘門口，\n由入夜等到天光，望住禮堂方向，講咗句：\n『佢件校服仲喺屋企，點會唔見？』\n\n對外統一口徑：該生離家出走，事件與學校無關。\n東翼 4A 課室即日起封存——對外稱『裝修』，不得開啟。\n本備忘毋須存檔。保險箱密碼，已改用班長林同學嘅手機密碼\n——主任話：『佢唔會唔記得自己密碼。』此事，到此為止。 — 校務處主任」\n\n字條邊緣俾人撕走咗一截，最尾嗰行只剩半句：\n「……唔係唔見咗，係唔俾走……」' },
+  labnote:{ title:'實驗室守則 — 黐喺實驗枱邊', body:'「實驗室守則第三條：試劑瓶全部有危險度編號。\n用完要排返好——由最靜（最細號）排到最爆（最大號），\n順住編號㩒落去，準備室個電子鎖就會開。\n㩒錯會好大聲，成層都聽到。唔好亂試。 — 實驗室管理員」\n\n守則下面，俾人用鉛筆加咗一句，字跡好舊：\n「保險絲我收咗喺準備室。夜晚如果停電，記得裝返。 — 琳」' },
   thankyou:{ title:'班相隔籬 — 多咗一張字條', body:'你將班長章掛返上空勾嗰一刻，走廊嘅喊聲停咗。\n班相入面，嗰張俾人刮花咗嘅面，慢慢變返清楚——\n係一個笑住嘅女仔。\n\n相框下面，多咗一張細細嘅字條：\n「成晚追住你、趕你入櫃、趕你出門嗰個，係我。\n唔好嬲。我唔趕你，佢就會見到你。\n你係第一個，將我塊面帶返嚟嘅人。\n多謝你，我可以畢業喇。 — 琳」' },
   /* After the badge is hung, the photo itself has changed — the face
      that came back is NOT hers, and someone tall is standing behind
      the back row who was not in the photo before. (Part 2 seed.)    */
-  photoafter:{ title:'1999 班相 — 再睇一次', body:'嗰張俾人刮花嘅面，已經變返清楚——\n一個笑住嘅女仔。\n但你望耐啲，心入面忽然好肯定：\n唔係佢。成晚守住呢間學校嗰個，唔係相入面呢個女仔。\n\n同埋……最後一排後面，陰影入面，\n多咗一個好高嘅男人，企喺全班身後。\n你好肯定：頭先張相，冇呢個人。\n\n相框背面嗰行字仲喺度：\n「保險箱密碼 = 畢業年份 + 班別數字（1999 + 41）。」' },
+  photoafter:{ title:'1999 班相 — 再睇一次', body:'嗰張俾人刮花嘅面，已經變返清楚——\n一個笑住嘅女仔。\n但你望耐啲，心入面忽然好肯定：\n唔係佢。成晚守住呢間學校嗰個，唔係相入面呢個女仔。\n\n同埋……最後一排後面，陰影入面，\n多咗一個好高嘅男人，企喺全班身後。\n你好肯定：頭先張相，冇呢個人。\n\n相框背面嗰行字仲喺度：\n「保險箱密碼——去音樂室，睇返我部手機。」' },
 };
+/* Dynamic readables — rendered from the current RUN, so their contents
+   (the photo's date, Lam's phone password) always match the codes the
+   run actually uses. */
+function classphotoNote(){
+  return { title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 '+RUN.photoYear+' 年 '+RUN.photoMonth+' 月 '+RUN.photoDay+' 日 · 校慶開放日」\n\n相框隔籬，仲釘住一張黃晒嘅舊座位表——\n1999 年 · 4A 班。就係呢間房。\n40 個位，每個位都有個名。\n07 號位俾人用舊墨水圈到紙都就嚟穿，\n隔籬寫住一個名：琳。\n07 號位……即係你而家坐緊嗰個位。' };
+}
+function phoneNote(){
+  return { title:'琳嘅舊手機 — 1999 年嘅款', body:'音樂室角落，一部舊到唔識形容嘅手機，竟然仲有少少電。\nmon 上面得一個備忘，係佢自己打俾自己嘅：\n\n「手機密碼：'+RUN.safeCode+'\n唔好再唔記得喇，琳。」\n\n（校務處嗰個保險箱，用的就係呢個密碼。）' };
+}
+function congNote1(){
+  const where = gameMode==='hard'
+    ? '支吸入器唔知跌咗去邊……好似跌咗喺走廊嗰邊……'
+    : '支吸入器跌咗……好似喺飯堂醫療櫃嗰邊……';
+  return { title:'枱底 — 有人？', body:'你蹲低一睇——有個男仔匿喺飯堂枱底，\n塊面青晒，呼吸一啖一啖，扯晒蝦咁。\n\n「我……我叫阿聰。我有哮喘……\n'+where+'\n唔該你……幫我搵返嚟……」' };
+}
+const CONG_NOTE2 = { title:'阿聰 — 飯堂枱底', body:'阿聰吸咗兩啖，呼吸慢慢定返落嚟。\n\n「多謝……呢張卡俾你。我家姐係風紀，\n佢將電機房張匙卡留咗俾我傍身。\n\n頭先……頭先有個着紅裙嘅姐姐，喺飯堂門口，\n將一個好高好高嘅黑影推走咗。\n如果唔係佢，我一早……\n你信我，嗰個姐姐唔係壞人。」\n\n獲得：電機房匙卡 🪪' };
 const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office'];
 /* HARD mode adds two more pages of the story (counter becomes x/10). */
 const LORE_NOTES_HARD = ['hallstage','officedesk'];
@@ -631,26 +828,41 @@ const state = {
 let inv, prog;
 function freshInv(){ return { torch:false, screwdriver:false, spareKey:false,
   brassKey:false, gateKey:false, badge:false, scoreA:false, scoreB:false,
+  inhaler:false, keycard:false, fuse:false,
   books:[], batteries:0 }; }
 function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:false,
   booksShelved:0, cabinetOpened:false, pianoSolved:false, badgeGot:false,
-  badgeHung:false, safeOpened:false, notes:new Set() }; }
+  badgeHung:false, safeOpened:false, notes:new Set(),
+  congMet:false, cardGot:false, bottlesSolved:false, prepUnlocked:false,
+  elecUnlocked:false, fuseInstalled:false, floodPowered:false }; }
 inv = freshInv(); prog = freshProg();
 function getObjective(){
   if(state.ending) return '完';
-  if(inv.gateKey) return '目標：去地下大閘 — 逃出夜校！';
+  if(inv.gateKey) return prog.floodPowered
+    ? '目標：去大閘逃出——或者上天台，用泛光燈打 SOS！'
+    : '目標：去地下大閘 — 逃出夜校！';
   if(!prog.deskOpen) return '目標：搜查 4A 課室 — 開教師枱抽屜（密碼喺班相度）';
   if(!prog.doorUnlocked) return '目標：用後備鎖匙開課室門';
   if(!inv.torch) return '目標：去校工儲物室，執起手電筒';
   if(!prog.cabinetOpened) return '目標：圖書館 — 將 3 本書放返啱書架，開還書櫃';
+  if(!prog.cardGot) return inv.inhaler
+    ? '目標：飯堂 — 將吸入器俾返阿聰'
+    : '目標：飯堂 — 幫阿聰搵返支吸入器';
+  if(!prog.bottlesSolved) return '目標：科學實驗室 — 排好試劑瓶，開準備室';
+  if(!inv.fuse && !prog.fuseInstalled) return '目標：實驗室準備室 — 拎保險絲';
   if(!prog.pianoSolved) return '目標：音樂室 — 集齊兩半樂譜，彈出旋律';
   if(!inv.brassKey) return '目標：開樂器櫃，拎黃銅鎖匙';
-  if(!prog.safeOpened) return '目標：禮堂班相有保險箱密碼提示 — 再去校務處開保險箱';
+  if(inv.badge && !prog.badgeHung) return '目標：禮堂 — 將班長章掛返上班相';
+  if(!prog.fuseInstalled) return '目標：電機房 — 裝返保險絲，恢復校務處供電';
+  if(!prog.safeOpened) return '目標：校務處開保險箱（密碼喺琳部手機度）';
   return '目標：去校務處開保險箱';
 }
-/* How many main-chain steps are done — she speeds up per step. */
+/* How many main-chain steps are done — she speeds up per step.
+   Extended Cut chain: desk · library · 阿聰 · bottles · piano ·
+   fuse · safe = up to 7 steps of escalation. */
 function chainDone(){ return (prog.deskOpen?1:0)+(prog.cabinetOpened?1:0)
-  +(prog.pianoSolved?1:0)+(prog.safeOpened?1:0); }
+  +(prog.cardGot?1:0)+(prog.bottlesSolved?1:0)+(prog.pianoSolved?1:0)
+  +(prog.fuseInstalled?1:0)+(prog.safeOpened?1:0); }
 /* Speed multiplier. Normal: +8% per solved step. HARD: +25% base from
    the very start, and +12% per solved step on top of that. */
 function ghostMul(){ return gameMode==='hard' ? 1.25 + 0.12*chainDone()
@@ -682,13 +894,17 @@ const SAVE_KEY_HARD = 'night_school_save_hard_v1';
 function saveKey(m){ return (m||gameMode)==='hard' ? SAVE_KEY_HARD : SAVE_KEY; }
 let milestoneSnap = null;
 function snapshot(){
-  return { v:2, mode:gameMode,
+  return { v:3, mode:gameMode, run:{ ...RUN, melody:RUN.melody.slice(), bottleNums:RUN.bottleNums.slice() },
     inv:{ ...inv, books:inv.books.slice() },
     prog:{ deskOpen:prog.deskOpen, doorUnlocked:prog.doorUnlocked,
       hallUnlocked:prog.hallUnlocked, booksShelved:prog.booksShelved,
       cabinetOpened:prog.cabinetOpened, pianoSolved:prog.pianoSolved,
       badgeGot:prog.badgeGot, badgeHung:prog.badgeHung,
-      safeOpened:prog.safeOpened, notes:[...prog.notes] },
+      safeOpened:prog.safeOpened, notes:[...prog.notes],
+      congMet:prog.congMet, cardGot:prog.cardGot,
+      bottlesSolved:prog.bottlesSolved, prepUnlocked:prog.prepUnlocked,
+      elecUnlocked:prog.elecUnlocked, fuseInstalled:prog.fuseInstalled,
+      floodPowered:prog.floodPowered },
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
     battery, survived:state.survived };
@@ -698,7 +914,16 @@ function saveGame(){
   try { localStorage.setItem(saveKey(), JSON.stringify(milestoneSnap)); } catch(e){}
 }
 function loadStoredSave(m){
-  try { const s=localStorage.getItem(saveKey(m)); return s?JSON.parse(s):null; }
+  try {
+    const s=localStorage.getItem(saveKey(m));
+    if(!s) return null;
+    const parsed=JSON.parse(s);
+    // Extended Cut saves are v3 (they carry the run seed + new areas).
+    // A stale pre-Extended-Cut save is ignored gracefully — it simply
+    // doesn't appear as a Continue, and can never crash the new build.
+    if(!parsed || parsed.v!==3 || !parsed.run) return null;
+    return parsed;
+  }
   catch(e){ return null; }
 }
 function clearSave(m){
@@ -707,6 +932,7 @@ function clearSave(m){
 }
 function applySnapshot(s){
   if(s.mode) gameMode = s.mode; // a save always restores its own mode
+  if(s.run) RUN = { ...s.run, melody:(s.run.melody||[]).slice(), bottleNums:(s.run.bottleNums||[]).slice() };
   resetWorld();
   inv = { ...freshInv(), ...s.inv, books:(s.inv.books||[]).slice() };
   prog = { ...freshProg(), ...s.prog, notes:new Set(s.prog.notes||[]) };
@@ -714,8 +940,8 @@ function applySnapshot(s){
     if(s.taken.includes(p.id)) p.taken=true;
     p.dormant = s.dormant.includes(p.id);
   }
-  if(prog.doorUnlocked) MAPS[1][8*MW+6]=T.DOOR;
-  if(prog.hallUnlocked){ MAPS[0][12*MW+24]=T.DOOR; MAPS[0][12*MW+33]=T.DOOR; }
+  for(const d of LOCKED_DOORS)
+    if(prog[d.flag]) MAPS[d.f][d.y*MW+d.x]=T.DOOR;
   battery = s.battery; state.survived = s.survived||0;
   // Holding the gate key with the badge unhung means the finale is live.
   state.finale = !!(inv.gateKey && !prog.badgeHung);
@@ -828,12 +1054,18 @@ addEventListener('keydown', e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
   if(prologueActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePrologue(); return; }
+  if(sosActive){
+    if(e.key==='Escape'){ closeSOS(); return; }
+    if((e.key.toLowerCase()==='e' || e.key==='Enter') && !e.repeat) sosDown();
+    return;
+  }
   if(state.mode==='keypad'){ keypadKey(e); return; }
   if(state.mode==='piano'){ pianoKey(e); return; }
+  if(state.mode==='bottles'){ bottleKey(e); return; }
   if(state.mapOpen){
     if(e.key==='Escape' || e.key.toLowerCase()==='m') closeMap();
-    else if(e.key==='ArrowLeft') setMapFloor(0);
-    else if(e.key==='ArrowRight') setMapFloor(1);
+    else if(e.key==='ArrowLeft') setMapFloor((state.mapFloor+2)%3);
+    else if(e.key==='ArrowRight') setMapFloor((state.mapFloor+1)%3);
     return;
   }
   if(e.key.toLowerCase()==='m' && state.mode==='playing'){ openMap(); return; }
@@ -845,7 +1077,10 @@ addEventListener('keydown', e=>{
   }
   if(e.key==='Escape' && state.mode==='note') closeNote();
 });
-addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e=>{
+  keys[e.key.toLowerCase()] = false;
+  if(sosActive && (e.key.toLowerCase()==='e' || e.key==='Enter')) sosUp();
+});
 /* touch: joystick + buttons */
 const joy = { active:false, id:null, dx:0, dy:0 };
 let touchRun = false;
@@ -887,7 +1122,9 @@ function setupTouch(){
   }
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
+    if(sosActive){ sosDown(); return; }
     if(state.mode==='note') closeNote(); else interactQueued=true; }, {passive:false});
+  btnE.addEventListener('touchend', e=>{ if(sosActive) sosUp(); }, {passive:false});
   const btnRun=document.getElementById('btnRun');
   btnRun.addEventListener('touchstart', e=>{ e.preventDefault();
     touchRun=!touchRun; btnRun.classList.toggle('on',touchRun); }, {passive:false});
@@ -958,16 +1195,29 @@ const mctx=mapCanvas.getContext('2d');
    same chain as getObjective(). */
 function objectiveTarget(){
   if(state.ending) return null;
-  if(inv.gateKey) return { f:0, x:7, y:21 };                    // 大閘 — 走！
+  if(inv.gateKey){
+    if(prog.floodPowered && player.f===2) return { f:2, x:20, y:7 }; // 天台泛光燈
+    return { f:0, x:7, y:21 };                    // 大閘 — 走！
+  }
   if(!prog.deskOpen) return { f:1, x:5, y:1 };                  // 教師枱抽屜
   if(!prog.doorUnlocked) return { f:1, x:6, y:8 };              // 課室門
   if(!inv.torch) return { f:1, x:20, y:14 };                    // 校工儲物室 · 電筒
   if(!prog.cabinetOpened) return { f:1, x:26, y:1 };            // 圖書館還書櫃
+  if(!prog.cardGot){
+    if(!inv.inhaler){
+      const inh=PICKUPS.find(p=>p.id==='inhaler');
+      if(inh && !inh.taken) return { f:inh.f, x:inh.x, y:inh.y }; // 吸入器
+    }
+    return { f:0, x:5, y:3 };                                   // 飯堂 · 阿聰
+  }
+  if(!prog.bottlesSolved) return { f:1, x:3, y:15 };            // 實驗枱試劑瓶
+  if(!inv.fuse && !prog.fuseInstalled) return { f:1, x:13, y:14 }; // 準備室 · 保險絲
   if(!prog.pianoSolved) return { f:1, x:36, y:1 };              // 音樂室鋼琴
   if(!inv.brassKey) return { f:1, x:29, y:1 };                  // 樂器櫃
   if(inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將班長章掛返上班相
   if(!prog.badgeGot && inv.screwdriver && prog.hallUnlocked && prog.notes.has('photo'))
     return { f:1, x:36, y:19 };                                 // 最後一格廁格 · 班長章
+  if(!prog.fuseInstalled) return { f:0, x:20, y:1 };           // 電機房電掣箱
   if(!prog.safeOpened) return { f:0, x:37, y:1 };               // 校務處保險箱
   return { f:0, x:37, y:1 };
 }
@@ -997,11 +1247,13 @@ document.getElementById('btnMap').addEventListener('click', ()=>{
 document.getElementById('mapClose').addEventListener('click', closeMap);
 document.getElementById('mapBtnG').addEventListener('click', ()=>setMapFloor(0));
 document.getElementById('mapBtn1').addEventListener('click', ()=>setMapFloor(1));
+document.getElementById('mapBtnR').addEventListener('click', ()=>setMapFloor(2));
 mapOverlay.addEventListener('click', e=>{ if(e.target===mapOverlay) closeMap(); });
 function drawMap(){
   const f=state.mapFloor, S=22; // px per tile → 880 x 484 canvas
   document.getElementById('mapBtnG').classList.toggle('on', f===0);
   document.getElementById('mapBtn1').classList.toggle('on', f===1);
+  document.getElementById('mapBtnR').classList.toggle('on', f===2);
   // blueprint ground + grid
   mctx.fillStyle='#0d1128'; mctx.fillRect(0,0,880,484);
   mctx.strokeStyle='rgba(90,110,190,.16)'; mctx.lineWidth=1;
@@ -1031,7 +1283,9 @@ function drawMap(){
     mctx.fillStyle='#dfe4f5'; mctx.fillText(r.zh, cx, cy+6);
   }
   mctx.font='11px monospace'; mctx.fillStyle='#8b93b8';
-  mctx.fillText('樓梯 STAIRS', 38.5*S, 8.6*S);
+  mctx.textAlign='center';
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++)
+    if(g[y*MW+x]===T.STAIR) mctx.fillText('樓梯 STAIRS', (x+0.5)*S, Math.max(10,(y-0.35)*S));
   // objective pin — a pulsing ring on the target tile (this floor only)
   const tgt=objectiveTarget();
   if(tgt && tgt.f===f){
@@ -1062,12 +1316,15 @@ const btnEEl = document.getElementById('btnE');
 
 /* ---------------- world reset / flow ---------------- */
 function resetWorld(){
-  MAPS[0]=buildGF(); MAPS[1]=build1F();
+  MAPS[0]=buildGF(); MAPS[1]=build1F(); MAPS[2]=buildRoof();
   buildPickups();
   inv=freshInv(); prog=freshProg();
   battery=100; state.time=0; state.survived=0; state.seenGhost=false;
   state.ending=null; state.finale=false; state.finaleBeat=false; state.cryT=0;
   state.mode='title'; state.paused=false; state._warnedBattery=false;
+  sosActive=false; sosIdx=0; bottleProg=0;
+  document.getElementById('sosOverlay').classList.add('hidden');
+  document.getElementById('bottleOverlay').classList.add('hidden');
   state.mapOpen=false; state.mapFloor=0; mapOverlay.classList.add('hidden');
   player.f=SPAWN.f; player.x=SPAWN.x; player.y=SPAWN.y; player.dir='down';
   player.hidden=false; player.hiddenLocker=null; player.moving=false;
@@ -1145,7 +1402,7 @@ function kpPress(d){
   if(kpBuf.length<6){ kpBuf+=d; blip(880,0.05,'square',0.06); updateKpDisplay(); }
 }
 function kpSubmit(){
-  const want = kpCtx==='desk' ? DESK_CODE : SAFE_CODE;
+  const want = kpCtx==='desk' ? RUN.deskCode : RUN.safeCode;
   if(kpBuf===want){
     const ctxName=kpCtx; closeKeypad();
     if(ctxName==='desk') onDeskOpened(); else onSafeOpened();
@@ -1205,7 +1462,7 @@ function closePiano(){
 }
 function updatePianoUI(){
   const el=document.getElementById('pianoScore');
-  const parts=MELODY.map((n,i)=>{
+  const parts=RUN.melody.map((n,i)=>{
     const s=JIANPU[n]+' ('+NOTE_NAMES[n]+')';
     return i<pianoProg ? '<span class="done">'+s+' ✓</span>' : s;
   });
@@ -1218,9 +1475,9 @@ function pressPianoNote(i){
   const kids=document.getElementById('pianoKeys').children;
   if(kids && kids[i]){ kids[i].classList.add('hit');
     setTimeout(()=>kids[i].classList.remove('hit'),160); }
-  if(i===MELODY[pianoProg]){
+  if(i===RUN.melody[pianoProg]){
     pianoProg++; updatePianoUI();
-    if(pianoProg>=MELODY.length){
+    if(pianoProg>=RUN.melody.length){
       prog.pianoSolved=true;
       closePiano();
       blip(523,0.3,'triangle',0.15);
@@ -1247,6 +1504,114 @@ function pianoKey(e){
 document.getElementById('pianoClose').addEventListener('click', closePiano);
 buildPianoKeys();
 
+/* ---------------- bottle puzzle (science lab, Extended Cut) --------------
+   Five reagent bottles stand on the bench in fixed slots; each run
+   shuffles which hazard number (1-5) each slot carries (RUN.bottleNums).
+   The safety rules say: order them from quietest to most explosive —
+   i.e. press the slots in ascending hazard-number order. The numbers
+   are printed on the bottles themselves, so any run is fair.        */
+let bottleProg=0;
+const BOTTLE_COLS=['#a33327','#2e7d4f','#31517d','#7a6a2f','#5a3b7a'];
+function openBottles(){
+  bottleProg=0; state.mode='bottles'; buildBottleRow();
+  document.getElementById('bottleOverlay').classList.remove('hidden');
+}
+function closeBottles(){
+  document.getElementById('bottleOverlay').classList.add('hidden');
+  if(state.mode==='bottles') state.mode='playing';
+}
+function buildBottleRow(){
+  const row=document.getElementById('bottleRow');
+  row.innerHTML='';
+  RUN.bottleNums.forEach((num,slot)=>{
+    const b=document.createElement('button');
+    b.className='bbtn'+(num<=bottleProg?' done':'');
+    b.style.background=BOTTLE_COLS[num-1];
+    b.innerHTML='<span class="bnum">'+num+'</span><span class="blab">危險度</span>';
+    b.dataset.slot=slot;
+    b.addEventListener('click', ()=>pressBottle(slot));
+    row.appendChild(b);
+  });
+}
+function pressBottle(slot){
+  if(state.mode!=='bottles') return;
+  const num=RUN.bottleNums[slot];
+  blip(300+num*60,0.12,'square',0.07);
+  if(num===bottleProg+1){
+    bottleProg++; buildBottleRow();
+    if(bottleProg>=5){
+      prog.bottlesSolved=true; prog.prepUnlocked=true;
+      MAPS[1][14*MW+10]=T.DOOR; // prep room door releases
+      closeBottles(); sndUnlock(); saveGame();
+      showToast('全部排啱 — 準備室電子鎖「嘟」一聲開咗！',3200);
+    }
+  } else {
+    bottleProg=0; buildBottleRow();
+    const p=document.getElementById('bottlePanel');
+    p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad');
+    noiseHit(0.25,0.3,300);
+    ghostInvestigate(1, 5, 16); // the clatter carries — she comes to look
+    showToast('排錯咗……玻璃聲成層都聽到，佢嚟緊！',2400);
+  }
+}
+function bottleKey(e){
+  if(/^[1-5]$/.test(e.key)) pressBottle(Number(e.key)-1);
+  else if(e.key==='Escape') closeBottles();
+}
+document.getElementById('bottleClose').addEventListener('click', closeBottles);
+
+/* ---------------- SOS mini-game (rooftop floodlight) ----------------
+   During the finale, with the floodlight powered, the player can climb
+   to the roof and flash SOS (··· −−− ···) at the caretaker's flat
+   across the street: short press = dot, hold (≥0.28s) = dash. A wrong
+   symbol restarts the current letter only. She never enters the
+   rooftop — the pressure is the battery draining while you signal.  */
+const SOS_SEQ=[0,0,0, 1,1,1, 0,0,0];
+let sosActive=false, sosIdx=0, sosPressT=0;
+function openSOS(){
+  sosActive=true; sosIdx=0; sosPressT=0;
+  document.getElementById('sosOverlay').classList.remove('hidden');
+  updateSOSUI();
+}
+function closeSOS(){
+  sosActive=false; sosPressT=0;
+  document.getElementById('sosOverlay').classList.add('hidden');
+}
+function updateSOSUI(){
+  const el=document.getElementById('sosPattern');
+  el.innerHTML = SOS_SEQ.map((s,i)=>{
+    const ch = s? '−' : '·';
+    if(i<sosIdx) return '<span class="done">'+ch+'</span>';
+    if(i===sosIdx) return '<span class="cur">'+ch+'</span>';
+    return ch;
+  }).join(' ');
+}
+function sosDown(){
+  if(!sosActive || sosPressT) return;
+  sosPressT=performance.now();
+  blip(1200,0.05,'sine',0.05);
+}
+function sosUp(){
+  if(!sosActive || !sosPressT) return;
+  const held=(performance.now()-sosPressT)/1000;
+  sosPressT=0;
+  const sym = held>=0.28 ? 1 : 0;
+  blip(sym?660:990, sym?0.22:0.09, 'sine', 0.12);
+  if(sym===SOS_SEQ[sosIdx]){
+    sosIdx++; updateSOSUI();
+    if(sosIdx>=SOS_SEQ.length){ closeSOS(); doRescue(); }
+  } else {
+    sosIdx = Math.floor(sosIdx/3)*3; // restart the current letter only
+    noiseHit(0.15,0.15,400);
+    updateSOSUI();
+    showToast('錯咗——由呢個字母重新嚟過',1800);
+  }
+}
+document.getElementById('sosBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); sosDown(); });
+document.getElementById('sosBtn').addEventListener('pointerup', sosUp);
+document.getElementById('sosBtn').addEventListener('pointerleave', ()=>{ if(sosPressT) sosUp(); });
+document.getElementById('sosCancel').addEventListener('click', closeSOS);
+
 /* ---------------- finale & endings ---------------- */
 function triggerFinale(){
   if(prog.badgeHung){
@@ -1260,15 +1625,17 @@ function triggerFinale(){
   sndSting();
   showToast('全校熄燈——佢落嚟喇。跑去大閘！', 3600);
 }
-function doEscape(){
-  state.ending = prog.badgeHung ? 'true' : 'normal';
+function finishEscape(kind){
+  state.ending = kind;
   state.mode='ended';
   clearSave();
-  // Escaping (either ending) unlocks HARD mode — permanently.
+  // Escaping (any ending) unlocks HARD mode — permanently.
   justUnlocked = !meta.unlockedHard;
   if(justUnlocked){ meta.unlockedHard=true; saveMeta(); }
   showEnding();
 }
+function doEscape(){ finishEscape(prog.badgeHung ? 'true' : 'normal'); }
+function doRescue(){ finishEscape('rescue'); }
 function fmtTime(s){
   const m=Math.floor(s/60), ss=Math.floor(s%60);
   return m+':'+String(ss).padStart(2,'0');
@@ -1279,6 +1646,9 @@ function showEnding(){
   if(state.ending==='true'){
     t.textContent='日 出 · 畢 業';
     b.textContent='天光喇。你推開大閘嗰一刻，背後嘅走廊靜靜哋，\n冇腳步聲，冇喊聲——得返雨停之後嘅水滴聲。\n禮堂張班相入面，嗰個女仔笑住，班長章喺陽光下閃咗一閃。\n\n佢終於畢業喇。你都係。';
+  } else if(state.ending==='rescue'){
+    t.textContent='救 援 · 天 光';
+    b.textContent='泛光燈熄咗嗰陣，樓下傳嚟警車聲，仲有權叔把聲。\n阿聰俾消防員包住條毛氈，坐喺救護車邊，冇事。\n你回頭望學校——天台門後面，紅色裙角一閃，就唔見咗。\n\n佢放你走嘅。呢一點，你好肯定。';
   } else {
     t.textContent='你 逃 出 咗';
     b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚班長章，你始終冇搞清楚。';
@@ -1286,6 +1656,7 @@ function showEnding(){
   document.getElementById('endStats').textContent =
     '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/'+loreTotal()
     +(state.ending==='true'?' · 🎖 真結局':'')
+    +(state.ending==='rescue'?' · 🆘 天台結局':'')
     +(gameMode==='hard'?' · 🔴 HARD':'')
     +(justUnlocked?' · 🔓 困難模式解鎖！':'');
   document.getElementById('endOverlay').classList.remove('hidden');
@@ -1344,6 +1715,7 @@ prologueOverlay.addEventListener('click', advancePrologue);
 const STING = {
   normal:'返到屋企，部手機成晚捱到 0%，臨天光自己熄咗。\n你冇理佢，瞓到朝早。\n\n你㩒著部電話——佢自己著返。電量：0%。\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，\n影住你企喺度嘅背脊。\n\n相底下，得一行字：\n「佢唔係唯一一個。」',
   true:'天光之後，你返過去睇多次。\n禮堂張班相隔籬，琳嗰張字條仲喺度——\n但最底，多咗一行字。\n筆跡好急，支筆好似就嚟穿過張紙：\n\n「多謝你。但唔好再喺夜晚返嚟——\n佢醒咗。」',
+  rescue:'警車聲遠遠傳嚟。權叔企喺對面街，\n仰頭望住天台，塊面白晒。\n\n佢第一句唔係問你點解喺度。\n佢話：「十幾年冇人上到嚟喇……」\n停咗一停，先講埋下半句：\n\n「佢放你走咋。」',
   shared:'1999 年嘅畢業相入面，\n企喺最後排嗰個——\n唔係學生。',
 };
 const stingOverlay=document.getElementById('stingOverlay');
@@ -1365,7 +1737,7 @@ function startStinger(){
   stingTextEl.classList.remove('hidden');
   stingOverlay.classList.remove('hidden');
   stingStage=1;
-  stingType(STING[state.ending==='true'?'true':'normal']);
+  stingType(STING[state.ending] || STING.normal);
 }
 function advanceStinger(){
   if(!stingStage) return;
@@ -1474,11 +1846,18 @@ function propInteractable(p){
     case 'cabinet': return {kind:'cabinet', label: prog.cabinetOpened?'還書櫃（已開）':'開還書櫃'};
     case 'instcab': return {kind:'instcab', label: prog.pianoSolved?(inv.brassKey?'樂器櫃（已空）':'拎黃銅鎖匙'):'樂器櫃（鎖住）'};
     case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
-    case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':'開保險箱'};
+    case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':(prog.fuseInstalled?'開保險箱':'保險箱（冇電）')};
     case 'photo': return {kind:'photo', label:(inv.badge&&!prog.badgeHung)?'將班長章掛返上去':'睇 1999 班相'};
     case 'memorial': return {kind:'memorial', label:'睇紀念角'};
     case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
     case 'cubicle': return {kind:'cubicle', label:'廁格'};
+    case 'cong': return {kind:'cong', label: prog.cardGot?'阿聰（匿緊）':(inv.inhaler?'俾吸入器阿聰':'阿聰（枱底有人）')};
+    case 'clinic': return {kind:'clinic', label:'醫療櫃'};
+    case 'fusebox': return {kind:'fusebox', label: prog.fuseInstalled?'電掣箱（已裝保險絲）':(inv.fuse?'裝保險絲':'電掣箱')};
+    case 'lever': return {kind:'lever', label: prog.floodPowered?'泛光燈電閘（已通電）':'拉泛光燈電閘'};
+    case 'labbench': return {kind:'labbench', label: prog.bottlesSolved?'實驗枱（已排好）':'排試劑瓶'};
+    case 'phone': return {kind:'phone', label:'睇琳嘅舊手機'};
+    case 'floodlight': return {kind:'floodlight', label: prog.floodPowered?'泛光燈（打 SOS）':'泛光燈'};
   }
   return {kind:p.kind, label:p.label};
 }
@@ -1494,9 +1873,13 @@ function pickupItem(p){
     case 'book': inv.books.push(p.cls);
       showToast('執起《'+BOOK_DEFS[p.cls].title+'》（'+CLS_NAME[p.cls]+'類）',2400); break;
     case 'scoreA': inv.scoreA=true;
-      showToast('獲得：樂譜（上半）🎼 — 簡譜 5 · 3 …',2600); break;
+      showToast('獲得：樂譜（上半）🎼 — 簡譜 '+JIANPU[RUN.melody[0]]+' · '+JIANPU[RUN.melody[1]]+' …',2600); break;
     case 'scoreB': inv.scoreB=true;
-      showToast('獲得：樂譜（下半）🎼 — 簡譜 … 2 · 1',2600); break;
+      showToast('獲得：樂譜（下半）🎼 — 簡譜 … '+JIANPU[RUN.melody[2]]+' · '+JIANPU[RUN.melody[3]],2600); break;
+    case 'inhaler': inv.inhaler=true;
+      showToast('獲得：哮喘吸入器 🫁 — 快啲俾返阿聰',2600); break;
+    case 'fuse': inv.fuse=true;
+      showToast('獲得：保險絲 🔌 — 拎去電機房裝返',2600); break;
     case 'note': readNote(p.noteId); break;
   }
   if(p.kind!=='note') sndPickup();
@@ -1517,7 +1900,7 @@ function doInteract(){
       if(prog.deskOpen) showToast('教師枱抽屜 — 鎖匙已經拎咗');
       else openKeypad('desk');
       break;
-    case 'classphoto': showNote(NOTES.classphoto); break;
+    case 'classphoto': showNote(classphotoNote()); break;
     case 'shelf': {
       const idx=inv.books.indexOf(it.cls);
       if(idx>=0){
@@ -1560,7 +1943,60 @@ function doInteract(){
       break;
     case 'safe':
       if(prog.safeOpened) showToast('保險箱已經開咗');
+      else if(!prog.fuseInstalled){
+        // Extended Cut: the safe's keypad is dead until the electrical
+        // room fuse restores power to the office wing.
+        sndRattle();
+        showToast('保險箱一啲反應都冇——冇電。\n要先去電機房裝返保險絲，先有電開鎖',3200);
+      }
       else openKeypad('safe');
+      break;
+    case 'cong':
+      if(prog.cardGot){
+        showToast('阿聰：「我匿喺度等天光。你……小心啲。」',2400);
+      } else if(inv.inhaler){
+        inv.inhaler=false; prog.cardGot=true; inv.keycard=true;
+        sndPickup(); saveGame();
+        showNote(CONG_NOTE2);
+      } else {
+        prog.congMet=true;
+        showNote(congNote1());
+      }
+      break;
+    case 'clinic':
+      if(!prog.cardGot && !inv.inhaler)
+        showToast(gameMode==='hard'
+          ? '醫療櫃——紗布、消毒水……吸入器唔喺度，可能跌咗喺走廊嗰邊'
+          : '醫療櫃——紗布、消毒水……吸入器應該就喺附近',2600);
+      else showToast('醫療櫃——得返啲紗布同消毒水');
+      break;
+    case 'fusebox':
+      if(prog.fuseInstalled) showToast('電掣箱——保險絲裝好咗，校務處嗰邊有返電');
+      else if(!inv.fuse){ sndRattle(); showToast('電掣箱——保險絲燒咗，成個座位空嘅。\n要去實驗室準備室拎返粒保險絲',3000); }
+      else {
+        inv.fuse=false; prog.fuseInstalled=true;
+        state.cryT=1.1; // power-surge flicker through the corridor lights
+        sndUnlock(); saveGame();
+        showToast('保險絲裝好——走廊燈閃咗兩下，校務處有返電喇！',3400);
+      }
+      break;
+    case 'lever':
+      if(prog.floodPowered) showToast('泛光燈電閘——已經通咗電');
+      else if(!prog.fuseInstalled){ sndRattle(); showToast('拉落去……冇反應。主電都未恢復，拉嚟都冇用'); }
+      else {
+        prog.floodPowered=true; sndUnlock(); saveGame();
+        showToast('「咔」一聲——天台泛光燈嗰條線，通電喇 💡',3000);
+      }
+      break;
+    case 'labbench':
+      if(prog.bottlesSolved) showToast('試劑瓶排得整整齊齊——準備室已經開咗');
+      else openBottles();
+      break;
+    case 'phone': showNote(phoneNote()); break;
+    case 'floodlight':
+      if(!prog.floodPowered){ sndRattle(); showToast('泛光燈冇電——要去電機房拉返個電閘'); }
+      else if(!state.finale) showToast('泛光燈著咗又熄返。而家開嚟做咩……等真係走投無路嗰陣先用啦');
+      else openSOS();
       break;
     case 'photo':
       if(inv.badge && !prog.badgeHung){
@@ -1590,13 +2026,25 @@ function doInteract(){
 }
 function tryUnlockDoor(door){
   if(prog[door.flag]) return;
+  if(door.needProg){
+    // puzzle-gated door (lab prep room): opens only once its flag is set
+    if(prog[door.needProg]){
+      MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
+      sndUnlock(); saveGame();
+      showToast('咔嚓 — '+door.label+'開咗 🔓', 2600);
+    } else {
+      sndRattle();
+      showToast(door.label+'鎖住 — 電子鎖嚟嘅，要先去實驗枱排好試劑瓶');
+    }
+    return;
+  }
   if(inv[door.key]){
     MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
     sndUnlock(); saveGame();
     showToast('咔嚓 — '+door.label+'開咗 🔓 細聲啲…', 3000);
   } else {
     sndRattle();
-    showToast(door.label+'鎖住咗 — 要搵鎖匙');
+    showToast(door.label+'鎖住咗 — '+(door.key==='keycard'?'要電機房匙卡 🪪':'要搵鎖匙'));
   }
 }
 function enterLocker(it){
@@ -1622,18 +2070,24 @@ function checkStairs(ent, isPlayer){
   if(stairCooldown>0) return;
   const {tx,ty}=tileOf(ent);
   if(tileAt(ent.f,tx,ty)!==T.STAIR) return;
-  ent.f = 1-ent.f;
-  ent.x = 37.5*TILE; ent.y = 10.5*TILE; // arrive beside the other stair tile
+  const arr=STAIR_ARRIVE[ent.f+','+tx+','+ty];
+  if(!arr) return;
+  ent.f = arr[0];
+  ent.x = (arr[1]+0.5)*TILE; ent.y = (arr[2]+0.5)*TILE; // beside the paired stair
   stairCooldown = 0.7;
   if(isPlayer){
     lastRoom=null; // force room banner refresh
-    showToast(ent.f===0 ? '落到地下 G/F' : '上到一樓 1/F', 1400);
+    showToast(ent.f===0 ? '落到地下 G/F' : (ent.f===2 ? '上咗天台 ROOFTOP' : '去到一樓 1/F'), 1400);
     noiseHit(0.05,0.1,600);
   }
 }
 
 /* ---------------- player update ---------------- */
 function updatePlayer(dt){
+  if(sosActive){ // signalling from the roof: stand still, keep the light up
+    player.moving=false; player.running=false; currentPrompt=null;
+    return;
+  }
   if(player.hidden){
     if(interactQueued){ interactQueued=false; doInteract(); }
     currentPrompt = nearestInteractable();
@@ -1942,6 +2396,38 @@ function drawFloorBase(sx,sy,x,y,room){
     if(h<0.3){ ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(sx+6+h*40, sy+8); ctx.lineTo(sx+16+h*40, sy+24); ctx.lineTo(sx+12+h*40, sy+40); ctx.stroke(); }
     return;
   }
+  if(zh==='飯堂'){ // canteen: warm worn tiles, greasy sheen near the counter
+    ctx.fillStyle = ((x+y)%2===0)?'#38312a':'#332c25'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(h<0.2){ ctx.fillStyle='rgba(210,190,150,.06)'; ctx.beginPath(); ctx.ellipse(sx+12+h*60, sy+12+h*50, 7, 4, 0, 0, 7); ctx.fill(); }
+    return;
+  }
+  if(zh==='電機房'){ // electrical room: dark concrete + cable runs
+    ctx.fillStyle='#26262b'; ctx.fillRect(sx,sy,TILE,TILE);
+    if(y===6){ ctx.fillStyle='rgba(216,184,74,.16)'; ctx.fillRect(sx,sy+20,TILE,4); } // hazard line
+    ctx.strokeStyle='rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.moveTo(sx+4,sy+44); ctx.lineTo(sx+24,sy+44); ctx.lineTo(sx+24,sy+30+h*18); ctx.stroke();
+    if(h<0.16){ ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(sx+8+h*60, sy+8, 10, 3); }
+    return;
+  }
+  if(zh==='科學實驗室'){ // lab: pale green-white tiles, scuffed
+    ctx.fillStyle = ((x+y)%2===0)?'#2f3833':'#2b332f'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='rgba(200,235,215,.05)'; ctx.fillRect(sx,sy,23,23); ctx.fillRect(sx+24,sy+24,23,23);
+    ctx.strokeStyle='rgba(0,0,0,.3)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(h<0.2){ ctx.fillStyle='rgba(10,16,12,.35)'; ctx.beginPath(); ctx.arc(sx+10+h*64, sy+10+h*54, 3+h*4, 0, 7); ctx.fill(); }
+    return;
+  }
+  if(zh==='天台'){ // rooftop: grey concrete, puddles holding the sky
+    ctx.fillStyle='#2b2e33'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(0,0,0,.32)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(h<0.34){
+      ctx.fillStyle='rgba(150,180,220,.13)';
+      ctx.beginPath(); ctx.ellipse(sx+10+h*56, sy+12+h*48, 8+h*7, 4+h*3, 0, 0, 7); ctx.fill();
+      ctx.fillStyle='rgba(220,235,255,.10)'; ctx.fillRect(sx+8+h*56, sy+10+h*48, 9, 1.6);
+    }
+    if(h>0.86){ ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(sx+6,sy+8); ctx.lineTo(sx+18,sy+22); ctx.lineTo(sx+14,sy+38); ctx.stroke(); }
+    return;
+  }
   // 音樂室 + fallback: plain dark boards
   ctx.fillStyle = ((x+y)%2===0)?'#2d2f38':'#2a2c34'; ctx.fillRect(sx,sy,TILE,TILE);
   ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
@@ -2117,6 +2603,82 @@ function drawProp(sx,sy,x,y,room){
     for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(sx+11+i*7,sy+24,2.6,0,7); ctx.fill(); }
     ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+5,sy+34,TILE-10,5);
     ctx.fillStyle='#4a3820'; ctx.fillRect(sx+9,sy+35,8,2); ctx.fillRect(sx+21,sy+35,12,2);
+  } else if(kind==='cong'){ // serving counter + 阿聰 crouched underneath
+    ctx.fillStyle='#4c4a44'; ctx.fillRect(sx+1,sy+8,TILE-2,16); // counter top
+    ctx.fillStyle='#5d5a52'; ctx.fillRect(sx+1,sy+8,TILE-2,4);
+    ctx.fillStyle='rgba(190,220,230,.16)'; ctx.fillRect(sx+5,sy+12,TILE-10,9); // glass sneeze guard
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+9,sy+14,10,6); ctx.fillRect(sx+27,sy+14,8,6); // trays
+    ctx.fillStyle='#33312c'; ctx.fillRect(sx+1,sy+24,TILE-2,TILE-24); // counter body
+    // the boy underneath: knees up, head down, school bag beside him
+    ctx.fillStyle='#23232e'; ctx.fillRect(sx+16,sy+36,12,8); // legs
+    ctx.fillStyle='#d8d8d2'; ctx.fillRect(sx+18,sy+29,9,8);  // shirt
+    ctx.fillStyle='#e8b98d'; ctx.fillRect(sx+19,sy+25,7,6);  // head
+    ctx.fillStyle='#191920'; ctx.fillRect(sx+19,sy+24,7,3);  // hair
+    ctx.fillStyle='#2c4a78'; ctx.fillRect(sx+30,sy+33,7,9);  // bag
+    if(!prog.cardGot){ // shallow breathing shiver while he waits
+      const sh2 = Math.sin(state.time*7+x)*0.8;
+      ctx.fillStyle='rgba(220,230,255,.25)'; ctx.fillRect(sx+21+sh2,sy+22,3,2);
+    }
+  } else if(kind==='clinic'){ // canteen clinic cabinet: white box, red cross
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+6,sy+6,TILE-12,TILE-10);
+    ctx.fillStyle='#cfd4da'; ctx.fillRect(sx+10,sy+10,TILE-20,TILE-18);
+    ctx.fillStyle='#a33327'; ctx.fillRect(sx+21,sy+15,6,16); ctx.fillRect(sx+16,sy+20,16,6);
+    ctx.fillStyle='rgba(255,255,255,.18)'; ctx.fillRect(sx+10,sy+10,TILE-20,5);
+  } else if(kind==='fusebox'){ // electrical fuse box: panel, slots, warning stripe
+    ctx.fillStyle='#33363f'; ctx.fillRect(sx+8,sy+4,TILE-16,TILE-8);
+    ctx.fillStyle='#454a58'; ctx.fillRect(sx+11,sy+7,TILE-22,TILE-14);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+11,sy+7,TILE-22,4); // warning band
+    ctx.fillStyle='#191b21'; ctx.fillRect(sx+15,sy+16,7,14); ctx.fillRect(sx+26,sy+16,7,14); // two slots
+    if(prog.fuseInstalled){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+17,sy+19,3,8); // slot 1: fuse seated
+      ctx.fillStyle='#3ddc5a'; ctx.fillRect(sx+28,sy+19,3,3); } // live indicator
+    else { ctx.fillStyle='#e83a3a'; ctx.fillRect(sx+28,sy+19,3,3); } // dead indicator
+  } else if(kind==='lever'){ // floodlight knife switch on the wall
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+12,sy+6,TILE-24,TILE-10);
+    ctx.fillStyle='#565d75'; ctx.fillRect(sx+16,sy+10,TILE-32,12);
+    if(prog.floodPowered){
+      ctx.strokeStyle='#d8b84a'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(sx+24,sy+30); ctx.lineTo(sx+24,sy+14); ctx.stroke(); ctx.lineWidth=1;
+      ctx.fillStyle='#a33327'; ctx.fillRect(sx+21,sy+10,6,6);
+      ctx.fillStyle='#3ddc5a'; ctx.fillRect(sx+29,sy+12,3,3);
+    } else {
+      ctx.strokeStyle='#8a8f9d'; ctx.lineWidth=3;
+      ctx.beginPath(); ctx.moveTo(sx+24,sy+30); ctx.lineTo(sx+33,sy+18); ctx.stroke(); ctx.lineWidth=1;
+      ctx.fillStyle='#5a4630'; ctx.fillRect(sx+31,sy+14,6,6);
+    }
+  } else if(kind==='labbench'){ // the bottle bench: five reagent bottles
+    ctx.fillStyle='#3d4a42'; ctx.fillRect(sx+1,sy+16,TILE-2,20);
+    ctx.fillStyle='#55685c'; ctx.fillRect(sx+1,sy+16,TILE-2,5);
+    ctx.fillStyle='#22282a'; ctx.fillRect(sx+5,sy+30,4,10); ctx.fillRect(sx+TILE-9,sy+30,4,10);
+    for(let i=0;i<5;i++){
+      const bx=sx+5+i*8, num=RUN.bottleNums[i];
+      ctx.fillStyle=['#a33327','#2e7d4f','#31517d','#7a6a2f','#5a3b7a'][num-1];
+      ctx.fillRect(bx, sy+6, 6, 10);
+      ctx.fillStyle='#c8ccd8'; ctx.fillRect(bx+1, sy+3, 4, 3); // neck
+      ctx.fillStyle='#f2ead8'; ctx.font='bold 7px monospace'; ctx.textAlign='center';
+      ctx.fillText(String(num), bx+3, sy+14);
+      if(num<=bottleProg){ ctx.fillStyle='rgba(61,220,90,.5)'; ctx.fillRect(bx, sy+6, 6, 2); }
+    }
+    ctx.textAlign='left';
+  } else if(kind==='phone'){ // side desk + Lam's 1999 phone, faintly alive
+    ctx.fillStyle='#4c4238'; ctx.fillRect(sx+3,sy+14,TILE-6,22);
+    ctx.fillStyle='#5d5142'; ctx.fillRect(sx+3,sy+14,TILE-6,5);
+    ctx.fillStyle='#15151c'; ctx.fillRect(sx+18,sy+20,11,16); // the phone, brick-era
+    ctx.fillStyle='#3a4a3a'; ctx.fillRect(sx+20,sy+23,7,6);   // green LCD
+    ctx.fillStyle='rgba(140,255,160,'+(0.35+0.3*Math.sin(state.time*1.3))+')';
+    ctx.fillRect(sx+21,sy+25,5,1.6);                          // a line of text on it
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+21,sy+31,2,2); ctx.fillRect(sx+24,sy+31,2,2); ctx.fillRect(sx+27,sy+31,2,2);
+    ctx.fillStyle='#8a8f9d'; ctx.fillRect(sx+22,sy+16,2,5);    // antenna
+  } else if(kind==='floodlight'){ // rooftop floodlight on its stand
+    ctx.fillStyle='#22242c'; ctx.fillRect(sx+21,sy+24,5,16); // stand
+    ctx.fillStyle='#33363f'; ctx.fillRect(sx+10,sy+8,28,17); // housing
+    if(prog.floodPowered){
+      ctx.fillStyle='#fff3c4'; ctx.fillRect(sx+13,sy+11,22,11);
+      ctx.fillStyle='rgba(255,240,190,.28)'; ctx.beginPath(); ctx.arc(sx+24,sy+16,17,0,7); ctx.fill();
+    } else {
+      ctx.fillStyle='#4a5058'; ctx.fillRect(sx+13,sy+11,22,11);
+      ctx.fillStyle='rgba(200,220,255,.18)'; ctx.fillRect(sx+15,sy+12,8,4);
+    }
+    ctx.fillStyle='#191b21'; ctx.fillRect(sx+10,sy+23,28,3);
   } else if(kind==='shelf'){ // library shelf with a classification band
     ctx.fillStyle='#4a3421'; ctx.fillRect(sx+2,sy+4,TILE-4,TILE-8);
     ctx.fillStyle='#5d422a'; ctx.fillRect(sx+2,sy+22,TILE-4,3);
@@ -2213,6 +2775,51 @@ function drawProp(sx,sy,x,y,room){
     const gl=0.5+0.5*Math.sin(state.time*1.7+x*2.1);
     ctx.fillStyle='rgba(255,255,255,'+(0.10+0.13*gl)+')';
     ctx.beginPath(); ctx.moveTo(sx+10,sy+40); ctx.lineTo(sx+22,sy+8); ctx.lineTo(sx+27,sy+8); ctx.lineTo(sx+15,sy+40); ctx.closePath(); ctx.fill();
+  } else if(kind==='飯堂' && y===1){ // kitchen stoves along the back wall
+    ctx.fillStyle='#3a3d45'; ctx.fillRect(sx+3,sy+10,TILE-6,26);
+    ctx.fillStyle='#22242c'; ctx.beginPath(); ctx.arc(sx+15,sy+20,6,0,7); ctx.arc(sx+32,sy+20,6,0,7); ctx.fill();
+    ctx.fillStyle='#565d75'; ctx.fillRect(sx+12,sy+12,24,3);
+    ctx.fillStyle='#8a8f9d'; ctx.beginPath(); ctx.arc(sx+24,sy+28,5,0,7); ctx.fill(); // a wok
+  } else if(kind==='飯堂' && y===3){ // serving counter (plain sections)
+    ctx.fillStyle='#4c4a44'; ctx.fillRect(sx+1,sy+8,TILE-2,16);
+    ctx.fillStyle='#5d5a52'; ctx.fillRect(sx+1,sy+8,TILE-2,4);
+    ctx.fillStyle='rgba(190,220,230,.16)'; ctx.fillRect(sx+5,sy+12,TILE-10,9);
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+10,sy+14,11,6); // tray
+    ctx.fillStyle='#33312c'; ctx.fillRect(sx+1,sy+24,TILE-2,TILE-24);
+  } else if(kind==='飯堂'){ // canteen tables: formica top, bench seats
+    ctx.fillStyle='#6e573a'; ctx.fillRect(sx+2,sy+14,TILE-4,18);
+    ctx.fillStyle='rgba(230,225,205,.14)'; ctx.fillRect(sx+2,sy+14,TILE-4,5);
+    ctx.fillStyle='#4c4238'; ctx.fillRect(sx+6,sy+9,TILE-12,4); ctx.fillRect(sx+6,sy+33,TILE-12,4); // benches
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+12,sy+19,7,5); // forgotten tray
+    ctx.fillStyle='#7d3131'; ctx.fillRect(sx+30,sy+18,5,7); // cup
+  } else if(kind==='電機房'){ // generator / distribution cabinet
+    ctx.fillStyle='#2e3238'; ctx.fillRect(sx+3,sy+8,TILE-6,30);
+    ctx.fillStyle='#3d434c'; ctx.fillRect(sx+6,sy+11,TILE-12,10);
+    ctx.fillStyle='#191b21'; for(let i=0;i<3;i++) ctx.fillRect(sx+9,sy+24+i*4,TILE-18,2); // vents
+    const live = prog.fuseInstalled;
+    ctx.fillStyle= live ? '#3ddc5a' : '#e83a3a';
+    ctx.fillRect(sx+36,sy+13,3,3);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+9,sy+33,9,3); // warning label
+  } else if(kind==='科學實驗室'){ // lab bench: taps, flasks, a sink
+    ctx.fillStyle='#3d4a42'; ctx.fillRect(sx+1,sy+16,TILE-2,20);
+    ctx.fillStyle='#55685c'; ctx.fillRect(sx+1,sy+16,TILE-2,5);
+    ctx.fillStyle='#22282a'; ctx.fillRect(sx+5,sy+30,4,10); ctx.fillRect(sx+TILE-9,sy+30,4,10);
+    ctx.fillStyle='#8b98a3'; ctx.fillRect(sx+8,sy+9,3,8); ctx.fillRect(sx+8,sy+9,8,2); // gas tap
+    ctx.fillStyle='rgba(120,200,235,.4)'; // conical flask
+    ctx.beginPath(); ctx.moveTo(sx+30,sy+8); ctx.lineTo(sx+33,sy+17); ctx.lineTo(sx+27,sy+17); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(220,120,90,.45)'; ctx.fillRect(sx+36,sy+12,4,6); // test tube
+    if(h<0.5){ ctx.fillStyle='#d5dde2'; ctx.fillRect(sx+16,sy+24,13,7); } // sink on some
+  } else if(kind==='天台'){ // water tanks + roof clutter
+    if(y<=8){ // cylindrical water tank
+      ctx.fillStyle='#3d454e'; ctx.beginPath(); ctx.ellipse(sx+24,sy+24,19,15,0,0,7); ctx.fill();
+      ctx.fillStyle='#4d5866'; ctx.beginPath(); ctx.ellipse(sx+24,sy+18,19,13,0,0,7); ctx.fill();
+      ctx.fillStyle='rgba(190,220,255,.14)'; ctx.beginPath(); ctx.ellipse(sx+18,sy+14,8,4,-0.4,0,7); ctx.fill();
+      ctx.fillStyle='#2b3138'; ctx.fillRect(sx+8,sy+30,32,3);
+    } else { // air-con unit: fan grille
+      ctx.fillStyle='#3a4048'; ctx.fillRect(sx+4,sy+10,TILE-8,26);
+      ctx.strokeStyle='#22262c'; ctx.beginPath(); ctx.arc(sx+24,sy+23,10,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx+24,sy+13); ctx.lineTo(sx+24,sy+33); ctx.moveTo(sx+14,sy+23); ctx.lineTo(sx+34,sy+23); ctx.stroke();
+    }
   } else { // generic desk / boxes / chairs
     ctx.fillStyle='#54452e'; ctx.fillRect(sx+4,sy+12,TILE-8,24);
     ctx.fillStyle='#665636'; ctx.fillRect(sx+4,sy+12,TILE-8,5);
@@ -2354,6 +2961,15 @@ function render(){
       ctx.fillStyle='#ddd2ae'; ctx.fillRect(-8,-6,16,12);
       ctx.fillStyle='rgba(90,70,30,.6)'; ctx.fillRect(-5,-3,10,1); ctx.fillRect(-5,1,8,1);
       ctx.restore();
+    } else if(p.kind==='inhaler'){
+      ctx.fillStyle='#2b6cb0'; ctx.fillRect(sx-4,cy-8,8,13); // blue canister
+      ctx.fillStyle='#90c4e8'; ctx.fillRect(sx-4,cy-8,8,4);
+      ctx.fillStyle='#d5dde2'; ctx.fillRect(sx-6,cy+5,12,4);  // mouthpiece base
+      ctx.fillStyle='#2b6cb0'; ctx.fillRect(sx-1,cy-11,3,3);   // cap button
+    } else if(p.kind==='fuse'){
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-9,cy-3,18,6);  // ceramic body
+      ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx-12,cy-3,3,6); ctx.fillRect(sx+9,cy-3,3,6); // caps
+      ctx.fillStyle='rgba(120,200,235,.55)'; ctx.fillRect(sx-5,cy-1,10,2); // glass window
     }
     // glint sparkle so the eye catches it in the dark
     const gl=0.5+0.5*Math.sin(state.time*4+p.x*3.1+p.y*1.3);
@@ -2406,6 +3022,11 @@ function render(){
     if(state.finale) a=0.22; // only the gate sign still glows
     if(state.cryT>0) a*= 0.55+Math.random()*0.6; // crying set-piece flicker
     cut(sx,sy,L.r, a);
+  }
+  // the powered floodlight throws a real pool of light across the roof
+  if(prog.floodPowered && player.f===2){
+    cut((20+0.5)*TILE-camX, (7+0.5)*TILE-camY, 210, 0.85);
+    cut((20+0.5)*TILE-camX, (10+0.5)*TILE-camY, 150, 0.4);
   }
   ctx.drawImage(darkCanvas,0,0);
   // warm torch tint over the lit area (the light feels like a phone torch)
@@ -2482,7 +3103,7 @@ function drawHUD(){
   ctx.fillStyle='#e8eaf4'; ctx.font='11px monospace'; ctx.textAlign='left';
   ctx.fillText(Math.ceil(battery)+'%', bx+58, by+13);
   ctx.font='10px monospace'; ctx.fillStyle='#9aa0bd';
-  ctx.fillText(player.f===0?'G/F':'1/F', bx, by+26);
+  ctx.fillText(player.f===0?'G/F':(player.f===2?'天台':'1/F'), bx, by+26);
   if(inv.torch) ctx.fillText('🔦', bx+28, by+26);
   ctx.fillText('📝 '+prog.notes.size+'/'+loreTotal(), bx+50, by+26);
   // objective (top-centre)
@@ -2517,6 +3138,9 @@ function drawInventory(){
   if(inv.scoreB) slots.push({k:'score',label:'樂譜·下'});
   if(inv.brassKey) slots.push({k:'key',c:'#d8a84a',label:'黃銅鎖匙'});
   if(inv.badge) slots.push({k:'badge',label:'班長章'});
+  if(inv.inhaler) slots.push({k:'inhaler',label:'吸入器'});
+  if(inv.keycard) slots.push({k:'card',label:'匙卡'});
+  if(inv.fuse) slots.push({k:'fuse',label:'保險絲'});
   if(inv.gateKey) slots.push({k:'key',c:'#ffe9a8',label:'大門鎖匙'});
   if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
   if(!slots.length) return;
@@ -2532,6 +3156,9 @@ function drawInventory(){
     else if(s.k==='book'){ ctx.fillStyle={lit:'#a33327',sci:'#2e7d4f',hist:'#31517d'}[s.cls]; ctx.fillRect(cx-7,cy-8,14,17); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-7,cy-8,3,17); }
     else if(s.k==='score'){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-7,cy-8,14,17); ctx.fillStyle='#555'; ctx.fillRect(cx-5,cy-4,10,1); ctx.fillRect(cx-5,cy,10,1); ctx.fillRect(cx-5,cy+4,10,1); }
     else if(s.k==='badge'){ ctx.fillStyle='#d8b84a'; ctx.beginPath(); ctx.arc(cx,cy,6,0,7); ctx.fill(); ctx.fillStyle='#7a5c22'; ctx.beginPath(); ctx.arc(cx,cy,2.6,0,7); ctx.fill(); }
+    else if(s.k==='inhaler'){ ctx.fillStyle='#2b6cb0'; ctx.fillRect(cx-3,cy-6,7,10); ctx.fillStyle='#90c4e8'; ctx.fillRect(cx-3,cy-6,7,3); ctx.fillStyle='#d5dde2'; ctx.fillRect(cx-5,cy+4,11,3); }
+    else if(s.k==='card'){ ctx.fillStyle='#31517d'; ctx.fillRect(cx-8,cy-6,16,11); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-8,cy-3,16,3); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-5,cy+2,6,2); }
+    else if(s.k==='fuse'){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-6,cy-2,12,4); ctx.fillStyle='#c8ccd8'; ctx.fillRect(cx-8,cy-2,2,4); ctx.fillRect(cx+6,cy-2,2,4); }
     else if(s.k==='battery'){ ctx.fillStyle='#2fbf4a'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8ffd8'; ctx.fillRect(cx-2,cy-8,4,3); }
     ctx.fillStyle='#c9cede'; ctx.textAlign='center';
     ctx.fillText(s.label, cx, y+33);
@@ -2593,6 +3220,7 @@ document.getElementById('btnStart').addEventListener('click', ()=>{
   initAudio();
   if(AC && AC.state==='suspended') AC.resume();
   gameMode = selMode;
+  newRun((Date.now()%2147483646)+1); // fresh seed → fresh codes/melody/layout
   clearSave(); resetWorld();
   saveGame(); // step-0 milestone: a catch before the desk restarts cleanly
   showPrologue(); // the 1999 setup plays before the wake-up (New Game only)
@@ -2665,8 +3293,22 @@ const NS = {
     else if(kind==='book_lit') inv.books.push('lit');
     else if(kind==='book_sci') inv.books.push('sci');
     else if(kind==='book_hist') inv.books.push('hist');
+    else if(kind==='inhaler') inv.inhaler=true;
+    else if(kind==='keycard') inv.keycard=true;
+    else if(kind==='fuse'){ inv.fuse=true; }
   },
-  DESK_CODE, SAFE_CODE, MELODY,
+  /* Extended Cut hooks */
+  get DESK_CODE(){ return RUN.deskCode; },
+  get SAFE_CODE(){ return RUN.safeCode; },
+  get MELODY(){ return RUN.melody; },
+  get RUN(){ return RUN; },
+  newRun, genRun, classphotoNote, phoneNote, congNote1,
+  openBottles, pressBottle, closeBottles,
+  get bottleProg(){ return bottleProg; },
+  get bottlesOpen(){ return state.mode==='bottles'; },
+  openSOS, closeSOS, sosDown, sosUp, SOS_SEQ,
+  get sos(){ return { active:sosActive, idx:sosIdx }; },
+  doRescue,
   /* Phase 3 hooks */
   get gameMode(){ return gameMode; }, get selMode(){ return selMode; },
   get meta(){ return meta; },
