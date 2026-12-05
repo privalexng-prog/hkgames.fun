@@ -148,6 +148,12 @@
   @keyframes stingFlicker { 0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:.5} 94%{opacity:1} 96%{opacity:.65} 97%{opacity:1} }
   @keyframes stingPulse { 0%,100%{opacity:.4} 50%{opacity:1} }
   #stingHint { color:#5c6178; font-size:12px; letter-spacing:3px; margin-top:26px; }
+  /* ---------- prologue (1999 setup, New Game only) ---------- */
+  #prologueOverlay { background:#000; z-index:88; cursor:pointer; }
+  #prologueText { color:#cfc9b8; font-size:clamp(16px,3.4vw,23px); letter-spacing:2px;
+    line-height:2.15; white-space:pre-line; text-align:left;
+    max-width:min(680px,88vw); min-height:42vh; }
+  #prologueHint { color:#5c6178; font-size:12px; letter-spacing:3px; margin-top:26px; }
   /* the drawer note on the caught screen — dated tomorrow */
   #caughtNote { background:#d8d2bd; color:#2b2b26; padding:14px 22px; margin:6px 0 20px;
     transform:rotate(-1.6deg); box-shadow:0 6px 24px rgba(0,0,0,.65);
@@ -264,6 +270,11 @@
   <div id="stingHint">— 點擊 / 撳 E 繼續 —</div>
 </div>
 
+<div id="prologueOverlay" class="overlay hidden">
+  <p id="prologueText"></p>
+  <div id="prologueHint">— 點擊 / 撳 E 繼續 —</div>
+</div>
+
 <div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
   <div style="font-size:13px;color:#8f96b5;letter-spacing:2px;">PLEASE ROTATE — 遊戲已暫停</div></div>
 
@@ -275,6 +286,9 @@
    final polish pass. NO leaderboard (cut by Alex). Endings reworked
    as a Part 2 setup: per-ending stingers, a shared 《夜校 II》
    post-credits card, the 41-vs-40 photo seed and the changed photo.
+   Story pass: the full 1999 concept (琳 the monitress, the Collector
+   in the class photo, the guard reveal) integrated into all lore
+   notes, a New-Game prologue card and seat-07 framing.
    Single file, no external assets. See night-school-proposal.pdf.
    ===================================================================== */
 
@@ -579,18 +593,18 @@ const LIGHTS = [
    readables (classphoto = desk-code source, thankyou = true-ending,
    photoafter = the changed photo once the badge is hung).         */
 const NOTES = {
-  classmate:{ title:'字條 — 同班同學留低', body:'「如果你睇到呢張字條，即係你都瞓過頭。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：3 月 5 日 → 0503）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。」' },
-  caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔好理，唔好應，快啲走。 — 校工權叔」' },
-  librarian:{ title:'還書櫃入面 — 圖書館老師字條', body:'「同學：肯將啲書放返啱，先係真正鍾意書嘅人。\n櫃入面有兩粒電池，同半張樂譜，送俾你。\n樂譜係 1999 年嗰位陳同學留低嘅……佢成日嚟借琴譜。\n唉，唔講喇。小心啲，夜晚唔好留咁夜。」' },
-  music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯：\nSol、Mi、Re、Do——好似落樓梯咁，一步一步落去。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
-  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 41 個學生，面孔都好清楚——\n除咗一個。嗰個位置俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚校章嘅影。\n相框隔籬有個空勾，本來應該掛住啲乜。\n\n你數咗兩次：相入面，係 41 個學生。\n但相框隔籬塊班別牌寫住：\n「1999 年 · 4A 班 · 全班 40 人」\n多咗嗰一個……係邊個？\n\n相框背面仲寫住一行細字：\n「校務處保險箱密碼 = 畢業年份 + 班別數字。\n我哋係 1999 年畢業，4A 班（A=1）……即係 1999 加 41。\n邊個搵返我枚校章，邊個就幫我畢業。 — 琳」' },
-  memorial:{ title:'1999 紀念角', body:'銅牌上面刻住：「紀念一位未能畢業的同學。」\n銅牌下面，俾人用原子筆加咗一句：\n「佢唔係唔見咗。佢只係仲未放學。」' },
-  toilet:{ title:'濕透的字條 — 洗手間地下', body:'字跡化開晒，勉強睇到幾行：\n「……畢業禮嗰朝，我將校章收喺最後一格水箱後面，\n諗住典禮完咗返嚟拎……點知……\n如果有人見到，幫我掛返去禮堂張班相隔籬。唔該。」' },
-  office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼沿用舊例——畢業年份 + 班別數字。\n今年畢業班：1999 年 · 4A（A=1）。\n即係 1999 加 41，自己計。 — 校務處」' },
-  hallstage:{ title:'舞台邊的字條 — 1999 年畢業禮綵排', body:'「綵排完，成班人走晒，得返我一個喺舞台邊執嘢。\n禮堂啲燈突然熄剩一盞，照住張班相。\n我行過去睇——相入面企喺我隔籬嗰個同學，\n明明今日仲同我一齊食晏，但相入面佢個樣……老咗廿幾年咁。\n\n我冇出聲。我將字條壓喺舞台邊，希望以後有人睇到：\n如果夜晚返嚟，唔好喺禮堂留太耐。\n相入面嘅嘢，會記住邊個望過佢。 — 琳」' },
-  officedesk:{ title:'壓喺枱底的字條 — 校務處 1999 年備忘', body:'「6 月 30 日，畢業禮當日：\n陳同學放學後話返嚟拎返啲嘢，之後冇再出現。\n家長嚟學校問過三次，最後一次，佢阿媽企喺大閘門口，\n望住禮堂方向，講咗句：『佢件校服仲喺屋企，點會唔見？』\n\n本備忘毋須存檔。保險箱密碼維持舊例：\n畢業年份 + 班別數字。此事，到此為止。 — 校務處主任」\n\n字條邊緣俾人撕走咗一截，最尾嗰行只剩半句：\n「……唔係唔見咗，係唔俾走……」' },
-  classphoto:{ title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 2026 年 11 月 14 日 · 校慶開放日」' },
-  thankyou:{ title:'班相隔籬 — 多咗一張字條', body:'你將校章掛返上空勾嗰一刻，走廊嘅喊聲停咗。\n班相入面，嗰張俾人刮花咗嘅面，慢慢變返清楚——\n係一個笑住嘅女仔。\n\n相框下面，多咗一張細細嘅字條：\n「多謝你，我可以畢業喇。 — 琳」' },
+  classmate:{ title:'字條 — 同班同學留低', body:'（呢張字條壓喺你張枱嘅枱底，紙邊黃晒，\n字跡舊到唔似呢個年代嘅人寫嘅。）\n「如果你睇到呢張字條，即係你都瞓過頭。\n唔使驚，我嗰陣都係咁。坐 07 號位嘅，特別易俾人留低。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：3 月 5 日 → 0503）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。\n望得太耐，佢會望返你。」' },
+  caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n我晚晚收工前都放返齊——唔知點解，總有人用得着。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔使驚，嗰個女仔唔會搞你。\n佢喺度行嚟行去，係趕人走咋。\n真正要驚嘅，唔係佢。 — 校工權叔」' },
+  librarian:{ title:'還書櫃入面 — 圖書館老師字條', body:'「同學：肯將啲書放返啱，先係真正鍾意書嘅人。\n櫃入面有兩粒電池，同半張樂譜，送俾你。\n樂譜係 1999 年嗰位林同學留低嘅——佢係 4A 班長，\n成日嚟借琴譜，話畢業禮嗰晚要彈俾全班聽。\n畢業禮之後，就冇人再見過佢。\n學校話佢離家出走……佢阿媽嚟問嗰陣，我唔敢出聲。\n唉，唔講喇。小心啲，夜晚唔好留咁夜。」' },
+  music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯：\nSol、Mi、Re、Do——好似落樓梯咁，一步一步落去。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n綵排嗰日，禮堂熄剩一盞燈，照住張班相。\n我企喺台上面數——數咗好多次，都唔啱數。\n……唔諗喇。畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
+  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 41 個學生，面孔都好清楚——\n除咗一個。前排一個女仔，成塊面俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚班長章嘅影。\n相框隔籬有個空勾，本來應該掛住嗰枚章。\n\n你數咗兩次：相入面，係 41 個學生。\n但相框隔籬塊班別牌寫住：\n「1999 年 · 4A 班 · 全班 40 人」\n多咗嗰一個……係邊個？\n仲有，每次你數到最後一排，視線總係滑開——\n好似嗰度有啲嘢，你對眼唔肯停低。\n\n相框背面仲寫住一行細字，字跡好急：\n「校務處保險箱密碼 = 畢業年份 + 班別數字。\n我哋係 1999 年畢業，4A 班（A=1）……即係 1999 加 41。\n張相入面嗰塊面，係我自己刮花嘅。\n佢要攞走邊個，先要睇清楚邊個——我唔俾佢睇。\n邊個搵返我枚班長章，邊個就幫我畢業。 — 琳」' },
+  memorial:{ title:'1999 紀念角', body:'銅牌上面刻住：「紀念一位未能畢業的同學。」\n銅牌下面，俾人用原子筆加咗一句，\n字跡好舊，但一筆一劃都好用力：\n「佢唔係唔見咗。佢只係仲未放學。\n晚晚，佢都仲喺度行。」' },
+  toilet:{ title:'濕透的字條 — 洗手間地下', body:'字跡化開晒，勉強睇到幾行：\n「……畢業禮嗰朝，我將我枚班長章收喺最後一格水箱後面，\n諗住典禮完咗返嚟拎……點知嗰晚，我返唔到嚟。\n如果有人見到——章後面刻住我個名，琳。\n幫我掛返去禮堂張班相隔籬個空勾度。唔該。」' },
+  office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼沿用舊例——畢業年份 + 班別數字。\n今年畢業班：1999 年 · 4A（A=1）。\n即係 1999 加 41，自己計。 — 校務處」\n\n便箋背面，仲有一行字。唔係校務處嘅字跡——\n係你成晚見到嗰種，舊舊哋、一筆一劃嘅字：\n「開咗保險箱，拎咗鎖匙，就即刻走，唔好返轉頭。\n最後同你講多次：成晚追住你嗰個，係我。\n我唔係捉你——我係推你走。\n佢企喺張相入面，望住成間學校。\n你行得慢，佢就會望實你。\n走啦。唔好俾佢記住你塊面。 — 琳」' },
+  hallstage:{ title:'舞台邊的字條 — 1999 年畢業禮綵排', body:'「綵排完，成班人走晒，得返我一個喺舞台邊執嘢。\n禮堂啲燈突然熄剩一盞，照住張班相。\n我企喺台上面，逐塊面數：39、40、41……\n我哋班，得 40 個人。\n多咗嗰個，企喺最後一排——好高，着住西裝，\n一隻手搭住排尾嗰個男仔膊頭。\n嗰個男仔，三月嗰陣明明已經『轉咗校』，\n但成班人都唔記得佢幾時走、點解走。\n相入面，佢個樣老咗廿幾年。\n\n我嗰晚返屋企，將自己塊面，用𠝹刀刮走咗。\n如果佢要喺張相度攞人——攞唔到一個冇面嘅人。\n呢張字條壓喺舞台邊，希望以後有人睇到：\n相入面嘅嘢，會記住邊個望過佢。 — 琳」' },
+  officedesk:{ title:'壓喺枱底的字條 — 校務處 1999 年備忘', body:'「6 月 30 日，畢業禮當日：\n4A 班班長林同學，典禮前話返課室拎返啲嘢，\n之後冇再出現，亦冇上台拎畢業證書。\n家長嚟學校問過三次。最後一次，佢阿媽企喺大閘門口，\n由入夜等到天光，望住禮堂方向，講咗句：\n『佢件校服仲喺屋企，點會唔見？』\n\n對外統一口徑：該生離家出走，事件與學校無關。\n東翼 4A 課室即日起封存——對外稱『裝修』，不得開啟。\n本備忘毋須存檔。保險箱密碼維持舊例：\n畢業年份 + 班別數字。此事，到此為止。 — 校務處主任」\n\n字條邊緣俾人撕走咗一截，最尾嗰行只剩半句：\n「……唔係唔見咗，係唔俾走……」' },
+  classphoto:{ title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 2026 年 11 月 14 日 · 校慶開放日」\n\n相框隔籬，仲釘住一張黃晒嘅舊座位表——\n1999 年 · 4A 班。就係呢間房。\n40 個位，每個位都有個名。\n07 號位俾人用舊墨水圈到紙都就嚟穿，\n隔籬寫住一個名：琳。\n07 號位……即係你而家坐緊嗰個位。' },
+  thankyou:{ title:'班相隔籬 — 多咗一張字條', body:'你將班長章掛返上空勾嗰一刻，走廊嘅喊聲停咗。\n班相入面，嗰張俾人刮花咗嘅面，慢慢變返清楚——\n係一個笑住嘅女仔。\n\n相框下面，多咗一張細細嘅字條：\n「成晚追住你、趕你入櫃、趕你出門嗰個，係我。\n唔好嬲。我唔趕你，佢就會見到你。\n你係第一個，將我塊面帶返嚟嘅人。\n多謝你，我可以畢業喇。 — 琳」' },
   /* After the badge is hung, the photo itself has changed — the face
      that came back is NOT hers, and someone tall is standing behind
      the back row who was not in the photo before. (Part 2 seed.)    */
@@ -813,6 +827,7 @@ let interactQueued = false;
 addEventListener('keydown', e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
+  if(prologueActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePrologue(); return; }
   if(state.mode==='keypad'){ keypadKey(e); return; }
   if(state.mode==='piano'){ pianoKey(e); return; }
   if(state.mapOpen){
@@ -950,9 +965,9 @@ function objectiveTarget(){
   if(!prog.cabinetOpened) return { f:1, x:26, y:1 };            // 圖書館還書櫃
   if(!prog.pianoSolved) return { f:1, x:36, y:1 };              // 音樂室鋼琴
   if(!inv.brassKey) return { f:1, x:29, y:1 };                  // 樂器櫃
-  if(inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將校章掛返上班相
+  if(inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將班長章掛返上班相
   if(!prog.badgeGot && inv.screwdriver && prog.hallUnlocked && prog.notes.has('photo'))
-    return { f:1, x:36, y:19 };                                 // 最後一格廁格 · 校章
+    return { f:1, x:36, y:19 };                                 // 最後一格廁格 · 班長章
   if(!prog.safeOpened) return { f:0, x:37, y:1 };               // 校務處保險箱
   return { f:0, x:37, y:1 };
 }
@@ -1070,7 +1085,7 @@ function startPlaying(){
   const {tx,ty}=tileOf(player);
   const room=roomAt(player.f,tx,ty);
   if(room){ lastRoom=room; showBanner(room); }
-  showToast('23:47 — 你瞓醒咗，學校鎖晒。搵方法出去…', 3600);
+  showToast('23:47 — 你喺 4A 課室自己張枱（07 號位）瞓醒咗。學校鎖晒。搵方法出去…', 3800);
 }
 function refreshTitle(){
   if(!meta.unlockedHard && selMode==='hard') selMode='normal';
@@ -1263,10 +1278,10 @@ function showEnding(){
   const b=document.getElementById('endBody');
   if(state.ending==='true'){
     t.textContent='日 出 · 畢 業';
-    b.textContent='天光喇。你推開大閘嗰一刻，背後嘅走廊靜靜哋，\n冇腳步聲，冇喊聲——得返雨停之後嘅水滴聲。\n禮堂張班相入面，嗰個女仔笑住，校章喺陽光下閃咗一閃。\n\n佢終於畢業喇。你都係。';
+    b.textContent='天光喇。你推開大閘嗰一刻，背後嘅走廊靜靜哋，\n冇腳步聲，冇喊聲——得返雨停之後嘅水滴聲。\n禮堂張班相入面，嗰個女仔笑住，班長章喺陽光下閃咗一閃。\n\n佢終於畢業喇。你都係。';
   } else {
     t.textContent='你 逃 出 咗';
-    b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚校章，你始終冇搞清楚。';
+    b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚班長章，你始終冇搞清楚。';
   }
   document.getElementById('endStats').textContent =
     '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/'+loreTotal()
@@ -1279,6 +1294,46 @@ function showEnding(){
   document.getElementById('btnEndTitle').textContent='繼 續 ▸';
   blip(392,0.4,'sine',0.12); setTimeout(()=>blip(523,0.6,'sine',0.12),150);
 }
+
+/* ---------------- prologue (New Game only) ----------------
+   A few typewriter lines of 1999 before the player wakes: the class
+   photo, the 41st face, the monitress who never walked onto the
+   stage, the sealed classroom. Shown once per New Game (both modes),
+   never on Continue. Click / E completes the text, again dismisses —
+   the same rhythm as the Part 2 stingers below.                   */
+const PROLOGUE = '1999 年，呢間學校嘅 4A 班，有 40 個學生。\n畢業禮綵排嗰晚，禮堂熄剩一盞燈，照住一張班相。\n班長琳企喺台上面，逐塊面數。\n39、40、41。\n相入面，多咗一個人。\n嗰晚之後，冇人再見過琳上台畢業。\n東翼嗰間課室，即日起封存。\n\n……而今晚，輪到你瞓唔醒。';
+const prologueOverlay=document.getElementById('prologueOverlay');
+const prologueTextEl=document.getElementById('prologueText');
+let prologueActive=false, prologueTimer=null, prologueShown=0;
+function prologueType(){
+  prologueShown=0; prologueTextEl.textContent='';
+  if(prologueTimer) clearInterval(prologueTimer);
+  prologueTimer=setInterval(()=>{
+    prologueShown++;
+    prologueTextEl.textContent=PROLOGUE.slice(0,prologueShown);
+    if(prologueShown>=PROLOGUE.length){ clearInterval(prologueTimer); prologueTimer=null; }
+  },26);
+}
+function showPrologue(){
+  document.getElementById('titleScreen').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  prologueOverlay.classList.remove('hidden');
+  prologueActive=true;
+  prologueType();
+}
+function advancePrologue(){
+  if(!prologueActive) return;
+  if(prologueTimer){ // still typing: complete the text first
+    clearInterval(prologueTimer); prologueTimer=null;
+    prologueShown=PROLOGUE.length; prologueTextEl.textContent=PROLOGUE;
+    return;
+  }
+  prologueActive=false;
+  prologueOverlay.classList.add('hidden');
+  interactQueued=false; // a stray E tap on the card must not fire in-game
+  startPlaying();
+}
+prologueOverlay.addEventListener('click', advancePrologue);
 
 /* ---------------- Part 2 stingers ----------------
    After an escape's result screen, 繼續 plays a short per-ending
@@ -1420,7 +1475,7 @@ function propInteractable(p){
     case 'instcab': return {kind:'instcab', label: prog.pianoSolved?(inv.brassKey?'樂器櫃（已空）':'拎黃銅鎖匙'):'樂器櫃（鎖住）'};
     case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
     case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':'開保險箱'};
-    case 'photo': return {kind:'photo', label:(inv.badge&&!prog.badgeHung)?'將校章掛返上去':'睇 1999 班相'};
+    case 'photo': return {kind:'photo', label:(inv.badge&&!prog.badgeHung)?'將班長章掛返上去':'睇 1999 班相'};
     case 'memorial': return {kind:'memorial', label:'睇紀念角'};
     case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
     case 'cubicle': return {kind:'cubicle', label:'廁格'};
@@ -1525,7 +1580,7 @@ function doInteract(){
       else {
         prog.badgeGot=true; inv.badge=true; state.cryT=2.5;
         sndCry(); saveGame();
-        showToast('水箱後面……一枚校章。拎到喇：校章 🎖',3400);
+        showToast('水箱後面……一枚班長章，章後面刻住一個名：琳。拎到喇：琳嘅班長章 🎖',3400);
       }
       break;
     case 'cubicle': showToast('廁格 — 入面咩都冇（好彩）'); break;
@@ -2461,7 +2516,7 @@ function drawInventory(){
   if(inv.scoreA) slots.push({k:'score',label:'樂譜·上'});
   if(inv.scoreB) slots.push({k:'score',label:'樂譜·下'});
   if(inv.brassKey) slots.push({k:'key',c:'#d8a84a',label:'黃銅鎖匙'});
-  if(inv.badge) slots.push({k:'badge',label:'校章'});
+  if(inv.badge) slots.push({k:'badge',label:'班長章'});
   if(inv.gateKey) slots.push({k:'key',c:'#ffe9a8',label:'大門鎖匙'});
   if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
   if(!slots.length) return;
@@ -2540,7 +2595,7 @@ document.getElementById('btnStart').addEventListener('click', ()=>{
   gameMode = selMode;
   clearSave(); resetWorld();
   saveGame(); // step-0 milestone: a catch before the desk restarts cleanly
-  startPlaying();
+  showPrologue(); // the 1999 setup plays before the wake-up (New Game only)
 });
 document.getElementById('btnContinue').addEventListener('click', ()=>{
   initAudio();
@@ -2588,6 +2643,11 @@ const NS = {
   retryFromCaught(){ if(milestoneSnap) applySnapshot(milestoneSnap); state.mode='playing'; },
   /* Part 2 stinger hooks */
   startStinger, advanceStinger, STING,
+  /* Story integration hooks */
+  showPrologue, advancePrologue, PROLOGUE,
+  get prologue(){ return { active:prologueActive,
+    shown:prologueTextEl.textContent,
+    overlayShown:!prologueOverlay.classList.contains('hidden') }; },
   get sting(){ return { stage:stingStage, full:stingFull,
     shown:stingTextEl.textContent, done:stingDone,
     cardShown:!stingCardEl.classList.contains('hidden'),
