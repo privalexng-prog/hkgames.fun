@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>《夜校 NIGHT SCHOOL》— hkgames.fun</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; background:#04040a; overflow:hidden;
+    font-family:"Courier New", ui-monospace, monospace; color:#cfd2e0;
+    -webkit-user-select:none; user-select:none; touch-action:none;
+    -webkit-tap-highlight-color:transparent; }
+  #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#04040a; }
+  canvas#game { image-rendering:pixelated; image-rendering:crisp-edges; background:#000;
+    max-width:100vw; max-height:100vh; }
+  /* ---------- top-right buttons ---------- */
+  .sysbtn { position:fixed; top:10px; z-index:40; width:44px; height:44px; border-radius:8px;
+    background:rgba(16,18,32,.72); border:2px solid #3a3f5c; color:#e8eaf4; font-size:20px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .sysbtn:active { background:rgba(50,56,90,.85); }
+  #btnPause { right:64px; } #btnMute { right:10px; }
+  /* ---------- toast ---------- */
+  #toast { position:fixed; left:50%; bottom:12%; transform:translateX(-50%) translateY(20px);
+    background:rgba(8,8,18,.92); border:2px solid #565d85; color:#f2ead8; padding:10px 18px;
+    border-radius:6px; font-size:16px; letter-spacing:1px; opacity:0; pointer-events:none;
+    transition:opacity .25s, transform .25s; z-index:50; max-width:88vw; text-align:center; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  /* ---------- room banner ---------- */
+  #banner { position:fixed; left:50%; top:16%; transform:translateX(-50%);
+    font-size:clamp(18px,4.2vw,30px); letter-spacing:6px; color:#e9e4d2; text-align:center;
+    text-shadow:0 0 14px rgba(0,0,0,.95), 0 2px 0 #000; opacity:0; pointer-events:none;
+    transition:opacity .6s; z-index:45; white-space:nowrap; }
+  #banner.show { opacity:1; }
+  #banner small { display:block; font-size:.5em; letter-spacing:4px; color:#9aa0bd; margin-top:4px; }
+  /* ---------- overlays (title / note / caught) ---------- */
+  .overlay { position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:20px; }
+  .hidden { display:none !important; }
+  #titleScreen { background:radial-gradient(ellipse at 50% 38%, #101426 0%, #04040a 68%); }
+  #titleScreen .clock { color:#7d84a6; letter-spacing:4px; font-size:14px; margin-bottom:10px; }
+  #titleScreen h1 { font-size:clamp(44px,11vw,92px); letter-spacing:14px; color:#e8e2cf;
+    text-shadow:0 0 26px rgba(160,30,40,.55), 0 4px 0 #1a0508; font-weight:bold; }
+  #titleScreen h2 { font-size:clamp(15px,3.4vw,24px); letter-spacing:10px; color:#8f96b5; margin-top:6px; font-weight:normal; }
+  #titleScreen .tag { color:#a33; margin-top:14px; letter-spacing:3px; font-size:clamp(12px,2.6vw,16px); }
+  .bigbtn { margin-top:30px; background:#171a2e; color:#f0ead2; border:2px solid #6a7194;
+    padding:14px 42px; font-size:20px; letter-spacing:6px; cursor:pointer; border-radius:6px;
+    font-family:inherit; }
+  .bigbtn:hover,.bigbtn:active { background:#232842; border-color:#aab; }
+  #titleScreen .howto { margin-top:26px; color:#9aa0bd; font-size:clamp(12px,2.8vw,16px);
+    line-height:2; letter-spacing:2px; }
+  #titleScreen .howto b { color:#e8e2cf; }
+  /* note overlay — torn paper */
+  #noteOverlay { background:rgba(0,0,0,.72); z-index:70; }
+  #notePaper { background:linear-gradient(175deg,#efe6cc 0%,#e3d7b4 55%,#d9cba0 100%);
+    color:#2c2416; max-width:min(520px,88vw); padding:30px 30px 24px; border-radius:2px;
+    box-shadow:0 18px 50px rgba(0,0,0,.8); transform:rotate(-1.2deg);
+    font-family:"PingFang HK","Microsoft JhengHei",serif; text-align:left; }
+  #notePaper h3 { font-size:15px; letter-spacing:3px; color:#7a5c22; margin-bottom:12px; }
+  #notePaper p { font-size:17px; line-height:1.9; white-space:pre-wrap; }
+  #notePaper .closehint { margin-top:16px; font-size:12px; color:#8a744a; text-align:center; letter-spacing:2px; }
+  /* caught overlay */
+  #caughtOverlay { background:#000; z-index:80; opacity:0; pointer-events:none; transition:opacity 1.1s; }
+  #caughtOverlay.show { opacity:1; pointer-events:auto; }
+  #caughtOverlay p { font-size:clamp(17px,4vw,24px); color:#cfc9b8; letter-spacing:3px; line-height:2.1; }
+  #caughtOverlay .sub { color:#767c99; font-size:.62em; letter-spacing:2px; }
+  /* ---------- touch controls ---------- */
+  #touchUI { position:fixed; inset:0; z-index:35; pointer-events:none; display:none; }
+  body.touch #touchUI { display:block; }
+  #joyBase { position:absolute; left:26px; bottom:26px; width:124px; height:124px; border-radius:50%;
+    background:rgba(20,22,40,.35); border:2px solid rgba(140,148,190,.45); pointer-events:auto; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:54px; height:54px; border-radius:50%;
+    background:rgba(90,98,140,.55); border:2px solid rgba(190,196,225,.6);
+    transform:translate(-50%,-50%); }
+  .tbtn { position:absolute; border-radius:50%; pointer-events:auto; display:flex;
+    align-items:center; justify-content:center; color:#eef;
+    background:rgba(20,22,40,.42); border:2px solid rgba(140,148,190,.5);
+    font-family:inherit; letter-spacing:1px; }
+  .tbtn.on { background:rgba(120,40,50,.55); }
+  #btnE { right:30px; bottom:34px; width:88px; height:88px; font-size:30px; font-weight:bold; }
+  #btnRun { right:134px; bottom:26px; width:58px; height:58px; font-size:12px; }
+  /* ---------- rotate overlay ---------- */
+  #rotateOverlay { position:fixed; inset:0; z-index:90; background:#04040a; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:16px;
+    color:#e8e2cf; letter-spacing:4px; font-size:20px; text-align:center; padding:20px; }
+  #rotateOverlay .phone { font-size:52px; animation:rot 1.6s ease-in-out infinite; }
+  @keyframes rot { 0%,20% { transform:rotate(0deg);} 60%,100% { transform:rotate(90deg);} }
+  body.portrait-touch #rotateOverlay { display:flex; }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
+
+<button class="sysbtn" id="btnPause" title="暫停 (P)">⏸</button>
+<button class="sysbtn" id="btnMute" title="靜音">🔊</button>
+
+<div id="banner"></div>
+<div id="toast"></div>
+
+<div id="touchUI">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button class="tbtn" id="btnRun">跑<br>RUN</button>
+  <button class="tbtn" id="btnE">E</button>
+</div>
+
+<div id="titleScreen" class="overlay">
+  <div class="clock">23:47 · SCHOOL LOCKED · BATTERY 8%</div>
+  <h1>夜校</h1>
+  <h2>NIGHT SCHOOL</h2>
+  <div class="tag">放學後，唔好返嚟。</div>
+  <button class="bigbtn" id="btnStart">入 校</button>
+  <div class="howto">
+    <b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
+    匿入<b>儲物櫃</b>避開紅衣學姐 · 唔好俾佢見到你<br>
+    <span style="color:#767c99">手機：橫置 + 左搖桿 + 右 E 掣</span>
+  </div>
+</div>
+
+<div id="noteOverlay" class="overlay hidden">
+  <div id="notePaper"><h3 id="noteTitle"></h3><p id="noteBody"></p>
+    <div class="closehint">— 撳 E / 點擊 繼續 —</div></div>
+</div>
+
+<div id="caughtOverlay" class="overlay">
+  <p>你醒返嚟……<br>但枱底，多咗一張唔屬於你嘅字條。<br><span class="sub">07:00 · 4A 課室 · 好似只係一場夢</span></p>
+  <button class="bigbtn" id="btnRetry">再 入 夜 校</button>
+</div>
+
+<div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
+  <div style="font-size:13px;color:#8f96b5;letter-spacing:2px;">PLEASE ROTATE — 遊戲已暫停</div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   《夜校 NIGHT SCHOOL》 Phase 1 — engine, two-floor map, torch lighting,
+   ghost patrol + chase + hiding. Single file, no external assets.
+   Phase 2 will add: inventory, full 6-step puzzle chain, endings,
+   leaderboard, hard mode. See night-school-proposal.pdf.
+   ===================================================================== */
+
+/* ---------------- constants & tile legend ----------------
+   0 VOID   不可進入（建築外）
+   1 WALL   牆
+   2 FLOOR  地板（可行）
+   3 DOOR   門（開，可行）
+   4 DOOR_LOCKED 課室門（有後備鎖匙先開得）
+   5 STAIR  樓梯（踩上即轉層）
+   6 LOCKER 儲物櫃（實心，隔籬撳 E 躲藏）
+   7 PROP   傢俬/雜物（實心，部分可互動）
+   8 GATE   大閘（實心，逃出點 — Phase 2 先開）
+   9 STAGE  禮堂舞台（可行）                                        */
+const TILE = 48, MW = 40, MH = 22;
+const T = { VOID:0, WALL:1, FLOOR:2, DOOR:3, DOOR_LOCKED:4, STAIR:5, LOCKER:6, PROP:7, GATE:8, STAGE:9 };
+const WALKABLE = new Set([T.FLOOR, T.DOOR, T.STAIR, T.STAGE]);
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const VW = canvas.width, VH = canvas.height; // 960 x 540 viewport
+
+/* ---------------- map building ---------------- */
+function setT(g,x,y,v){ if(x>=0&&y>=0&&x<MW&&y<MH) g[y*MW+x]=v; }
+function rectT(g,x0,y0,x1,y1,v){ for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++) setT(g,x,y,v); }
+function pruneWalls(g){
+  // Walls not touching any non-wall tile become VOID (exterior darkness).
+  const src = g.slice();
+  const open = v => v!==T.WALL && v!==T.VOID;
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(src[y*MW+x]!==T.WALL) continue;
+    let adj=false;
+    for(let dy=-1;dy<=1&&!adj;dy++) for(let dx=-1;dx<=1;dx++){
+      const nx=x+dx, ny=y+dy;
+      if(nx<0||ny<0||nx>=MW||ny>=MH) continue;
+      if(open(src[ny*MW+nx])) { adj=true; break; }
+    }
+    if(!adj) g[y*MW+x]=T.VOID;
+  }
+}
+function buildGF(){
+  const g = new Array(MW*MH).fill(T.WALL);
+  rectT(g, 1, 9, 38, 11, T.FLOOR);   // 走廊 corridor spine
+  rectT(g, 1, 13, 14, 20, T.FLOOR);  // 校門大堂 entrance hall
+  rectT(g, 26, 1, 38, 7, T.FLOOR);   // 校務處 general office
+  rectT(g, 20, 13, 38, 20, T.FLOOR); // 禮堂 assembly hall
+  rectT(g, 28, 19, 38, 20, T.STAGE); // 禮堂舞台 stage
+  // doors (in the y=8 / y=12 wall rows)
+  setT(g,32,8,T.DOOR);                       // office door
+  setT(g,5,12,T.DOOR); setT(g,11,12,T.DOOR); // entrance hall doors
+  setT(g,24,12,T.DOOR); setT(g,33,12,T.DOOR);// hall doors
+  // main gate on the south wall of the entrance hall
+  setT(g,6,21,T.GATE); setT(g,7,21,T.GATE); setT(g,8,21,T.GATE);
+  setT(g,38,10,T.STAIR);                     // staircase (east end)
+  // lockers along the corridor north wall (hiding spots x3)
+  setT(g,8,8,T.LOCKER); setT(g,18,8,T.LOCKER); setT(g,28,8,T.LOCKER);
+  // props
+  setT(g,2,13,T.PROP); setT(g,3,13,T.PROP);  // 獎盃櫃 trophy cabinet
+  setT(g,13,13,T.PROP);                      // 1999 紀念角 memorial corner
+  setT(g,37,1,T.PROP);                       // 校務處保險箱 safe
+  setT(g,28,3,T.PROP); setT(g,29,3,T.PROP); setT(g,34,5,T.PROP); // office desks
+  setT(g,22,17,T.PROP); setT(g,23,17,T.PROP);// stacked chairs in hall
+  setT(g,33,20,T.PROP);                      // 1999 班相 photo board (on stage)
+  pruneWalls(g);
+  return g;
+}
+function build1F(){
+  const g = new Array(MW*MH).fill(T.WALL);
+  rectT(g, 1, 9, 38, 11, T.FLOOR);   // 走廊 corridor spine
+  rectT(g, 1, 1, 12, 7, T.FLOOR);    // 4A 課室 classroom (start)
+  rectT(g, 15, 1, 26, 7, T.FLOOR);   // 圖書館 library
+  rectT(g, 29, 1, 38, 7, T.FLOOR);   // 音樂室 music room
+  rectT(g, 16, 13, 22, 18, T.FLOOR); // 校工儲物室 caretaker closet
+  rectT(g, 29, 13, 38, 20, T.FLOOR); // 洗手間 toilets
+  // doors
+  setT(g,6,8,T.DOOR_LOCKED);                 // classroom door — locked!
+  setT(g,20,8,T.DOOR);                       // library door
+  setT(g,33,8,T.DOOR);                       // music room door
+  setT(g,19,12,T.DOOR);                      // closet door
+  setT(g,33,12,T.DOOR);                      // toilets door
+  setT(g,38,10,T.STAIR);                     // staircase (east end)
+  // lockers along the corridor north wall (x3)
+  setT(g,10,8,T.LOCKER); setT(g,23,8,T.LOCKER); setT(g,36,8,T.LOCKER);
+  // classroom props: teacher desk (holds the spare key) + student desks
+  setT(g,5,1,T.PROP); setT(g,6,1,T.PROP);
+  setT(g,3,3,T.PROP); setT(g,6,3,T.PROP); setT(g,9,3,T.PROP);
+  setT(g,3,6,T.PROP); setT(g,9,6,T.PROP);
+  // library shelves
+  setT(g,16,2,T.PROP); setT(g,17,2,T.PROP); setT(g,18,2,T.PROP);
+  setT(g,22,2,T.PROP); setT(g,23,2,T.PROP); setT(g,24,2,T.PROP);
+  setT(g,16,5,T.PROP); setT(g,17,5,T.PROP); setT(g,24,5,T.PROP); setT(g,25,5,T.PROP);
+  // music room piano
+  setT(g,35,1,T.PROP); setT(g,36,1,T.PROP); setT(g,37,1,T.PROP);
+  // caretaker closet boxes
+  setT(g,17,16,T.PROP); setT(g,21,17,T.PROP);
+  // toilets: sinks + cubicles
+  setT(g,30,13,T.PROP); setT(g,31,13,T.PROP);
+  setT(g,30,19,T.PROP); setT(g,32,19,T.PROP); setT(g,34,19,T.PROP); setT(g,36,19,T.PROP);
+  pruneWalls(g);
+  return g;
+}
+const MAPS = [buildGF(), build1F()];
+function tileAt(f,x,y){
+  if(x<0||y<0||x>=MW||y>=MH) return T.WALL;
+  return MAPS[f][y*MW+x];
+}
+/* Rooms — for name banners. Rects are inclusive tile ranges. */
+const ROOMS = [
+  { f:0, x0:1,  y0:13, x1:14, y1:20, zh:'校門大堂', en:'ENTRANCE HALL' },
+  { f:0, x0:1,  y0:9,  x1:38, y1:11, zh:'走廊', en:'CORRIDOR · G/F' },
+  { f:0, x0:26, y0:1,  x1:38, y1:7,  zh:'校務處', en:'GENERAL OFFICE' },
+  { f:0, x0:20, y0:13, x1:38, y1:20, zh:'禮堂', en:'ASSEMBLY HALL' },
+  { f:1, x0:1,  y0:1,  x1:12, y1:7,  zh:'4A 課室', en:'CLASSROOM 4A' },
+  { f:1, x0:1,  y0:9,  x1:38, y1:11, zh:'走廊', en:'CORRIDOR · 1/F' },
+  { f:1, x0:15, y0:1,  x1:26, y1:7,  zh:'圖書館', en:'LIBRARY' },
+  { f:1, x0:29, y0:1,  x1:38, y1:7,  zh:'音樂室', en:'MUSIC ROOM' },
+  { f:1, x0:16, y0:13, x1:22, y1:18, zh:'校工儲物室', en:'CARETAKER CLOSET' },
+  { f:1, x0:29, y0:13, x1:38, y1:20, zh:'洗手間', en:'TOILETS' },
+];
+function roomAt(f,x,y){
+  for(const r of ROOMS) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return r;
+  return null;
+}
+/* Ghost NEVER routes into these rooms (design rule: safe rooms). */
+const GHOST_BANNED = [
+  { f:1, x0:29, y0:13, x1:38, y1:20 }, // toilets
+  { f:1, x0:16, y0:13, x1:22, y1:18 }, // caretaker closet
+];
+function ghostBanned(f,x,y){
+  for(const r of GHOST_BANNED) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return true;
+  return false;
+}
+function walkablePlayer(f,x,y){ return WALKABLE.has(tileAt(f,x,y)); }
+function walkableGhost(f,x,y){ return WALKABLE.has(tileAt(f,x,y)) && !ghostBanned(f,x,y); }
+
+/* ---------------- pathfinding (BFS, stairs link the floors) ----------------
+   Nodes are (f,x,y). The two STAIR tiles are linked, so a path may cross
+   floors. Returns an array of nodes from start (exclusive) to goal
+   (inclusive), or null when unreachable. mode: 'player' | 'ghost'.     */
+function bfsPath(f0,x0,y0, f1,x1,y1, mode){
+  const walk = mode==='ghost' ? walkableGhost : walkablePlayer;
+  if(!walk(f1,x1,y1)) return null;
+  if(f0===f1 && x0===x1 && y0===y1) return [];
+  const key=(f,x,y)=> (f*MH + y)*MW + x;
+  const prev = new Map(); const q=[[f0,x0,y0]]; prev.set(key(f0,x0,y0), null);
+  while(q.length){
+    const [f,x,y] = q.shift();
+    const nb = [[f,x+1,y],[f,x-1,y],[f,x,y+1],[f,x,y-1]];
+    if(tileAt(f,x,y)===T.STAIR) nb.push([1-f, 38, 10]); // stair link
+    for(const [nf,nx,ny] of nb){
+      const k=key(nf,nx,ny);
+      if(prev.has(k)) continue;
+      if(!walk(nf,nx,ny)) continue;
+      prev.set(k,[f,x,y]);
+      if(nf===f1&&nx===x1&&ny===y1){
+        const path=[]; let cur=[nf,nx,ny];
+        while(cur){ path.unshift(cur); cur=prev.get(key(cur[0],cur[1],cur[2])); }
+        path.shift();
+        return path;
+      }
+      q.push([nf,nx,ny]);
+    }
+  }
+  return null;
+}
+/* Line of sight over tiles (walls/props/lockers block; doors don't). */
+function losClear(f,x0,y0,x1,y1){
+  let dx=x1-x0, dy=y1-y0;
+  const steps=Math.max(Math.abs(dx),Math.abs(dy))*2;
+  if(steps===0) return true;
+  for(let i=1;i<steps;i++){
+    const x=Math.round(x0+dx*i/steps), y=Math.round(y0+dy*i/steps);
+    const t=tileAt(f,x,y);
+    if(t===T.WALL||t===T.VOID||t===T.PROP||t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED) return false;
+  }
+  return true;
+}
+
+/* ---------------- interactables, items, lights ---------------- */
+const PROPS = {
+  // key: "f,x,y"
+  '1,5,1': { kind:'desk',  label:'教師枱' },
+  '1,6,1': { kind:'desk',  label:'教師枱' },
+  '0,33,20': { kind:'photo', label:'1999 班相' },
+  '0,37,1': { kind:'safe', label:'保險箱' },
+  '1,35,1': { kind:'piano', label:'鋼琴' },
+  '1,36,1': { kind:'piano', label:'鋼琴' },
+  '1,37,1': { kind:'piano', label:'鋼琴' },
+  '0,13,13': { kind:'memorial', label:'1999 紀念角' },
+};
+const ITEMS = [
+  { f:1, x:25, y:6, kind:'battery', taken:false }, // library
+  { f:1, x:30, y:14, kind:'battery', taken:false }, // toilets
+];
+/* Extra light sources cut into the darkness mask (tile coords, centres). */
+const LIGHTS = [
+  { f:0, x:7,  y:20, r:52, type:'exit' },  // above main gate
+  { f:0, x:32, y:8,  r:40, type:'exit' },  // office door
+  { f:0, x:24, y:12, r:40, type:'exit' },  // hall door
+  { f:0, x:38, y:10, r:44, type:'exit' },  // stairs G/F
+  { f:1, x:6,  y:8,  r:40, type:'exit' },  // classroom door
+  { f:1, x:20, y:8,  r:40, type:'exit' },  // library door
+  { f:1, x:33, y:12, r:40, type:'exit' },  // toilets door
+  { f:1, x:38, y:10, r:44, type:'exit' },  // stairs 1/F
+  { f:1, x:22, y:10, r:96, type:'tube' },  // flickering tube, 1/F corridor
+];
+const NOTES = {
+  desk: { title:'字條 — 同學留低', body:'「如果你睇到呢張字條，即係你都瞓過頭。\n教師枱抽屜入面有班房後備鎖匙，\n我放返入去㗎喇。\n\n仲有……夜晚唔好去禮堂。\n張班相，唔好望太耐。」' },
+  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 32 個學生，面孔都好清楚——\n除咗一個。嗰個位置俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚校章嘅影。\n\n相框隔籬有個空勾，本來應該掛住啲乜。' },
+};
+
+/* ---------------- game state ---------------- */
+const state = {
+  mode:'title',           // title | playing | note | caught
+  paused:false, rotatePaused:false,
+  time:0,
+  objective:0,            // 0 search desk · 1 unlock door · 2 try the gate · 3 free roam
+  hasKey:false, doorUnlocked:false, gateTried:false,
+  notesRead:0, seenGhost:false, startTime:0, survived:0,
+};
+const OBJECTIVES = [
+  '目標：搜查 4A 課室嘅教師枱',
+  '目標：用後備鎖匙開課室門',
+  '目標：落地下，試下大閘開唔開到',
+  'Phase 1 完成 ✅ 自由探索 — 避開學姐，唔好俾佢捉到',
+];
+const player = {
+  f:1, x:5.5*TILE, y:4.5*TILE, // pixel position (centre), spawn in classroom
+  dir:'down', moving:false, running:false, walkPhase:0, stepAcc:0,
+  hidden:false, hiddenLocker:null, speedWalk:150, speedRun:225,
+};
+const SPAWN = { f:1, x:5.5*TILE, y:4.5*TILE };
+const ghost = {
+  f:0, x:33.5*TILE, y:16.5*TILE, dir:'left',
+  mode:'patrol',          // patrol | investigate | chase | stare | wait
+  wpIndex:0, path:[], pathI:0, repath:0, pauseT:0,
+  loseT:0, lastSeen:null, speedPatrol:115, speedInvestigate:150, speedChase:195,
+  hover:0, stareLocker:null,
+};
+/* Ghost patrol loop (proposal p.4): hall → entrance → office door →
+   stairs → 1/F corridor (classroom door, library door) → stairs → hall.
+   pauseAfter = seconds to linger at that waypoint.                  */
+const PATROL = [
+  { f:0, x:33, y:16, pauseAfter:1.6 },  // 禮堂 stage front
+  { f:0, x:24, y:10, pauseAfter:0 },    // G/F corridor (via hall door)
+  { f:0, x:7,  y:16, pauseAfter:1.0 },  // 校門大堂 entrance hall
+  { f:0, x:32, y:9,  pauseAfter:1.0 },  // 校務處門口 office door front
+  { f:0, x:38, y:10, pauseAfter:0 },    // stairs → 1/F
+  { f:1, x:30, y:10, pauseAfter:0 },    // 1/F corridor
+  { f:1, x:6,  y:9,  pauseAfter:1.2 },  // 課室門口 classroom door front
+  { f:1, x:20, y:9,  pauseAfter:1.0 },  // 圖書館門口 library door front
+  { f:1, x:38, y:10, pauseAfter:0 },    // stairs → G/F
+];
+let battery = 100; // percent; ~4 minutes of light at full drain
+const BATTERY_DRAIN = 100/240; // per second
+
+/* ---------------- audio (all WebAudio, generated) ---------------- */
+let AC=null, masterGain=null, muted=false, rainGain=null, heartT=0;
+function initAudio(){
+  if(AC) return;
+  try {
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    masterGain = AC.createGain(); masterGain.gain.value = muted?0:0.9;
+    masterGain.connect(AC.destination);
+    // rain: looped filtered noise
+    const len = AC.sampleRate*2, buf = AC.createBuffer(1,len,AC.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    const src = AC.createBufferSource(); src.buffer=buf; src.loop=true;
+    const lp = AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=420;
+    rainGain = AC.createGain(); rainGain.gain.value=0.045;
+    src.connect(lp); lp.connect(rainGain); rainGain.connect(masterGain);
+    src.start();
+  } catch(e){ AC=null; }
+}
+function blip(freq,dur,type,vol,slideTo){
+  if(!AC||muted) return;
+  const o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||'sine'; o.frequency.value=freq;
+  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, AC.currentTime+dur);
+  g.gain.setValueAtTime(vol, AC.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime+dur);
+  o.connect(g); g.connect(masterGain); o.start(); o.stop(AC.currentTime+dur+0.02);
+}
+function noiseHit(dur,vol,freq){
+  if(!AC||muted) return;
+  const len=Math.floor(AC.sampleRate*dur), buf=AC.createBuffer(1,len,AC.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const s=AC.createBufferSource(); s.buffer=buf;
+  const f=AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=freq||800;
+  const g=AC.createGain(); g.gain.value=vol;
+  s.connect(f); f.connect(g); g.connect(masterGain); s.start();
+}
+function sndPickup(){ blip(660,0.09,'sine',0.15); setTimeout(()=>blip(990,0.12,'sine',0.15),70); }
+function sndUnlock(){ noiseHit(0.08,0.25,1800); setTimeout(()=>blip(520,0.1,'square',0.08),60); }
+function sndRattle(){ noiseHit(0.06,0.2,500); setTimeout(()=>noiseHit(0.06,0.18,420),90); }
+function sndSting(){ blip(392,0.7,'sawtooth',0.05,370); blip(415,0.7,'sawtooth',0.05,390); blip(98,0.8,'triangle',0.12,60); }
+function sndStep(run){ noiseHit(0.03, run?0.10:0.05, run?300:240); }
+function heartbeat(rate){ // rate = beats per second
+  blip(52,0.11,'sine',0.5,40);
+  setTimeout(()=>blip(48,0.09,'sine',0.32,38), 170);
+}
+
+/* ---------------- input ---------------- */
+const keys = {};
+let interactQueued = false;
+addEventListener('keydown', e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  keys[e.key.toLowerCase()] = true;
+  if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
+  if(e.key.toLowerCase()==='e' || e.key==='Enter'){
+    if(state.mode==='note') closeNote();
+    else interactQueued = true;
+  }
+  if(e.key==='Escape' && state.mode==='note') closeNote();
+});
+addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
+/* touch: joystick + buttons */
+const joy = { active:false, id:null, dx:0, dy:0 };
+let touchRun = false;
+function setupTouch(){
+  const base=document.getElementById('joyBase'), knob=document.getElementById('joyKnob');
+  const zone=document.getElementById('touchUI');
+  function isTouch(){ return ('ontouchstart' in window) || navigator.maxTouchPoints>0; }
+  if(isTouch()) document.body.classList.add('touch');
+  base.addEventListener('touchstart', e=>{
+    e.preventDefault();
+    const t=e.changedTouches[0]; joy.active=true; joy.id=t.identifier;
+    moveJoy(t);
+  }, {passive:false});
+  addEventListener('touchmove', e=>{
+    if(!joy.active) return;
+    for(const t of e.changedTouches) if(t.identifier===joy.id) moveJoy(t);
+  }, {passive:false});
+  addEventListener('touchend', e=>{
+    for(const t of e.changedTouches) if(t.identifier===joy.id){
+      joy.active=false; joy.dx=0; joy.dy=0;
+      knob.style.transform='translate(-50%,-50%)';
+    }
+  });
+  function moveJoy(t){
+    const r=base.getBoundingClientRect();
+    let dx=t.clientX-(r.left+r.width/2), dy=t.clientY-(r.top+r.height/2);
+    const m=Math.hypot(dx,dy), max=r.width/2;
+    if(m>max){ dx*=max/m; dy*=max/m; }
+    joy.dx=dx/max; joy.dy=dy/max;
+    knob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  }
+  const btnE=document.getElementById('btnE');
+  btnE.addEventListener('touchstart', e=>{ e.preventDefault();
+    if(state.mode==='note') closeNote(); else interactQueued=true; }, {passive:false});
+  const btnRun=document.getElementById('btnRun');
+  btnRun.addEventListener('touchstart', e=>{ e.preventDefault();
+    touchRun=!touchRun; btnRun.classList.toggle('on',touchRun); }, {passive:false});
+  zone.addEventListener('touchstart', e=>{ if(e.target===zone) e.preventDefault(); }, {passive:false});
+}
+/* portrait phones: rotate overlay + auto-pause */
+function checkOrientation(){
+  const touch = document.body.classList.contains('touch');
+  const portrait = innerHeight > innerWidth;
+  const rot = touch && portrait && state.mode!=='title';
+  document.body.classList.toggle('portrait-touch', touch && portrait);
+  state.rotatePaused = rot;
+}
+addEventListener('resize', checkOrientation);
+
+/* ---------------- UI helpers ---------------- */
+const toastEl=document.getElementById('toast');
+let toastTimer=null;
+function showToast(msg, ms){
+  toastEl.textContent=msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toastEl.classList.remove('show'), ms||2600);
+}
+const bannerEl=document.getElementById('banner');
+let bannerTimer=null, lastRoom=null;
+function showBanner(room){
+  bannerEl.innerHTML = room.zh + '<small>'+room.en+'</small>';
+  bannerEl.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(()=>bannerEl.classList.remove('show'), 2100);
+}
+const noteOverlay=document.getElementById('noteOverlay');
+let noteOnClose=null;
+function showNote(note, onClose){
+  document.getElementById('noteTitle').textContent=note.title;
+  document.getElementById('noteBody').textContent=note.body;
+  noteOverlay.classList.remove('hidden');
+  state.mode='note'; noteOnClose=onClose||null;
+}
+function closeNote(){
+  if(state.mode!=='note') return;
+  noteOverlay.classList.add('hidden'); state.mode='playing';
+  const cb=noteOnClose; noteOnClose=null; if(cb) cb();
+}
+noteOverlay.addEventListener('click', closeNote);
+function togglePause(){
+  if(state.mode!=='playing') return;
+  state.paused=!state.paused;
+  showToast(state.paused?'⏸ 暫停 PAUSED':'▶ 繼續', 900);
+}
+document.getElementById('btnPause').addEventListener('click', ()=>{ initAudio(); togglePause(); });
+const btnMute=document.getElementById('btnMute');
+btnMute.addEventListener('click', ()=>{
+  muted=!muted; btnMute.textContent = muted?'🔇':'🔊';
+  if(masterGain) masterGain.gain.value = muted?0:0.9;
+});
+
+/* ---------------- collision & movement ---------------- */
+const P_HALF_W=10, P_TOP=-4, P_BOT=14; // player feet box relative to centre
+function boxHitsSolid(f, cx, cy){
+  const x0=cx-P_HALF_W, x1=cx+P_HALF_W, y0=cy+P_TOP, y1=cy+P_BOT;
+  const tx0=Math.floor(x0/TILE), tx1=Math.floor(x1/TILE);
+  const ty0=Math.floor(y0/TILE), ty1=Math.floor(y1/TILE);
+  for(let ty=ty0;ty<=ty1;ty++) for(let tx=tx0;tx<=tx1;tx++){
+    if(!walkablePlayer(f,tx,ty)) return {x:tx,y:ty,t:tileAt(f,tx,ty)};
+  }
+  return null;
+}
+let bumpCooldown=0;
+function moveEntity(ent, dx, dy, isPlayer){
+  // axis-separated movement; returns the solid tile hit (if any)
+  let hit=null;
+  if(dx!==0){
+    const nx=ent.x+dx;
+    const h=boxHitsSolid(ent.f, nx, ent.y);
+    if(h){ hit=h; } else ent.x=nx;
+  }
+  if(dy!==0){
+    const ny=ent.y+dy;
+    const h=boxHitsSolid(ent.f, ent.x, ny);
+    if(h){ hit=h; } else ent.y=ny;
+  }
+  return hit;
+}
+function tileOf(ent){ return { tx:Math.floor(ent.x/TILE), ty:Math.floor(ent.y/TILE) }; }
+function distTiles(a,b){
+  if(a.f!==b.f) return 999;
+  return Math.hypot(a.x-b.x, a.y-b.y)/TILE;
+}
+
+/* ---------------- interactions ---------------- */
+function nearestInteractable(){
+  const {tx,ty}=tileOf(player);
+  let best=null, bestD=1.6;
+  const consider=(x,y,data)=>{
+    const d=Math.hypot(x+0.5-(player.x/TILE), y+0.5-(player.y/TILE));
+    if(d<bestD){ bestD=d; best=data; }
+  };
+  for(let y=ty-1;y<=ty+1;y++) for(let x=tx-1;x<=tx+1;x++){
+    const t=tileAt(player.f,x,y);
+    if(t===T.LOCKER) consider(x,y,{kind:'locker',x,y});
+    else if(t===T.GATE) consider(x,y,{kind:'gate',x,y});
+    else if(t===T.DOOR_LOCKED) consider(x,y,{kind:'lockeddoor',x,y});
+    else if(t===T.PROP){
+      const p=PROPS[player.f+','+x+','+y];
+      if(p) consider(x,y,{kind:p.kind,x,y});
+    }
+  }
+  return best;
+}
+function doInteract(){
+  if(player.hidden){ exitLocker(); return; }
+  const it=nearestInteractable();
+  if(!it){ return; }
+  switch(it.kind){
+    case 'locker': enterLocker(it); break;
+    case 'gate': tryGate(); break;
+    case 'lockeddoor': tryUnlockDoor(); break;
+    case 'desk':
+      if(!state.hasKey){
+        showNote(NOTES.desk, ()=>{
+          state.hasKey=true;
+          if(state.objective===0) state.objective=1;
+          sndPickup();
+          showToast('獲得：班房後備鎖匙 🔑', 3000);
+        });
+      } else showToast('教師枱 — 鎖匙已經拎咗');
+      break;
+    case 'photo':
+      if(!state._photoRead){ state._photoRead=true; state.notesRead++; }
+      showNote(NOTES.photo);
+      break;
+    case 'safe': showToast('保險箱鎖住 — 需要密碼（Phase 2）'); break;
+    case 'piano': showToast('鋼琴……依家出聲會引佢嚟（Phase 2）'); break;
+    case 'memorial': showToast('1999 紀念角 — 「紀念一位未能畢業的同學」'); break;
+  }
+}
+function tryUnlockDoor(){
+  if(state.doorUnlocked) return;
+  if(state.hasKey){
+    MAPS[1][8*MW+6]=T.DOOR; state.doorUnlocked=true;
+    sndUnlock();
+    if(state.objective<2) state.objective=2;
+    showToast('咔嚓 — 課室門開咗 🔓 細聲啲…', 3000);
+  } else {
+    sndRattle();
+    showToast('課室門鎖住咗 — 要搵鎖匙');
+  }
+}
+function tryGate(){
+  if(state.objective===2){ state.objective=3; state.gateTried=true; }
+  showToast('大閘鎖住 — 需要大門鎖匙（Phase 2 先有）🗝', 3200);
+}
+function enterLocker(it){
+  player.hidden=true; player.hiddenLocker={f:player.f,x:it.x,y:it.y};
+  noiseHit(0.05,0.15,900);
+  showToast('匿入儲物櫃… 唞啖氣先', 1500);
+  // If she saw you hide while chasing, she'll come and stare at the locker.
+  if(ghost.mode==='chase' && ghost.loseT<0.6){
+    ghost.mode='stare'; ghost.stareLocker={f:player.f,x:it.x,y:it.y};
+    ghost.path = bfsPath(ghost.f, ...ghostTile(), player.f, it.x, it.y+1, 'ghost') || [];
+    ghost.pathI=0;
+  }
+}
+function exitLocker(){
+  player.hidden=false; player.hiddenLocker=null;
+  noiseHit(0.05,0.12,900);
+}
+function ghostTile(){ const t=tileOf(ghost); return [t.tx,t.ty]; }
+
+/* ---------------- floor change ---------------- */
+let stairCooldown=0;
+function checkStairs(ent, isPlayer){
+  if(stairCooldown>0) return;
+  const {tx,ty}=tileOf(ent);
+  if(tileAt(ent.f,tx,ty)!==T.STAIR) return;
+  ent.f = 1-ent.f;
+  ent.x = 37.5*TILE; ent.y = 10.5*TILE; // arrive beside the other stair tile
+  stairCooldown = 0.7;
+  if(isPlayer){
+    lastRoom=null; // force room banner refresh
+    showToast(ent.f===0 ? '落到地下 G/F' : '上到一樓 1/F', 1400);
+    noiseHit(0.05,0.1,600);
+  }
+}
+
+/* ---------------- player update ---------------- */
+function updatePlayer(dt){
+  if(player.hidden){
+    if(interactQueued){ interactQueued=false; doInteract(); }
+    return;
+  }
+  let dx=0, dy=0;
+  if(keys['w']||keys['arrowup']) dy-=1;
+  if(keys['s']||keys['arrowdown']) dy+=1;
+  if(keys['a']||keys['arrowleft']) dx-=1;
+  if(keys['d']||keys['arrowright']) dx+=1;
+  if(joy.active){ dx+=joy.dx; dy+=joy.dy; }
+  const mag=Math.hypot(dx,dy);
+  player.moving = mag>0.15;
+  player.running = (keys['shift']||touchRun) && player.moving;
+  if(player.moving){
+    dx/=Math.max(1,mag); dy/=Math.max(1,mag);
+    if(Math.abs(dx)>Math.abs(dy)) player.dir = dx>0?'right':'left';
+    else player.dir = dy>0?'down':'up';
+    const sp = player.running?player.speedRun:player.speedWalk;
+    const hit = moveEntity(player, dx*sp*dt, dy*sp*dt, true);
+    player.walkPhase += dt*(player.running?11:8);
+    player.stepAcc += dt*(player.running?2.6:1.9);
+    if(player.stepAcc>1){ player.stepAcc=0; sndStep(player.running); }
+    if(hit && hit.t===T.DOOR_LOCKED && bumpCooldown<=0){
+      bumpCooldown=1.0;
+      if(state.hasKey) tryUnlockDoor(); else { sndRattle(); showToast('課室門鎖住咗 — 要搵鎖匙'); }
+    }
+    // running is noisy: she investigates
+    if(player.running && ghost.mode==='patrol' && distTiles(player,ghost)<7){
+      ghost.mode='investigate';
+      ghost.path = bfsPath(ghost.f, ...ghostTile(), player.f, Math.floor(player.x/TILE), Math.floor(player.y/TILE), 'ghost') || [];
+      ghost.pathI=0;
+    }
+  }
+  checkStairs(player, true);
+  // battery pickups (walk-over)
+  for(const it of ITEMS){
+    if(it.taken || it.f!==player.f) continue;
+    if(Math.hypot(it.x+0.5-player.x/TILE, it.y+0.5-player.y/TILE)<0.75){
+      it.taken=true; battery=Math.min(100, battery+50);
+      sndPickup(); showToast('🔋 電池 +50%', 1800);
+    }
+  }
+  if(interactQueued){ interactQueued=false; doInteract(); }
+  // room banner
+  const {tx,ty}=tileOf(player);
+  const room=roomAt(player.f,tx,ty);
+  if(room && room!==lastRoom){ lastRoom=room; showBanner(room); }
+}
+
+/* ---------------- ghost AI ----------------
+   patrol → (sees player) chase → (loses player) investigate → patrol
+   running nearby in patrol mode → investigate. Hiding seen → stare.  */
+const DIRV = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+function ghostSeesPlayer(){
+  if(player.hidden || ghost.f!==player.f) return false;
+  const d=distTiles(ghost,player);
+  if(d>5) return false;
+  if(d<1.6) { // too close — she senses you regardless of facing
+    const gt=ghostTile(), pt=tileOf(player);
+    return losClear(ghost.f, gt.tx, gt.ty, pt.tx, pt.ty);
+  }
+  const [fx,fy]=DIRV[ghost.dir];
+  const vx=(player.x-ghost.x), vy=(player.y-ghost.y);
+  const m=Math.hypot(vx,vy); if(m===0) return true;
+  const dot=(vx*fx+vy*fy)/m;
+  if(dot<0.42) return false; // ~65° half-angle cone
+  const gt=ghostTile(), pt=tileOf(player);
+  return losClear(ghost.f, gt.tx, gt.ty, pt.tx, pt.ty);
+}
+function setGhostPath(tx,ty,tf){
+  const [gx,gy]=ghostTile();
+  ghost.path = bfsPath(ghost.f, gx, gy, tf, tx, ty, 'ghost') || [];
+  ghost.pathI=0;
+}
+function followPath(dt, speed){
+  if(ghost.pathI>=ghost.path.length) return true; // arrived
+  const node=ghost.path[ghost.pathI];
+  const [nf,nx,ny]=node;
+  if(nf!==ghost.f){
+    // stair link node: teleport through the stairs
+    ghost.f=nf; ghost.x=(nx-0.5)*TILE; ghost.y=(ny+0.5)*TILE;
+    ghost.pathI++;
+    return false;
+  }
+  const txp=(nx+0.5)*TILE, typ=(ny+0.5)*TILE;
+  const dx=txp-ghost.x, dy=typ-ghost.y, d=Math.hypot(dx,dy);
+  if(d<4){ ghost.pathI++; return ghost.pathI>=ghost.path.length; }
+  const vx=dx/d, vy=dy/d;
+  ghost.x+=vx*speed*dt; ghost.y+=vy*speed*dt;
+  if(Math.abs(vx)>Math.abs(vy)) ghost.dir = vx>0?'right':'left';
+  else ghost.dir = vy>0?'down':'up';
+  return false;
+}
+function updateGhost(dt){
+  ghost.hover += dt*2;
+  const sees = ghostSeesPlayer();
+  if(sees && ghost.mode!=='chase'){
+    ghost.mode='chase'; ghost.loseT=0; ghost.repath=0;
+    ghost.lastSeen={f:player.f,x:player.x,y:player.y};
+    if(!state.seenGhost){ state.seenGhost=true; sndSting(); showToast('佢見到你喇——跑！', 2000); }
+    else blip(180,0.25,'sawtooth',0.06,90);
+  }
+  switch(ghost.mode){
+    case 'patrol': {
+      const wp=PATROL[ghost.wpIndex];
+      if(!ghost._enRoute){
+        setGhostPath(wp.x, wp.y, wp.f); ghost._enRoute=true;
+      }
+      if(followPath(dt, ghost.speedPatrol)){
+        ghost._enRoute=false;
+        if(wp.pauseAfter>0){ ghost.mode='wait'; ghost.pauseT=wp.pauseAfter; ghost._resumeWp=(ghost.wpIndex+1)%PATROL.length; }
+        else ghost.wpIndex=(ghost.wpIndex+1)%PATROL.length;
+      }
+      break;
+    }
+    case 'wait': {
+      ghost.pauseT-=dt;
+      if(ghost.pauseT<=0){ ghost.mode='patrol'; ghost.wpIndex=ghost._resumeWp||0; ghost._enRoute=false; }
+      break;
+    }
+    case 'investigate': {
+      if(followPath(dt, ghost.speedInvestigate)){
+        ghost.mode='patrol'; ghost._enRoute=false;
+        // rejoin patrol at nearest waypoint
+        let bi=0,bd=1e9;
+        PATROL.forEach((w,i)=>{ if(w.f===ghost.f){ const d=Math.hypot(w.x*TILE-ghost.x, w.y*TILE-ghost.y); if(d<bd){bd=d;bi=i;} } });
+        ghost.wpIndex=bi;
+      }
+      break;
+    }
+    case 'chase': {
+      if(sees){ ghost.loseT=0; ghost.lastSeen={f:player.f,x:player.x,y:player.y}; }
+      else ghost.loseT+=dt;
+      ghost.repath-=dt;
+      if(ghost.repath<=0 && ghost.lastSeen){
+        ghost.repath=0.35;
+        setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
+        if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f){
+          // target unreachable (safe room): wait at its door instead
+          const door = ghost.lastSeen.y>12 ? {x:33,y:12} : {x:19,y:12};
+          if(ghost.lastSeen.x>=29) setGhostPath(33,12,ghost.f); else setGhostPath(door.x,door.y,ghost.f);
+        }
+      }
+      followPath(dt, ghost.speedChase);
+      if(ghost.loseT>3){
+        ghost.mode='investigate';
+        if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
+      }
+      // caught?
+      if(!player.hidden && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
+        onCaught();
+      }
+      break;
+    }
+    case 'stare': {
+      const arrived=followPath(dt, ghost.speedInvestigate);
+      if(arrived){
+        ghost.pauseT-=dt;
+        if(ghost.pauseT<=0){
+          ghost.mode='patrol'; ghost._enRoute=false; ghost.stareLocker=null;
+          let bi=0,bd=1e9;
+          PATROL.forEach((w,i)=>{ if(w.f===ghost.f){ const d=Math.hypot(w.x*TILE-ghost.x, w.y*TILE-ghost.y); if(d<bd){bd=d;bi=i;} } });
+          ghost.wpIndex=bi;
+        }
+      } else ghost.pauseT=2.2;
+      // if the player pops out early right in front of her — chase again
+      if(!player.hidden && ghostSeesPlayer()){ ghost.mode='chase'; ghost.loseT=0; }
+      break;
+    }
+  }
+  // heartbeat audio scales with proximity
+  if(AC && !muted && ghost.f===player.f && state.mode==='playing'){
+    const d=distTiles(ghost,player);
+    const range = ghost.mode==='chase' ? 12 : 8;
+    if(d<range){
+      heartT-=dt;
+      if(heartT<=0){
+        heartbeat();
+        heartT = ghost.mode==='chase' ? 0.55 : (0.45 + (d/range)*0.75);
+      }
+    }
+  }
+}
+function onCaught(){
+  state.mode='caught';
+  noiseHit(0.4,0.4,200); blip(70,0.9,'sawtooth',0.2,38);
+  document.getElementById('caughtOverlay').classList.add('show');
+}
+document.getElementById('btnRetry').addEventListener('click', ()=>{
+  document.getElementById('caughtOverlay').classList.remove('show');
+  // milestone restart: back to the classroom, keep key/door progress
+  player.f=SPAWN.f; player.x=SPAWN.x; player.y=SPAWN.y;
+  player.hidden=false; player.hiddenLocker=null;
+  ghost.f=0; ghost.x=33.5*TILE; ghost.y=16.5*TILE;
+  ghost.mode='patrol'; ghost.wpIndex=0; ghost._enRoute=false; ghost.path=[];
+  lastRoom=null;
+  state.mode='playing';
+  showToast('07:00……好似只係一場夢。但枱底真係有張字條。', 3200);
+});
+
+/* ---------------- rendering ---------------- */
+const darkCanvas=document.createElement('canvas');
+darkCanvas.width=VW; darkCanvas.height=VH;
+const dctx=darkCanvas.getContext('2d');
+const FLOOR_COLORS = { // by room zh name
+  '校門大堂':'#31313c','走廊':'#2b2b33','校務處':'#2c3038','禮堂':'#342e28',
+  '4A 課室':'#332f28','圖書館':'#2e2a34','音樂室':'#2d2f38','校工儲物室':'#2a2a2e','洗手間':'#26343a',
+};
+function drawTile(sx,sy,x,y){
+  const t=tileAt(player.f,x,y);
+  if(t===T.VOID){ ctx.fillStyle='#030308'; ctx.fillRect(sx,sy,TILE,TILE); return; }
+  if(t===T.WALL){
+    ctx.fillStyle='#232636'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#313650'; ctx.fillRect(sx,sy,TILE,5);
+    ctx.fillStyle='#181a28'; ctx.fillRect(sx,sy+TILE-5,TILE,5);
+    return;
+  }
+  // floor base (room-tinted checker)
+  const room=roomAt(player.f,x,y);
+  let base = room ? (FLOOR_COLORS[room.zh]||'#2e2c33') : '#2e2c33';
+  ctx.fillStyle=base; ctx.fillRect(sx,sy,TILE,TILE);
+  if((x+y)%2===0){ ctx.fillStyle='rgba(255,255,255,0.03)'; ctx.fillRect(sx,sy,TILE,TILE); }
+  ctx.strokeStyle='rgba(0,0,0,0.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+  if(t===T.STAGE){
+    ctx.fillStyle='#4a3421'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#5d422a'; ctx.fillRect(sx,sy,TILE,10);
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(sx,sy+22,TILE,3); ctx.fillRect(sx,sy+40,TILE,3);
+    return;
+  }
+  if(t===T.DOOR || t===T.DOOR_LOCKED){
+    ctx.fillStyle='#3d3d47'; ctx.fillRect(sx,sy,TILE,TILE);
+    if(t===T.DOOR){
+      ctx.fillStyle='#5a4630'; ctx.fillRect(sx+2,sy+2,10,TILE-4); // swung-open slab
+      ctx.fillStyle='#7a6242'; ctx.fillRect(sx+4,sy+4,3,TILE-8);
+    } else {
+      ctx.fillStyle='#4a3620'; ctx.fillRect(sx+8,sy+2,TILE-16,TILE-4); // closed slab
+      ctx.fillStyle='#6b4f2e'; ctx.fillRect(sx+11,sy+5,TILE-22,TILE-10);
+      ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+22,sy+22,5,5); // lock
+    }
+    return;
+  }
+  if(t===T.STAIR){
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#59617a'; for(let i=0;i<4;i++) ctx.fillRect(sx,sy+4+i*11,TILE,4);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+19,sy+14,10,4); ctx.fillRect(sx+23,sy+10,4,12);
+    return;
+  }
+  if(t===T.LOCKER){
+    ctx.fillStyle='#33505a'; ctx.fillRect(sx+3,sy+1,TILE-6,TILE-1);
+    ctx.fillStyle='#40636f'; ctx.fillRect(sx+6,sy+4,TILE-12,TILE-8);
+    ctx.fillStyle='#22383f'; ctx.fillRect(sx+10,sy+9,TILE-20,3); ctx.fillRect(sx+10,sy+15,TILE-20,3);
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+TILE-13,sy+24,4,9);
+    if(player.hidden && player.hiddenLocker && player.hiddenLocker.f===player.f
+       && player.hiddenLocker.x===x && player.hiddenLocker.y===y){
+      ctx.fillStyle='#16232a'; ctx.fillRect(sx+3,sy+1,TILE-6,TILE-1);
+      ctx.fillStyle='#e8e2cf'; ctx.fillRect(sx+16,sy+20,4,2); ctx.fillRect(sx+28,sy+20,4,2); // eyes at the slit
+    }
+    return;
+  }
+  if(t===T.GATE){
+    ctx.fillStyle='#101018'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.fillStyle='#565d75'; for(let i=0;i<4;i++) ctx.fillRect(sx+5+i*12,sy,5,TILE);
+    ctx.fillStyle='#3c4258'; ctx.fillRect(sx,sy+8,TILE,5); ctx.fillRect(sx,sy+TILE-13,TILE,5);
+    ctx.fillStyle='#8a8fa8'; ctx.fillRect(sx+18,sy+20,12,3); // chain
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+20,sy+23,8,10); // padlock
+    return;
+  }
+  if(t===T.PROP){ drawProp(sx,sy,x,y,room); return; }
+}
+function drawProp(sx,sy,x,y,room){
+  const p=PROPS[player.f+','+x+','+y];
+  const kind=p?p.kind:(room?room.zh:'');
+  if(kind==='desk'){
+    ctx.fillStyle='#5a4630'; ctx.fillRect(sx+2,sy+10,TILE-4,26);
+    ctx.fillStyle='#6e573a'; ctx.fillRect(sx+2,sy+10,TILE-4,6);
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+16,sy+16,15,10); // paper
+    ctx.fillStyle='#3a2c1c'; ctx.fillRect(sx+6,sy+28,6,8); ctx.fillRect(sx+36,sy+28,6,8);
+  } else if(kind==='piano'){
+    ctx.fillStyle='#0c0c12'; ctx.fillRect(sx+1,sy+6,TILE-2,32);
+    ctx.fillStyle='#e8e8e8'; ctx.fillRect(sx+4,sy+28,TILE-8,7);
+    ctx.fillStyle='#111'; for(let i=0;i<6;i++) ctx.fillRect(sx+7+i*7,sy+28,3,4);
+  } else if(kind==='safe'){
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+6,sy+6,TILE-12,TILE-12);
+    ctx.fillStyle='#454b5c'; ctx.fillRect(sx+10,sy+10,TILE-20,TILE-20);
+    ctx.fillStyle='#c8b84a'; ctx.beginPath(); ctx.arc(sx+24,sy+24,5,0,7); ctx.fill();
+  } else if(kind==='photo'){
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
+    ctx.fillStyle='#5a5142';
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
+    ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+30,sy+13,7,10); // the scratched-out face
+    ctx.fillStyle='#222'; ctx.fillRect(sx+31,sy+14,5,2); ctx.fillRect(sx+31,sy+18,5,2);
+  } else if(kind==='memorial'){
+    ctx.fillStyle='#1d1d26'; ctx.fillRect(sx+6,sy+6,TILE-12,TILE-14);
+    ctx.fillStyle='#8a744a'; ctx.fillRect(sx+10,sy+10,TILE-20,12);
+    ctx.fillStyle='#ffb84a'; ctx.beginPath(); ctx.arc(sx+24,sy+32,3,0,7); ctx.fill(); // candle
+  } else if(kind==='圖書館'){
+    ctx.fillStyle='#4a3421'; ctx.fillRect(sx+2,sy+4,TILE-4,TILE-8);
+    const cols=['#7a3b3b','#3b5a7a','#3b7a4a','#7a6a3b','#5a3b7a'];
+    for(let i=0;i<5;i++){ ctx.fillStyle=cols[(x+i)%5]; ctx.fillRect(sx+6+i*8,sy+8,5,14); ctx.fillRect(sx+6+i*8,sy+26,5,10); }
+  } else if(kind==='洗手間'){
+    ctx.fillStyle='#3d4a52'; ctx.fillRect(sx+4,sy+8,TILE-8,TILE-14);
+    ctx.fillStyle='#5a6d78'; ctx.fillRect(sx+8,sy+12,TILE-16,10);
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+21,sy+30,6,4);
+  } else { // generic desk / boxes / chairs
+    ctx.fillStyle='#54452e'; ctx.fillRect(sx+4,sy+12,TILE-8,24);
+    ctx.fillStyle='#665636'; ctx.fillRect(sx+4,sy+12,TILE-8,5);
+    ctx.fillStyle='rgba(0,0,0,.3)'; ctx.fillRect(sx+4,sy+24,TILE-8,3);
+  }
+}
+function drawPlayer(){
+  if(player.hidden) return;
+  const bob = player.moving ? Math.sin(player.walkPhase)*2 : Math.sin(state.time*2)*0.7;
+  const x=player.x-12, y=player.y-22+bob*0.4;
+  const legSwing = player.moving ? Math.sin(player.walkPhase)*4 : 0;
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(player.x,player.y+13,11,4,0,0,7); ctx.fill();
+  // legs
+  ctx.fillStyle='#23232e';
+  ctx.fillRect(x+4, y+24+Math.max(0,legSwing), 6, 8-Math.max(0,legSwing));
+  ctx.fillRect(x+14, y+24+Math.max(0,-legSwing), 6, 8-Math.max(0,-legSwing));
+  // body: white shirt
+  ctx.fillStyle='#d8d8d2'; ctx.fillRect(x+3,y+12,18,13);
+  ctx.fillStyle='#b9bcc4'; ctx.fillRect(x+3,y+12,18,3);
+  // school bag strap
+  ctx.fillStyle='#34558b'; ctx.fillRect(x+5,y+13,4,11); ctx.fillRect(x+16,y+18,7,7);
+  // head
+  ctx.fillStyle='#e8b98d'; ctx.fillRect(x+6,y+1,12,11);
+  ctx.fillStyle='#1c1c22'; ctx.fillRect(x+6,y+0,12,4); ctx.fillRect(x+6,y+4,2,4); ctx.fillRect(x+16,y+4,2,4);
+  // phone held out in facing direction
+  const off={up:[9,-4],down:[9,26],left:[-4,14],right:[22,14]}[player.dir];
+  ctx.fillStyle='#111'; ctx.fillRect(x+off[0],y+off[1],6,9);
+  ctx.fillStyle='#ffe9a8'; ctx.fillRect(x+off[0]+1,y+off[1]+1,4,5);
+}
+function drawGhost(){
+  const hov=Math.sin(ghost.hover)*2;
+  const x=ghost.x-12, y=ghost.y-26+hov;
+  const chase=ghost.mode==='chase';
+  ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(ghost.x,ghost.y+13,12,4,0,0,7); ctx.fill();
+  // dress (faded crimson trapezoid, hem sways)
+  const sway=Math.sin(ghost.hover*1.4)*2;
+  ctx.fillStyle= chase ? '#82222f' : '#6e1f2b';
+  ctx.beginPath();
+  ctx.moveTo(x+6,y+12); ctx.lineTo(x+18,y+12);
+  ctx.lineTo(x+22+sway,y+36); ctx.lineTo(x+2+sway,y+36);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(x+10,y+20,4,14);
+  // arms (raised in chase)
+  ctx.fillStyle='#cfc8bd';
+  if(chase){ ctx.fillRect(x-1,y+13,4,12); ctx.fillRect(x+21,y+13,4,12); }
+  else { ctx.fillRect(x+2,y+15,3,10); ctx.fillRect(x+19,y+15,3,10); }
+  // hair mass over face
+  ctx.fillStyle='#08080b'; ctx.fillRect(x+4,y-2,16,17);
+  ctx.fillRect(x+4,y+15,4,9); ctx.fillRect(x+16,y+15,4,9);
+  if(chase){ // hair parts — a sliver of pale face
+    ctx.fillStyle='#cfc8bd'; ctx.fillRect(x+10,y+3,4,9);
+    ctx.fillStyle='#08080b'; ctx.fillRect(x+11,y+6,1,2); ctx.fillRect(x+13,y+6,1,2);
+  }
+}
+function lightRadius(){
+  const base = 44 + 118*(battery/100);
+  let r=base;
+  if(ghost.f===player.f){
+    const d=distTiles(ghost,player);
+    if(d < base/TILE) r *= 0.86 + Math.random()*0.09; // her presence dims the torch
+  }
+  return r;
+}
+function render(){
+  ctx.fillStyle='#000'; ctx.fillRect(0,0,VW,VH);
+  const camX=Math.max(0, Math.min(MW*TILE-VW, player.x-VW/2));
+  const camY=Math.max(0, Math.min(MH*TILE-VH, player.y-VH/2));
+  const tx0=Math.floor(camX/TILE), ty0=Math.floor(camY/TILE);
+  const tx1=Math.min(MW-1, tx0+Math.ceil(VW/TILE)+1), ty1=Math.min(MH-1, ty0+Math.ceil(VH/TILE)+1);
+  for(let y=ty0;y<=ty1;y++) for(let x=tx0;x<=tx1;x++)
+    drawTile(x*TILE-camX, y*TILE-camY, x, y);
+  // battery items
+  for(const it of ITEMS){
+    if(it.taken||it.f!==player.f) continue;
+    const sx=(it.x+0.5)*TILE-camX, sy=(it.y+0.5)*TILE-camY;
+    const bobY=Math.sin(state.time*3+it.x)*2;
+    ctx.fillStyle='#2fbf4a'; ctx.fillRect(sx-8,sy-6+bobY,16,12);
+    ctx.fillStyle='#d8ffd8'; ctx.fillRect(sx-2,sy-9+bobY,4,3);
+    ctx.fillStyle='#08330f'; ctx.fillRect(sx-5,sy-3+bobY,3,6); ctx.fillRect(sx+2,sy-3+bobY,3,6);
+  }
+  if(ghost.f===player.f) drawGhost();
+  drawPlayer();
+  /* ---- darkness mask ---- */
+  dctx.globalCompositeOperation='source-over';
+  dctx.clearRect(0,0,VW,VH);
+  dctx.fillStyle='rgba(2,2,10,0.965)'; dctx.fillRect(0,0,VW,VH);
+  dctx.globalCompositeOperation='destination-out';
+  const cut=(sx,sy,r,a)=>{
+    if(sx<-r||sy<-r||sx>VW+r||sy>VH+r) return;
+    const g=dctx.createRadialGradient(sx,sy,0,sx,sy,r);
+    g.addColorStop(0,'rgba(0,0,0,'+a+')'); g.addColorStop(1,'rgba(0,0,0,0)');
+    dctx.fillStyle=g; dctx.beginPath(); dctx.arc(sx,sy,r,0,7); dctx.fill();
+  };
+  const px=player.x-camX, py=player.y-camY;
+  const lr=lightRadius();
+  cut(px,py,lr,0.99);
+  const [fx,fy]=DIRV[player.dir];
+  cut(px+fx*30, py+fy*30, lr*0.66, 0.75); // slight directional throw
+  for(const L of LIGHTS){
+    if(L.f!==player.f) continue;
+    const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY;
+    if(L.type==='tube'){
+      const on = (Math.sin(state.time*31)+Math.sin(state.time*17)>-0.5) && Math.random()>0.05;
+      cut(sx,sy,L.r, on?0.5:0.06);
+    } else cut(sx,sy,L.r, 0.5+Math.sin(state.time*2+L.x)*0.05);
+  }
+  ctx.drawImage(darkCanvas,0,0);
+  // EXIT sign glow dots (drawn over darkness so they read as light sources)
+  for(const L of LIGHTS){
+    if(L.f!==player.f||L.type!=='exit') continue;
+    const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
+    if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
+    ctx.fillStyle='#3d0a0e'; ctx.fillRect(sx-13,sy-6,26,12);
+    ctx.fillStyle='#ff3b46'; ctx.font='bold 8px monospace'; ctx.textAlign='center';
+    ctx.fillText('EXIT',sx,sy+3);
+  }
+  // heartbeat vignette
+  if(state.mode==='playing' && ghost.f===player.f){
+    const d=distTiles(ghost,player);
+    let a=0;
+    if(ghost.mode==='chase') a=0.26+0.1*Math.sin(state.time*11);
+    else if(d<8) a=0.13*(1-d/8);
+    if(a>0.01){
+      const g=ctx.createRadialGradient(VW/2,VH/2,VH*0.36, VW/2,VH/2, VH*0.75);
+      g.addColorStop(0,'rgba(150,8,18,0)'); g.addColorStop(1,'rgba(150,8,18,'+a+')');
+      ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
+    }
+  }
+  drawHUD();
+}
+function drawHUD(){
+  if(state.mode==='title') return;
+  // battery (top-left)
+  const bx=14, by=12;
+  ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(bx-4,by-4,86,34);
+  ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-4.5,by-4.5,86,34);
+  ctx.fillStyle='#1c1e2c'; ctx.fillRect(bx,by,54,16);
+  const bc = battery>50?'#3ddc5a':(battery>25?'#e8c832':'#e83a3a');
+  ctx.fillStyle=bc; ctx.fillRect(bx+2,by+2, 50*(battery/100), 12);
+  ctx.fillStyle='#e8eaf4'; ctx.font='11px monospace'; ctx.textAlign='left';
+  ctx.fillText(Math.ceil(battery)+'%', bx+58, by+13);
+  ctx.font='10px monospace'; ctx.fillStyle='#9aa0bd';
+  ctx.fillText(player.f===0?'G/F':'1/F', bx, by+26);
+  if(state.hasKey) ctx.fillText('🔑 後備鎖匙', bx+30, by+26);
+  // objective (top-centre)
+  ctx.font='14px "PingFang HK","Microsoft JhengHei",sans-serif';
+  const txt=OBJECTIVES[state.objective];
+  const w=ctx.measureText(txt).width+22;
+  ctx.fillStyle='rgba(5,5,14,.66)'; ctx.fillRect(VW/2-w/2, 10, w, 26);
+  ctx.fillStyle='#e9e4d2'; ctx.textAlign='center';
+  ctx.fillText(txt, VW/2, 28);
+  if(player.hidden){
+    ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
+    ctx.fillStyle='rgba(233,228,210,.9)';
+    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, VH-26);
+  }
+  if(state.paused){
+    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#e9e4d2'; ctx.font='30px monospace'; ctx.textAlign='center';
+    ctx.fillText('暫 停  PAUSED', VW/2, VH/2);
+  }
+}
+
+/* ---------------- main loop ---------------- */
+function update(dt){
+  if(bumpCooldown>0) bumpCooldown-=dt;
+  if(stairCooldown>0) stairCooldown-=dt;
+  battery=Math.max(0, battery-BATTERY_DRAIN*dt);
+  if(battery===0 && !state._warnedBattery){ state._warnedBattery=true; showToast('📱 電量耗盡…得返少少光', 3000); }
+  state.survived+=dt;
+  updatePlayer(dt);
+  updateGhost(dt);
+}
+let lastTs=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  const dt=Math.min(0.05, lastTs? (ts-lastTs)/1000 : 0.016);
+  lastTs=ts;
+  if(state.mode==='playing' && !state.paused && !state.rotatePaused){
+    state.time+=dt;
+    update(dt);
+  }
+  render();
+}
+
+/* ---------------- start ---------------- */
+document.getElementById('btnStart').addEventListener('click', ()=>{
+  initAudio();
+  if(AC && AC.state==='suspended') AC.resume();
+  document.getElementById('titleScreen').classList.add('hidden');
+  state.mode='playing';
+  checkOrientation();
+  lastRoom=null;
+  const {tx,ty}=tileOf(player);
+  const room=roomAt(player.f,tx,ty);
+  if(room){ lastRoom=room; showBanner(room); }
+  showToast('23:47 — 你瞓醒咗，學校鎖晒。搵方法出去…', 3600);
+});
+setupTouch();
+checkOrientation();
+requestAnimationFrame(frame);
+
+/* Test hooks (used by the headless verification harness; harmless in play). */
+const NS = {
+  TILE:T, MAPS, PATROL, ROOMS, GHOST_BANNED, state, player, ghost, ITEMS,
+  walkablePlayer, walkableGhost, ghostBanned, bfsPath, losClear, tileAt, roomAt,
+  setHasKey(v){ state.hasKey=v; },
+  unlockDoor(){ tryUnlockDoor(); },
+  startGame(){ state.mode='playing'; },
+  update, ghostSeesPlayer,
+  setPlayerPos(f,x,y){ player.f=f; player.x=x; player.y=y; player.hidden=false; },
+  setGhostPos(f,x,y){ ghost.f=f; ghost.x=x; ghost.y=y; },
+  setKeys(k){ for(const key in keys) delete keys[key]; Object.assign(keys,k); },
+  setBattery(v){ battery=v; },
+  getBattery(){ return battery; },
+};
+if(typeof window!=='undefined') window.NS = NS;
+</script>
+</body>
+</html>
