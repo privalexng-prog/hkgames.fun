@@ -253,10 +253,16 @@
     #stingText, #prologueText { min-height:0; }
     #paText { min-height:0; }
     #endTitle { margin-bottom:8px; }
-    #endBody { line-height:1.9; }
+    #endBody { line-height:1.9; max-height:148px; overflow-y:auto; touch-action:pan-y; }
     #endStats { margin-top:10px; }
-    #caughtOverlay p { line-height:1.9; }
-    #caughtNote { margin:4px 0 12px; }
+    /* Caught screen: the column measured 464px tall in a 393px viewport —
+       the retry button sat entirely below the visible area (deep touch
+       test, iPhone landscape). Shrink the text and cap the drawer note
+       (it scrolls internally) so the button is always on screen. */
+    #caughtOverlay p { line-height:1.75; font-size:16px; }
+    #caughtNote { margin:4px 0 12px; font-size:14px; line-height:1.7;
+      padding:10px 16px; max-height:118px; overflow-y:auto; touch-action:pan-y; }
+    #caughtOverlay .bigbtn { margin-top:10px; }
   }
   /* very short viewports (small phones in landscape): tighten further so
      even the title screen fits whole without scrolling */
@@ -270,6 +276,9 @@
     .modebtn { padding:6px 14px; font-size:13px; min-height:44px; }
     #hardHint { font-size:11px; margin-top:4px; }
     #titleScreen .howto { margin-top:6px; line-height:1.45; font-size:12px; }
+    #caughtOverlay p { font-size:15px; line-height:1.6; }
+    #caughtNote { max-height:92px; font-size:13px; }
+    #endBody { max-height:108px; }
   }
 </style>
 </head>
@@ -1276,7 +1285,12 @@ function checkOrientation(){
   const touch = document.body.classList.contains('touch');
   const portrait = innerHeight > innerWidth;
   const rot = touch && portrait && state.mode!=='title';
-  document.body.classList.toggle('portrait-touch', touch && portrait);
+  /* The rotate overlay must use the SAME condition as rotatePaused:
+     toggling the class on portrait alone also showed it over the TITLE
+     screen, where it covered the Start button — on a portrait phone the
+     game could not be started at all (found by the deep touch test:
+     elementFromPoint at the Start button returned #rotateOverlay). */
+  document.body.classList.toggle('portrait-touch', rot);
   state.rotatePaused = rot;
 }
 addEventListener('resize', checkOrientation);
@@ -1938,6 +1952,8 @@ function gotoTitle(){
   resetWorld();
   document.getElementById('titleScreen').classList.remove('hidden');
   refreshTitle();
+  state.mode='title';
+  checkOrientation(); // leaving play in portrait: the rotate overlay must lift off the title screen
 }
 
 /* ---------------- collision & movement ---------------- */
