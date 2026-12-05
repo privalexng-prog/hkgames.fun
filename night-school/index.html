@@ -91,6 +91,40 @@
   #rotateOverlay .phone { font-size:52px; animation:rot 1.6s ease-in-out infinite; }
   @keyframes rot { 0%,20% { transform:rotate(0deg);} 60%,100% { transform:rotate(90deg);} }
   body.portrait-touch #rotateOverlay { display:flex; }
+
+  /* ---------- Phase 2: keypad / piano / ending overlays ---------- */
+  #btnContinue { margin-top:14px; }
+  #btnE.glow { animation:epulse 0.9s ease-in-out infinite; border-color:#ffe9a8; color:#ffe9a8; }
+  @keyframes epulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,233,168,.0);} 50% { box-shadow:0 0 18px 4px rgba(255,233,168,.55);} }
+  .panel { background:rgba(10,11,24,.96); border:2px solid #565d85; border-radius:10px;
+    padding:22px 22px 18px; max-width:min(430px,92vw); box-shadow:0 18px 50px rgba(0,0,0,.85); }
+  .panel .ptitle { letter-spacing:4px; color:#e9e4d2; font-size:17px; margin-bottom:14px; text-align:center; }
+  #kpDisplay { background:#05050e; border:2px solid #3a3f5c; color:#ffe9a8; font-size:26px;
+    letter-spacing:10px; text-align:center; padding:10px 6px; border-radius:6px; margin-bottom:14px;
+    font-family:"Courier New",monospace; min-height:30px; }
+  #kpGrid { display:grid; grid-template-columns:repeat(3,74px); gap:8px; justify-content:center; }
+  .kpbtn { background:#171a2e; color:#f0ead2; border:2px solid #4a5170; border-radius:8px;
+    font-size:20px; padding:12px 0; cursor:pointer; font-family:inherit; }
+  .kpbtn:active { background:#2a3050; }
+  .kpbtn.fn { font-size:14px; color:#9aa0bd; }
+  .kpbtn.ok { color:#8fe388; border-color:#3f7a3a; }
+  #kpPanel.shake { animation:kpshake .3s linear; }
+  @keyframes kpshake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-7px);} 75%{transform:translateX(7px);} }
+  .panel .bigbtn { margin-top:16px; padding:10px 30px; font-size:15px; }
+  #pianoScore { text-align:center; color:#9aa0bd; letter-spacing:3px; font-size:14px; line-height:2; margin-bottom:12px; }
+  #pianoScore b { color:#ffe9a8; font-size:19px; }
+  #pianoScore .done { color:#8fe388; }
+  #pianoKeys { display:flex; gap:3px; justify-content:center; }
+  .pkey { width:40px; height:120px; background:linear-gradient(#f4f1e6,#cfc9b8); border:2px solid #555;
+    border-radius:0 0 5px 5px; color:#333; font-size:11px; display:flex; align-items:flex-end;
+    justify-content:center; padding-bottom:6px; cursor:pointer; font-family:inherit; }
+  .pkey:active, .pkey.hit { background:#ffe9a8; }
+  #pianoPanel.bad { animation:kpshake .3s linear; }
+  #endOverlay { background:radial-gradient(ellipse at 50% 40%, #101527 0%, #04040a 70%); z-index:85; }
+  #endTitle { font-size:clamp(26px,6vw,44px); letter-spacing:8px; color:#e8e2cf; margin-bottom:16px; }
+  #endBody { color:#b9bdd2; font-size:clamp(14px,3vw,17px); line-height:2.1; letter-spacing:2px;
+    white-space:pre-wrap; max-width:min(560px,90vw); }
+  #endStats { margin-top:18px; color:#ffe9a8; letter-spacing:3px; font-size:15px; }
 </style>
 </head>
 <body>
@@ -114,6 +148,7 @@
   <h2>NIGHT SCHOOL</h2>
   <div class="tag">放學後，唔好返嚟。</div>
   <button class="bigbtn" id="btnStart">入 校</button>
+  <button class="bigbtn hidden" id="btnContinue">繼 續</button>
   <div class="howto">
     <b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
     匿入<b>儲物櫃</b>避開紅衣學姐 · 唔好俾佢見到你<br>
@@ -131,16 +166,47 @@
   <button class="bigbtn" id="btnRetry">再 入 夜 校</button>
 </div>
 
+
+<div id="keypadOverlay" class="overlay hidden">
+  <div class="panel" id="kpPanel">
+    <div class="ptitle" id="kpTitle">密碼鎖</div>
+    <div id="kpDisplay">— — — —</div>
+    <div id="kpGrid">
+      <button class="kpbtn" data-d="1">1</button><button class="kpbtn" data-d="2">2</button><button class="kpbtn" data-d="3">3</button>
+      <button class="kpbtn" data-d="4">4</button><button class="kpbtn" data-d="5">5</button><button class="kpbtn" data-d="6">6</button>
+      <button class="kpbtn" data-d="7">7</button><button class="kpbtn" data-d="8">8</button><button class="kpbtn" data-d="9">9</button>
+      <button class="kpbtn fn" data-d="C">清除</button><button class="kpbtn" data-d="0">0</button><button class="kpbtn ok" data-d="OK">確定</button>
+    </div>
+    <button class="bigbtn" id="kpCancel">取 消</button>
+  </div>
+</div>
+
+<div id="pianoOverlay" class="overlay hidden">
+  <div class="panel" id="pianoPanel">
+    <div class="ptitle">音樂室 — 鋼琴</div>
+    <div id="pianoScore"></div>
+    <div id="pianoKeys"></div>
+    <button class="bigbtn" id="pianoClose">離 開</button>
+  </div>
+</div>
+
+<div id="endOverlay" class="overlay hidden">
+  <div id="endTitle"></div>
+  <p id="endBody"></p>
+  <div id="endStats"></div>
+  <button class="bigbtn" id="btnEndTitle">回 到 標 題</button>
+</div>
+
 <div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
   <div style="font-size:13px;color:#8f96b5;letter-spacing:2px;">PLEASE ROTATE — 遊戲已暫停</div></div>
 
 <script>
 'use strict';
 /* =====================================================================
-   《夜校 NIGHT SCHOOL》 Phase 1 — engine, two-floor map, torch lighting,
-   ghost patrol + chase + hiding. Single file, no external assets.
-   Phase 2 will add: inventory, full 6-step puzzle chain, endings,
-   leaderboard, hard mode. See night-school-proposal.pdf.
+   《夜校 NIGHT SCHOOL》 Phase 2 — the full game: 6-step puzzle chain,
+   inventory, physical pickups, interaction prompts, milestone saves,
+   ghost escalation, finale + 3 endings. Single file, no external assets.
+   See night-school-proposal.pdf.
    ===================================================================== */
 
 /* ---------------- constants & tile legend ----------------
@@ -191,7 +257,7 @@ function buildGF(){
   // doors (in the y=8 / y=12 wall rows)
   setT(g,32,8,T.DOOR);                       // office door
   setT(g,5,12,T.DOOR); setT(g,11,12,T.DOOR); // entrance hall doors
-  setT(g,24,12,T.DOOR); setT(g,33,12,T.DOOR);// hall doors
+  setT(g,24,12,T.DOOR_LOCKED); setT(g,33,12,T.DOOR_LOCKED);// hall doors — locked until the brass key
   // main gate on the south wall of the entrance hall
   setT(g,6,21,T.GATE); setT(g,7,21,T.GATE); setT(g,8,21,T.GATE);
   setT(g,38,10,T.STAIR);                     // staircase (east end)
@@ -234,6 +300,9 @@ function build1F(){
   setT(g,16,5,T.PROP); setT(g,17,5,T.PROP); setT(g,24,5,T.PROP); setT(g,25,5,T.PROP);
   // music room piano
   setT(g,35,1,T.PROP); setT(g,36,1,T.PROP); setT(g,37,1,T.PROP);
+  setT(g,29,1,T.PROP);                       // 樂器櫃 instrument cabinet
+  setT(g,26,1,T.PROP);                       // 圖書館還書櫃 returns cabinet
+  setT(g,11,1,T.PROP);                       // 課室班相 class photo board
   // caretaker closet boxes
   setT(g,17,16,T.PROP); setT(g,21,17,T.PROP);
   // toilets: sinks + cubicles
@@ -274,7 +343,18 @@ function ghostBanned(f,x,y){
   return false;
 }
 function walkablePlayer(f,x,y){ return WALKABLE.has(tileAt(f,x,y)); }
-function walkableGhost(f,x,y){ return WALKABLE.has(tileAt(f,x,y)) && !ghostBanned(f,x,y); }
+function walkableGhost(f,x,y){
+  const t=tileAt(f,x,y);
+  if(WALKABLE.has(t)) return !ghostBanned(f,x,y);
+  if(t===T.DOOR_LOCKED){
+    // She is a ghost — locked doors don't stop her. EXCEPT the classroom
+    // door while it is still locked: the start room stays safe until the
+    // player chooses to leave (fairness rule from the proposal).
+    if(f===1&&x===6&&y===8&&!prog.doorUnlocked) return false;
+    return !ghostBanned(f,x,y);
+  }
+  return false;
+}
 
 /* ---------------- pathfinding (BFS, stairs link the floors) ----------------
    Nodes are (f,x,y). The two STAIR tiles are linked, so a path may cross
@@ -324,6 +404,24 @@ const PROPS = {
   // key: "f,x,y"
   '1,5,1': { kind:'desk',  label:'教師枱' },
   '1,6,1': { kind:'desk',  label:'教師枱' },
+  '1,11,1': { kind:'classphoto', label:'班相' },
+  // library shelves, labelled by classification (cls)
+  '1,16,2': { kind:'shelf', cls:'lit',   label:'書架（文學）' },
+  '1,17,2': { kind:'shelf', cls:'lit',   label:'書架（文學）' },
+  '1,18,2': { kind:'shelf', cls:'lit',   label:'書架（文學）' },
+  '1,22,2': { kind:'shelf', cls:'sci',   label:'書架（科學）' },
+  '1,23,2': { kind:'shelf', cls:'sci',   label:'書架（科學）' },
+  '1,24,2': { kind:'shelf', cls:'sci',   label:'書架（科學）' },
+  '1,16,5': { kind:'shelf', cls:'hist',  label:'書架（歷史）' },
+  '1,17,5': { kind:'shelf', cls:'hist',  label:'書架（歷史）' },
+  '1,24,5': { kind:'shelf', cls:'comic', label:'書架（漫畫）' },
+  '1,25,5': { kind:'shelf', cls:'comic', label:'書架（漫畫）' },
+  '1,26,1': { kind:'cabinet', label:'還書櫃' },
+  '1,29,1': { kind:'instcab', label:'樂器櫃' },
+  '1,30,19': { kind:'cubicle', label:'廁格' },
+  '1,32,19': { kind:'cubicle', label:'廁格' },
+  '1,34,19': { kind:'cubicle', label:'廁格' },
+  '1,36,19': { kind:'cistern', label:'最後一格' },
   '0,33,20': { kind:'photo', label:'1999 班相' },
   '0,37,1': { kind:'safe', label:'保險箱' },
   '1,35,1': { kind:'piano', label:'鋼琴' },
@@ -331,9 +429,54 @@ const PROPS = {
   '1,37,1': { kind:'piano', label:'鋼琴' },
   '0,13,13': { kind:'memorial', label:'1999 紀念角' },
 };
-const ITEMS = [
-  { f:1, x:25, y:6, kind:'battery', taken:false }, // library
-  { f:1, x:30, y:14, kind:'battery', taken:false }, // toilets
+/* Locked doors and the inventory key that opens each. */
+const LOCKED_DOORS = [
+  { f:1, x:6,  y:8,  key:'spareKey', flag:'doorUnlocked', label:'課室門' },
+  { f:0, x:24, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
+  { f:0, x:33, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
+];
+function lockedDoorAt(f,x,y){ return LOCKED_DOORS.find(d=>d.f===f&&d.x===x&&d.y===y) || null; }
+/* Puzzle codes & the piano melody (indices into the 8 piano keys C..C'). */
+const DESK_CODE = '1411';   // 班相拍攝日期 11月14日 → 日+月 (DDMM), spelt out in the notes
+const SAFE_CODE = '199941'; // 畢業年份 1999 + 班別 4A (A=1) → 41, spelt out in the notes
+const MELODY = [4,2,1,0];   // Sol Mi Re Do （簡譜 5 3 2 1)
+const NOTE_NAMES = ['C','D','E','F','G','A','B','C′'];
+const JIANPU = ['1','2','3','4','5','6','7','1̇'];
+const CLS_NAME = { lit:'文學', sci:'科學', hist:'歷史', comic:'漫畫' };
+const BOOK_DEFS = {
+  lit:  { title:'飄' },
+  sci:  { title:'宇宙探索' },
+  hist: { title:'香港史話' },
+};
+/* Physical pickups lying in the world (Alex's Phase 2 addition):
+   visible pixel sprites with a glint, picked up with E in range.
+   dormant pickups don't exist in the world until something spawns them
+   (the library returns cabinet spills batteries + score half A).      */
+let PICKUPS = [];
+function buildPickups(){
+  PICKUPS = [
+    { id:'torch',    f:1, x:20, y:14, kind:'torch',       name:'手電筒', taken:false },
+    { id:'screw',    f:1, x:19, y:17, kind:'screwdriver', name:'螺絲批', taken:false },
+    { id:'bat_room', f:1, x:10, y:5,  kind:'battery',     name:'電池', taken:false },
+    { id:'bat_wc',   f:1, x:30, y:14, kind:'battery',     name:'電池', taken:false },
+    { id:'book_lit', f:1, x:25, y:6,  kind:'book', cls:'lit',  name:'《飄》', taken:false },
+    { id:'book_sci', f:1, x:17, y:4,  kind:'book', cls:'sci',  name:'《宇宙探索》', taken:false },
+    { id:'book_hist',f:1, x:21, y:6,  kind:'book', cls:'hist', name:'《香港史話》', taken:false },
+    { id:'scoreB',   f:1, x:30, y:6,  kind:'scoreB',      name:'樂譜（下半）', taken:false },
+    { id:'note_music', f:1, x:31, y:6, kind:'note', noteId:'music',  name:'練琴日記', taken:false },
+    { id:'note_wc',  f:1, x:37, y:14, kind:'note', noteId:'toilet', name:'濕透的字條', taken:false },
+    { id:'bat_lib1', f:1, x:25, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
+    { id:'bat_lib2', f:1, x:26, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
+    { id:'scoreA',   f:1, x:26, y:3,  kind:'scoreA',      name:'樂譜（上半）', taken:false, dormant:true },
+  ];
+}
+buildPickups();
+/* Note spots that live on furniture (drawn by the room renderer, not as
+   floor pickups): a classmate's desk, the caretaker's boxes, an office desk. */
+const NOTE_SPOTS = [
+  { f:1, x:3,  y:3,  id:'classmate', label:'睇同學字條' },
+  { f:1, x:17, y:16, id:'caretaker', label:'睇校工字條' },
+  { f:0, x:28, y:3,  id:'office',    label:'睇校務處字條' },
 ];
 /* Extra light sources cut into the darkness mask (tile coords, centres). */
 const LIGHTS = [
@@ -347,26 +490,103 @@ const LIGHTS = [
   { f:1, x:38, y:10, r:44, type:'exit' },  // stairs 1/F
   { f:1, x:22, y:10, r:96, type:'tube' },  // flickering tube, 1/F corridor
 ];
+/* The 8 lore notes (ids counted toward x/8) + two uncounted readables
+   (classphoto = the desk-code source, thankyou = the true-ending note). */
 const NOTES = {
-  desk: { title:'字條 — 同學留低', body:'「如果你睇到呢張字條，即係你都瞓過頭。\n教師枱抽屜入面有班房後備鎖匙，\n我放返入去㗎喇。\n\n仲有……夜晚唔好去禮堂。\n張班相，唔好望太耐。」' },
-  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 32 個學生，面孔都好清楚——\n除咗一個。嗰個位置俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚校章嘅影。\n\n相框隔籬有個空勾，本來應該掛住啲乜。' },
+  classmate:{ title:'字條 — 同班同學留低', body:'「如果你睇到呢張字條，即係你都瞓過頭。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：3 月 5 日 → 0503）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。」' },
+  caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔好理，唔好應，快啲走。 — 校工權叔」' },
+  librarian:{ title:'還書櫃入面 — 圖書館老師字條', body:'「同學：肯將啲書放返啱，先係真正鍾意書嘅人。\n櫃入面有兩粒電池，同半張樂譜，送俾你。\n樂譜係 1999 年嗰位陳同學留低嘅……佢成日嚟借琴譜。\n唉，唔講喇。小心啲，夜晚唔好留咁夜。」' },
+  music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯：\nSol、Mi、Re、Do——好似落樓梯咁，一步一步落去。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
+  photo:{ title:'1999 班相 — 相框背面', body:'相入面有 32 個學生，面孔都好清楚——\n除咗一個。嗰個位置俾人用𠝹刀刮花咗，\n只剩低制服領上面一枚校章嘅影。\n相框隔籬有個空勾，本來應該掛住啲乜。\n\n相框背面仲寫住一行細字：\n「校務處保險箱密碼 = 畢業年份 + 班別數字。\n我哋係 1999 年畢業，4A 班（A=1）……即係 1999 加 41。\n邊個搵返我枚校章，邊個就幫我畢業。 — 琳」' },
+  memorial:{ title:'1999 紀念角', body:'銅牌上面刻住：「紀念一位未能畢業的同學。」\n銅牌下面，俾人用原子筆加咗一句：\n「佢唔係唔見咗。佢只係仲未放學。」' },
+  toilet:{ title:'濕透的字條 — 洗手間地下', body:'字跡化開晒，勉強睇到幾行：\n「……畢業禮嗰朝，我將校章收喺最後一格水箱後面，\n諗住典禮完咗返嚟拎……點知……\n如果有人見到，幫我掛返去禮堂張班相隔籬。唔該。」' },
+  office:{ title:'校務處字條 — 枱面便箋', body:'「備忘：保險箱密碼沿用舊例——畢業年份 + 班別數字。\n今年畢業班：1999 年 · 4A（A=1）。\n即係 1999 加 41，自己計。 — 校務處」' },
+  classphoto:{ title:'4A 班相 — 課室牆上', body:'相入面係你嗰班，個個笑到見牙唔見眼。\n相框下面印住一行金字：\n「攝於 2026 年 11 月 14 日 · 校慶開放日」' },
+  thankyou:{ title:'班相隔籬 — 多咗一張字條', body:'你將校章掛返上空勾嗰一刻，走廊嘅喊聲停咗。\n班相入面，嗰張俾人刮花咗嘅面，慢慢變返清楚——\n係一個笑住嘅女仔。\n\n相框下面，多咗一張細細嘅字條：\n「多謝你，我可以畢業喇。 — 琳」' },
 };
+const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office'];
 
 /* ---------------- game state ---------------- */
 const state = {
-  mode:'title',           // title | playing | note | caught
+  mode:'title',           // title | playing | note | keypad | piano | caught | ended
   paused:false, rotatePaused:false,
   time:0,
-  objective:0,            // 0 search desk · 1 unlock door · 2 try the gate · 3 free roam
-  hasKey:false, doorUnlocked:false, gateTried:false,
-  notesRead:0, seenGhost:false, startTime:0, survived:0,
+  seenGhost:false, startTime:0, survived:0,
+  ending:null,            // null | 'normal' | 'true'
+  finale:false, finaleBeat:false, cryT:0,
 };
-const OBJECTIVES = [
-  '目標：搜查 4A 課室嘅教師枱',
-  '目標：用後備鎖匙開課室門',
-  '目標：落地下，試下大閘開唔開到',
-  'Phase 1 完成 ✅ 自由探索 — 避開學姐，唔好俾佢捉到',
-];
+/* Inventory — keys/tools are booleans, books a list of classifications,
+   batteries a count (auto-swapped into the torch at low charge).      */
+let inv, prog;
+function freshInv(){ return { torch:false, screwdriver:false, spareKey:false,
+  brassKey:false, gateKey:false, badge:false, scoreA:false, scoreB:false,
+  books:[], batteries:0 }; }
+function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:false,
+  booksShelved:0, cabinetOpened:false, pianoSolved:false, badgeGot:false,
+  badgeHung:false, safeOpened:false, notes:new Set() }; }
+inv = freshInv(); prog = freshProg();
+function getObjective(){
+  if(state.ending) return '完';
+  if(inv.gateKey) return '目標：去地下大閘 — 逃出夜校！';
+  if(!prog.deskOpen) return '目標：搜查 4A 課室 — 開教師枱抽屜（密碼喺班相度）';
+  if(!prog.doorUnlocked) return '目標：用後備鎖匙開課室門';
+  if(!inv.torch) return '目標：去校工儲物室，執起手電筒';
+  if(!prog.cabinetOpened) return '目標：圖書館 — 將 3 本書放返啱書架，開還書櫃';
+  if(!prog.pianoSolved) return '目標：音樂室 — 集齊兩半樂譜，彈出旋律';
+  if(!inv.brassKey) return '目標：開樂器櫃，拎黃銅鎖匙';
+  if(!prog.safeOpened) return '目標：禮堂班相有保險箱密碼提示 — 再去校務處開保險箱';
+  return '目標：去校務處開保險箱';
+}
+/* How many main-chain steps are done — she speeds up per step. */
+function chainDone(){ return (prog.deskOpen?1:0)+(prog.cabinetOpened?1:0)
+  +(prog.pianoSolved?1:0)+(prog.safeOpened?1:0); }
+function ghostMul(){ return 1 + 0.08*chainDone(); }
+
+/* ---------------- milestone saves (localStorage) ---------------- */
+const SAVE_KEY = 'night_school_save_v1';
+let milestoneSnap = null;
+function snapshot(){
+  return { v:2,
+    inv:{ ...inv, books:inv.books.slice() },
+    prog:{ deskOpen:prog.deskOpen, doorUnlocked:prog.doorUnlocked,
+      hallUnlocked:prog.hallUnlocked, booksShelved:prog.booksShelved,
+      cabinetOpened:prog.cabinetOpened, pianoSolved:prog.pianoSolved,
+      badgeGot:prog.badgeGot, badgeHung:prog.badgeHung,
+      safeOpened:prog.safeOpened, notes:[...prog.notes] },
+    taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
+    dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
+    battery, survived:state.survived };
+}
+function saveGame(){
+  milestoneSnap = snapshot();
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(milestoneSnap)); } catch(e){}
+}
+function loadStoredSave(){
+  try { const s=localStorage.getItem(SAVE_KEY); return s?JSON.parse(s):null; }
+  catch(e){ return null; }
+}
+function clearSave(){
+  milestoneSnap=null;
+  try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+}
+function applySnapshot(s){
+  resetWorld();
+  inv = { ...freshInv(), ...s.inv, books:(s.inv.books||[]).slice() };
+  prog = { ...freshProg(), ...s.prog, notes:new Set(s.prog.notes||[]) };
+  for(const p of PICKUPS){
+    if(s.taken.includes(p.id)) p.taken=true;
+    p.dormant = s.dormant.includes(p.id);
+  }
+  if(prog.doorUnlocked) MAPS[1][8*MW+6]=T.DOOR;
+  if(prog.hallUnlocked){ MAPS[0][12*MW+24]=T.DOOR; MAPS[0][12*MW+33]=T.DOOR; }
+  battery = s.battery; state.survived = s.survived||0;
+  // Holding the gate key with the badge unhung means the finale is live.
+  state.finale = !!(inv.gateKey && !prog.badgeHung);
+  state.finaleBeat = state.finale;
+  if(prog.badgeHung) ghost.mode='gone';
+  else if(state.finale){ ghost.f=0; ghost.x=24.5*TILE; ghost.y=10.5*TILE; }
+  milestoneSnap = snapshot();
+}
 const player = {
   f:1, x:5.5*TILE, y:4.5*TILE, // pixel position (centre), spawn in classroom
   dir:'down', moving:false, running:false, walkPhase:0, stepAcc:0,
@@ -393,6 +613,13 @@ const PATROL = [
   { f:1, x:6,  y:9,  pauseAfter:1.2 },  // 課室門口 classroom door front
   { f:1, x:20, y:9,  pauseAfter:1.0 },  // 圖書館門口 library door front
   { f:1, x:38, y:10, pauseAfter:0 },    // stairs → G/F
+];
+/* Finale patrol: after the safe opens she hunts the ground floor only. */
+const FINALE_PATROL = [
+  { f:0, x:16, y:10, pauseAfter:0 },
+  { f:0, x:32, y:9,  pauseAfter:0.6 },  // office door
+  { f:0, x:24, y:10, pauseAfter:0 },
+  { f:0, x:7,  y:16, pauseAfter:0.6 },  // entrance hall
 ];
 let battery = 100; // percent; ~4 minutes of light at full drain
 const BATTERY_DRAIN = 100/240; // per second
@@ -442,6 +669,11 @@ function sndPickup(){ blip(660,0.09,'sine',0.15); setTimeout(()=>blip(990,0.12,'
 function sndUnlock(){ noiseHit(0.08,0.25,1800); setTimeout(()=>blip(520,0.1,'square',0.08),60); }
 function sndRattle(){ noiseHit(0.06,0.2,500); setTimeout(()=>noiseHit(0.06,0.18,420),90); }
 function sndSting(){ blip(392,0.7,'sawtooth',0.05,370); blip(415,0.7,'sawtooth',0.05,390); blip(98,0.8,'triangle',0.12,60); }
+function sndCry(){
+  // distant crying: two soft descending wails (the toilet set-piece)
+  blip(740,0.5,'sine',0.07,520); setTimeout(()=>blip(690,0.7,'sine',0.06,430),420);
+  noiseHit(0.3,0.05,1200);
+}
 function sndStep(run){ noiseHit(0.03, run?0.10:0.05, run?300:240); }
 function heartbeat(rate){ // rate = beats per second
   blip(52,0.11,'sine',0.5,40);
@@ -453,6 +685,8 @@ const keys = {};
 let interactQueued = false;
 addEventListener('keydown', e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  if(state.mode==='keypad'){ keypadKey(e); return; }
+  if(state.mode==='piano'){ pianoKey(e); return; }
   keys[e.key.toLowerCase()] = true;
   if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
@@ -465,11 +699,12 @@ addEventListener('keyup', e=>{ keys[e.key.toLowerCase()] = false; });
 /* touch: joystick + buttons */
 const joy = { active:false, id:null, dx:0, dy:0 };
 let touchRun = false;
+let TOUCH_MODE = false;
 function setupTouch(){
   const base=document.getElementById('joyBase'), knob=document.getElementById('joyKnob');
   const zone=document.getElementById('touchUI');
   function isTouch(){ return ('ontouchstart' in window) || navigator.maxTouchPoints>0; }
-  if(isTouch()) document.body.classList.add('touch');
+  if(isTouch()){ document.body.classList.add('touch'); TOUCH_MODE = true; }
   base.addEventListener('touchstart', e=>{
     e.preventDefault();
     const t=e.changedTouches[0]; joy.active=true; joy.id=t.identifier;
@@ -552,6 +787,223 @@ btnMute.addEventListener('click', ()=>{
   muted=!muted; btnMute.textContent = muted?'🔇':'🔊';
   if(masterGain) masterGain.gain.value = muted?0:0.9;
 });
+const btnEEl = document.getElementById('btnE');
+
+/* ---------------- world reset / flow ---------------- */
+function resetWorld(){
+  MAPS[0]=buildGF(); MAPS[1]=build1F();
+  buildPickups();
+  inv=freshInv(); prog=freshProg();
+  battery=100; state.time=0; state.survived=0; state.seenGhost=false;
+  state.ending=null; state.finale=false; state.finaleBeat=false; state.cryT=0;
+  state.mode='title'; state.paused=false; state._warnedBattery=false;
+  player.f=SPAWN.f; player.x=SPAWN.x; player.y=SPAWN.y; player.dir='down';
+  player.hidden=false; player.hiddenLocker=null; player.moving=false;
+  ghost.f=0; ghost.x=33.5*TILE; ghost.y=16.5*TILE; ghost.dir='left';
+  ghost.mode='patrol'; ghost.wpIndex=0; ghost.path=[]; ghost.pathI=0;
+  ghost._enRoute=false; ghost.trail=[]; ghost.lastSeen=null; ghost.loseT=0;
+  lastRoom=null; currentPrompt=null;
+}
+function startPlaying(){
+  document.getElementById('titleScreen').classList.add('hidden');
+  document.getElementById('endOverlay').classList.add('hidden');
+  state.mode='playing';
+  checkOrientation();
+  lastRoom=null;
+  const {tx,ty}=tileOf(player);
+  const room=roomAt(player.f,tx,ty);
+  if(room){ lastRoom=room; showBanner(room); }
+  showToast('23:47 — 你瞓醒咗，學校鎖晒。搵方法出去…', 3600);
+}
+function refreshTitle(){
+  const has=!!loadStoredSave();
+  document.getElementById('btnContinue').classList.toggle('hidden', !has);
+  document.getElementById('btnStart').textContent = has?'新 遊戲':'入 校';
+}
+function readNote(id, onClose){
+  const first = LORE_NOTES.includes(id) && !prog.notes.has(id);
+  if(first) prog.notes.add(id);
+  showNote(NOTES[id], ()=>{
+    if(first){ showToast('📝 字條收集 '+prog.notes.size+'/8', 1800); saveGame(); }
+    if(onClose) onClose();
+  });
+}
+function ghostInvestigate(f,x,y){
+  if(ghost.mode!=='patrol' && ghost.mode!=='wait') return;
+  ghost.mode='investigate';
+  setGhostPath(x,y,f);
+  if(ghost.path.length===0){ ghost.mode='patrol'; ghost._enRoute=false; }
+}
+function rejoinPatrol(){
+  const list = state.finale ? FINALE_PATROL : PATROL;
+  let bi=0, bd=1e9;
+  list.forEach((w,i)=>{ if(w.f===ghost.f){
+    const d=Math.hypot(w.x*TILE-ghost.x, w.y*TILE-ghost.y);
+    if(d<bd){ bd=d; bi=i; } } });
+  ghost.wpIndex=bi;
+}
+
+/* ---------------- keypad (desk drawer + safe) ---------------- */
+let kpCtx=null, kpBuf='';
+function openKeypad(ctxName){
+  kpCtx=ctxName; kpBuf=''; state.mode='keypad';
+  document.getElementById('kpTitle').textContent =
+    ctxName==='desk' ? '教師枱抽屜 — 密碼鎖' : '校務處保險箱 — 密碼鎖';
+  updateKpDisplay();
+  document.getElementById('keypadOverlay').classList.remove('hidden');
+}
+function closeKeypad(){
+  document.getElementById('keypadOverlay').classList.add('hidden');
+  if(state.mode==='keypad') state.mode='playing';
+}
+function updateKpDisplay(){
+  document.getElementById('kpDisplay').textContent =
+    kpBuf ? '●'.repeat(kpBuf.length) : '— — — —';
+}
+function kpPress(d){
+  if(kpBuf.length<6){ kpBuf+=d; blip(880,0.05,'square',0.06); updateKpDisplay(); }
+}
+function kpSubmit(){
+  const want = kpCtx==='desk' ? DESK_CODE : SAFE_CODE;
+  if(kpBuf===want){
+    const ctxName=kpCtx; closeKeypad();
+    if(ctxName==='desk') onDeskOpened(); else onSafeOpened();
+  } else {
+    sndRattle(); kpBuf=''; updateKpDisplay();
+    const p=document.getElementById('kpPanel');
+    p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake');
+    showToast('密碼唔啱', 1500);
+  }
+}
+function keypadKey(e){
+  if(/^[0-9]$/.test(e.key)) kpPress(e.key);
+  else if(e.key==='Backspace'){ kpBuf=kpBuf.slice(0,-1); updateKpDisplay(); }
+  else if(e.key==='Enter') kpSubmit();
+  else if(e.key==='Escape') closeKeypad();
+}
+document.querySelectorAll('.kpbtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const d=b.dataset.d;
+    if(d==='C'){ kpBuf=''; updateKpDisplay(); }
+    else if(d==='OK') kpSubmit();
+    else kpPress(d);
+  });
+});
+document.getElementById('kpCancel').addEventListener('click', closeKeypad);
+function onDeskOpened(){
+  prog.deskOpen=true; inv.spareKey=true;
+  sndUnlock(); saveGame();
+  showToast('抽屜開咗 — 獲得：班房後備鎖匙 🔑', 3200);
+}
+function onSafeOpened(){
+  prog.safeOpened=true; inv.gateKey=true;
+  sndUnlock(); saveGame();
+  showToast('保險箱開咗 — 獲得：大門鎖匙 🗝', 3200);
+  triggerFinale();
+}
+
+/* ---------------- piano (music room) ---------------- */
+let pianoProg=0;
+const PIANO_FREQS=[262,294,330,349,392,440,494,523];
+function buildPianoKeys(){
+  const wrap=document.getElementById('pianoKeys');
+  NOTE_NAMES.forEach((n,i)=>{
+    const b=document.createElement('button');
+    b.className='pkey'; b.textContent=n; b.dataset.i=i;
+    b.addEventListener('click', ()=>pressPianoNote(i));
+    wrap.appendChild(b);
+  });
+}
+function openPiano(){
+  pianoProg=0; state.mode='piano'; updatePianoUI();
+  document.getElementById('pianoOverlay').classList.remove('hidden');
+}
+function closePiano(){
+  document.getElementById('pianoOverlay').classList.add('hidden');
+  if(state.mode==='piano') state.mode='playing';
+}
+function updatePianoUI(){
+  const el=document.getElementById('pianoScore');
+  const parts=MELODY.map((n,i)=>{
+    const s=JIANPU[n]+' ('+NOTE_NAMES[n]+')';
+    return i<pianoProg ? '<span class="done">'+s+' ✓</span>' : s;
+  });
+  el.innerHTML='樂譜：<b>'+parts.join(' · ')+'</b><br>照住彈 — 彈錯會好大聲…';
+}
+function pressPianoNote(i){
+  if(state.mode!=='piano') return;
+  blip(PIANO_FREQS[i],0.4,'triangle',0.22);
+  blip(PIANO_FREQS[i]*2,0.18,'sine',0.05);
+  const kids=document.getElementById('pianoKeys').children;
+  if(kids && kids[i]){ kids[i].classList.add('hit');
+    setTimeout(()=>kids[i].classList.remove('hit'),160); }
+  if(i===MELODY[pianoProg]){
+    pianoProg++; updatePianoUI();
+    if(pianoProg>=MELODY.length){
+      prog.pianoSolved=true;
+      closePiano();
+      blip(523,0.3,'triangle',0.15);
+      setTimeout(()=>blip(659,0.3,'triangle',0.15),110);
+      setTimeout(()=>blip(784,0.45,'triangle',0.15),220);
+      sndUnlock(); saveGame();
+      showToast('彈啱晒 — 樂器櫃「咔嚓」一聲彈開咗！', 3400);
+    }
+  } else {
+    pianoProg=0; updatePianoUI();
+    const p=document.getElementById('pianoPanel');
+    p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad');
+    noiseHit(0.25,0.3,300);
+    ghostInvestigate(1, 33, 3);
+    showToast('彈錯咗……聲太大，佢嚟緊！', 2400);
+  }
+}
+function pianoKey(e){
+  const map={a:0,s:1,d:2,f:3,g:4,h:5,j:6,k:7};
+  const k=e.key.toLowerCase();
+  if(k in map) pressPianoNote(map[k]);
+  else if(e.key==='Escape') closePiano();
+}
+document.getElementById('pianoClose').addEventListener('click', closePiano);
+buildPianoKeys();
+
+/* ---------------- finale & endings ---------------- */
+function triggerFinale(){
+  if(prog.badgeHung){
+    ghost.mode='gone';
+    showToast('成間學校靜晒 — 佢已經走咗。慢慢行去大閘啦。', 3600);
+    return;
+  }
+  state.finale=true; state.finaleBeat=false;
+  ghost.f=0; ghost.x=24.5*TILE; ghost.y=10.5*TILE;
+  ghost.mode='patrol'; ghost.wpIndex=0; ghost._enRoute=false; ghost.path=[];
+  sndSting();
+  showToast('全校熄燈——佢落嚟喇。跑去大閘！', 3600);
+}
+function doEscape(){
+  state.ending = prog.badgeHung ? 'true' : 'normal';
+  state.mode='ended';
+  clearSave();
+  showEnding();
+}
+function fmtTime(s){
+  const m=Math.floor(s/60), ss=Math.floor(s%60);
+  return m+':'+String(ss).padStart(2,'0');
+}
+function showEnding(){
+  const t=document.getElementById('endTitle');
+  const b=document.getElementById('endBody');
+  if(state.ending==='true'){
+    t.textContent='日 出 · 畢 業';
+    b.textContent='天光喇。你推開大閘嗰一刻，背後嘅走廊靜靜哋，\n冇腳步聲，冇喊聲——得返雨停之後嘅水滴聲。\n禮堂張班相入面，嗰個女仔笑住，校章喺陽光下閃咗一閃。\n\n佢終於畢業喇。你都係。';
+  } else {
+    t.textContent='你 逃 出 咗';
+    b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚校章，你始終冇搞清楚。';
+  }
+  document.getElementById('endStats').textContent =
+    '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/8'+(state.ending==='true'?' · 🎖 真結局':'');
+  document.getElementById('endOverlay').classList.remove('hidden');
+  blip(392,0.4,'sine',0.12); setTimeout(()=>blip(523,0.6,'sine',0.12),150);
+}
 
 /* ---------------- collision & movement ---------------- */
 const P_HALF_W=10, P_TOP=-4, P_BOT=14; // player feet box relative to centre
@@ -586,68 +1038,173 @@ function distTiles(a,b){
   return Math.hypot(a.x-b.x, a.y-b.y)/TILE;
 }
 
-/* ---------------- interactions ---------------- */
+/* ---------------- interactions ----------------
+   One registry of everything E can touch. nearestInteractable() runs
+   every frame and feeds BOTH doInteract() and the on-screen prompt
+   (Alex's Phase 2 addition) — no interactable is silent.           */
+let currentPrompt=null;
 function nearestInteractable(){
+  if(player.hidden && player.hiddenLocker)
+    return { kind:'exitlocker', x:player.hiddenLocker.x, y:player.hiddenLocker.y, label:'出返嚟' };
   const {tx,ty}=tileOf(player);
-  let best=null, bestD=1.6;
+  let best=null, bestD=1.7;
   const consider=(x,y,data)=>{
-    const d=Math.hypot(x+0.5-(player.x/TILE), y+0.5-(player.y/TILE));
-    if(d<bestD){ bestD=d; best=data; }
+    const d=Math.hypot(x+0.5-player.x/TILE, y+0.5-player.y/TILE);
+    if(d<bestD){ bestD=d; best={...data, x, y}; }
   };
   for(let y=ty-1;y<=ty+1;y++) for(let x=tx-1;x<=tx+1;x++){
     const t=tileAt(player.f,x,y);
-    if(t===T.LOCKER) consider(x,y,{kind:'locker',x,y});
-    else if(t===T.GATE) consider(x,y,{kind:'gate',x,y});
-    else if(t===T.DOOR_LOCKED) consider(x,y,{kind:'lockeddoor',x,y});
+    if(t===T.LOCKER) consider(x,y,{kind:'locker',label:'匿入儲物櫃'});
+    else if(t===T.GATE) consider(x,y,{kind:'gate',label: inv.gateKey?'開大閘 — 走！':'大閘（鎖住）'});
+    else if(t===T.DOOR_LOCKED){
+      const d=lockedDoorAt(player.f,x,y);
+      if(d) consider(x,y,{kind:'lockeddoor',door:d,label: inv[d.key]?'開'+d.label:d.label+'（鎖住）'});
+    }
     else if(t===T.PROP){
       const p=PROPS[player.f+','+x+','+y];
-      if(p) consider(x,y,{kind:p.kind,x,y});
+      if(p) consider(x,y,propInteractable(p));
     }
   }
+  for(const p of PICKUPS){
+    if(p.taken||p.dormant||p.f!==player.f) continue;
+    consider(p.x,p.y,{kind:'pickup',pickup:p,label:'執起'+p.name});
+  }
+  for(const n of NOTE_SPOTS){
+    if(n.f!==player.f) continue;
+    consider(n.x,n.y,{kind:'note',noteId:n.id,label:n.label});
+  }
   return best;
+}
+function propInteractable(p){
+  switch(p.kind){
+    case 'desk': return {kind:'desk', label: prog.deskOpen?'教師枱抽屜（已開）':'開教師枱抽屜'};
+    case 'classphoto': return {kind:'classphoto', label:'睇班相'};
+    case 'shelf': return {kind:'shelf', cls:p.cls,
+      label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'};
+    case 'cabinet': return {kind:'cabinet', label: prog.cabinetOpened?'還書櫃（已開）':'開還書櫃'};
+    case 'instcab': return {kind:'instcab', label: prog.pianoSolved?(inv.brassKey?'樂器櫃（已空）':'拎黃銅鎖匙'):'樂器櫃（鎖住）'};
+    case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
+    case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':'開保險箱'};
+    case 'photo': return {kind:'photo', label:(inv.badge&&!prog.badgeHung)?'將校章掛返上去':'睇 1999 班相'};
+    case 'memorial': return {kind:'memorial', label:'睇紀念角'};
+    case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
+    case 'cubicle': return {kind:'cubicle', label:'廁格'};
+  }
+  return {kind:p.kind, label:p.label};
+}
+function pickupItem(p){
+  p.taken=true;
+  switch(p.kind){
+    case 'battery': inv.batteries++;
+      showToast('獲得：電池 🔋（而家有 '+inv.batteries+' 粒）',2200); break;
+    case 'torch': inv.torch=true;
+      showToast('獲得：手電筒 🔦 — 終於有光！',2800); break;
+    case 'screwdriver': inv.screwdriver=true;
+      showToast('獲得：螺絲批 🪛',2200); break;
+    case 'book': inv.books.push(p.cls);
+      showToast('執起《'+BOOK_DEFS[p.cls].title+'》（'+CLS_NAME[p.cls]+'類）',2400); break;
+    case 'scoreA': inv.scoreA=true;
+      showToast('獲得：樂譜（上半）🎼 — 簡譜 5 · 3 …',2600); break;
+    case 'scoreB': inv.scoreB=true;
+      showToast('獲得：樂譜（下半）🎼 — 簡譜 … 2 · 1',2600); break;
+    case 'note': readNote(p.noteId); break;
+  }
+  if(p.kind!=='note') sndPickup();
+  saveGame();
 }
 function doInteract(){
   if(player.hidden){ exitLocker(); return; }
   const it=nearestInteractable();
-  if(!it){ return; }
+  if(!it) return;
   switch(it.kind){
     case 'locker': enterLocker(it); break;
-    case 'gate': tryGate(); break;
-    case 'lockeddoor': tryUnlockDoor(); break;
+    case 'gate':
+      if(inv.gateKey) doEscape();
+      else { sndRattle(); showToast('大閘鎖住 — 需要大門鎖匙 🗝',2600); }
+      break;
+    case 'lockeddoor': tryUnlockDoor(it.door); break;
     case 'desk':
-      if(!state.hasKey){
-        showNote(NOTES.desk, ()=>{
-          state.hasKey=true;
-          if(state.objective===0) state.objective=1;
-          sndPickup();
-          showToast('獲得：班房後備鎖匙 🔑', 3000);
-        });
-      } else showToast('教師枱 — 鎖匙已經拎咗');
+      if(prog.deskOpen) showToast('教師枱抽屜 — 鎖匙已經拎咗');
+      else openKeypad('desk');
+      break;
+    case 'classphoto': showNote(NOTES.classphoto); break;
+    case 'shelf': {
+      const idx=inv.books.indexOf(it.cls);
+      if(idx>=0){
+        inv.books.splice(idx,1); prog.booksShelved++;
+        sndPickup();
+        if(prog.booksShelved>=3)
+          showToast('三本書全部歸位 — 還書櫃嗰邊傳嚟「咔」一聲！',3200);
+        else showToast('放返啱咗！（'+prog.booksShelved+'/3）',2200);
+        saveGame();
+      } else if(inv.books.length) showToast('呢本書唔屬於呢個書架');
+      else showToast('書架（'+CLS_NAME[it.cls]+'）— 啲書排得好整齊');
+      break;
+    }
+    case 'cabinet':
+      if(prog.cabinetOpened) showToast('還書櫃已經開咗，入面空空哋');
+      else if(prog.booksShelved<3){
+        sndRattle();
+        showToast('還書櫃鎖住 — 要先將放錯嘅書放返啱書架（'+prog.booksShelved+'/3）',2800);
+      } else {
+        prog.cabinetOpened=true;
+        for(const p of PICKUPS) if(p.dormant) p.dormant=false;
+        sndUnlock();
+        readNote('librarian', ()=>showToast('櫃入面跌咗啲嘢出嚟 — 電池同半張樂譜',2600));
+        saveGame();
+      }
+      break;
+    case 'piano':
+      if(prog.pianoSolved) showToast('鋼琴 — 旋律已經彈啱咗');
+      else if(!inv.scoreA && !inv.scoreB) showToast('鋼琴上面空空哋 — 要有樂譜先知彈咩');
+      else if(!inv.scoreA) showToast('得下半張樂譜 — 上半好似喺圖書館嗰邊');
+      else if(!inv.scoreB) showToast('得上半張樂譜 — 下半好似黐喺音樂室櫈底');
+      else openPiano();
+      break;
+    case 'instcab':
+      if(!prog.pianoSolved){ sndRattle(); showToast('樂器櫃鎖住 — 要彈啱鋼琴旋律先開'); }
+      else if(!inv.brassKey){
+        inv.brassKey=true; sndPickup(); saveGame();
+        showToast('獲得：黃銅鎖匙 🗝 — 開禮堂門嘅',2800);
+      } else showToast('樂器櫃已經空咗');
+      break;
+    case 'safe':
+      if(prog.safeOpened) showToast('保險箱已經開咗');
+      else openKeypad('safe');
       break;
     case 'photo':
-      if(!state._photoRead){ state._photoRead=true; state.notesRead++; }
-      showNote(NOTES.photo);
+      if(inv.badge && !prog.badgeHung){
+        prog.badgeHung=true; inv.badge=false;
+        if(state.finale){ state.finale=false; ghost.mode='gone'; }
+        saveGame();
+        showNote(NOTES.thankyou, ()=>showToast('喊聲停咗。走廊靜晒。',3000));
+      } else readNote('photo');
       break;
-    case 'safe': showToast('保險箱鎖住 — 需要密碼（Phase 2）'); break;
-    case 'piano': showToast('鋼琴……依家出聲會引佢嚟（Phase 2）'); break;
-    case 'memorial': showToast('1999 紀念角 — 「紀念一位未能畢業的同學」'); break;
+    case 'memorial': readNote('memorial'); break;
+    case 'cistern':
+      if(prog.badgeGot) showToast('水箱後面已經空咗');
+      else if(!inv.screwdriver){ sndRattle(); showToast('水箱蓋上咗螺絲 — 要有螺絲批先擰得開',2800); }
+      else {
+        prog.badgeGot=true; inv.badge=true; state.cryT=2.5;
+        sndCry(); saveGame();
+        showToast('水箱後面……一枚校章。拎到喇：校章 🎖',3400);
+      }
+      break;
+    case 'cubicle': showToast('廁格 — 入面咩都冇（好彩）'); break;
+    case 'pickup': pickupItem(it.pickup); break;
+    case 'note': readNote(it.noteId); break;
   }
 }
-function tryUnlockDoor(){
-  if(state.doorUnlocked) return;
-  if(state.hasKey){
-    MAPS[1][8*MW+6]=T.DOOR; state.doorUnlocked=true;
-    sndUnlock();
-    if(state.objective<2) state.objective=2;
-    showToast('咔嚓 — 課室門開咗 🔓 細聲啲…', 3000);
+function tryUnlockDoor(door){
+  if(prog[door.flag]) return;
+  if(inv[door.key]){
+    MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
+    sndUnlock(); saveGame();
+    showToast('咔嚓 — '+door.label+'開咗 🔓 細聲啲…', 3000);
   } else {
     sndRattle();
-    showToast('課室門鎖住咗 — 要搵鎖匙');
+    showToast(door.label+'鎖住咗 — 要搵鎖匙');
   }
-}
-function tryGate(){
-  if(state.objective===2){ state.objective=3; state.gateTried=true; }
-  showToast('大閘鎖住 — 需要大門鎖匙（Phase 2 先有）🗝', 3200);
 }
 function enterLocker(it){
   player.hidden=true; player.hiddenLocker={f:player.f,x:it.x,y:it.y};
@@ -686,6 +1243,7 @@ function checkStairs(ent, isPlayer){
 function updatePlayer(dt){
   if(player.hidden){
     if(interactQueued){ interactQueued=false; doInteract(); }
+    currentPrompt = nearestInteractable();
     return;
   }
   let dx=0, dy=0;
@@ -708,7 +1266,8 @@ function updatePlayer(dt){
     if(player.stepAcc>1){ player.stepAcc=0; sndStep(player.running); }
     if(hit && hit.t===T.DOOR_LOCKED && bumpCooldown<=0){
       bumpCooldown=1.0;
-      if(state.hasKey) tryUnlockDoor(); else { sndRattle(); showToast('課室門鎖住咗 — 要搵鎖匙'); }
+      const door=lockedDoorAt(player.f, hit.x, hit.y);
+      if(door) tryUnlockDoor(door);
     }
     // running is noisy: she investigates
     if(player.running && ghost.mode==='patrol' && distTiles(player,ghost)<7){
@@ -718,15 +1277,18 @@ function updatePlayer(dt){
     }
   }
   checkStairs(player, true);
-  // battery pickups (walk-over)
-  for(const it of ITEMS){
-    if(it.taken || it.f!==player.f) continue;
-    if(Math.hypot(it.x+0.5-player.x/TILE, it.y+0.5-player.y/TILE)<0.75){
-      it.taken=true; battery=Math.min(100, battery+50);
-      sndPickup(); showToast('🔋 電池 +50%', 1800);
+  if(interactQueued){ interactQueued=false; doInteract(); }
+  currentPrompt = nearestInteractable();
+  // finale scripted beat: the first time she finds you on the G/F corridor
+  if(state.finale && !state.finaleBeat && player.f===0){
+    const pt=tileOf(player);
+    if(pt.ty>=9 && pt.ty<=11){
+      state.finaleBeat=true;
+      ghost.mode='chase'; ghost.loseT=0;
+      ghost.lastSeen={f:0, x:player.x, y:player.y};
+      sndSting(); showToast('佢喺走廊盡頭——跑去大閘！', 2200);
     }
   }
-  if(interactQueued){ interactQueued=false; doInteract(); }
   // room banner
   const {tx,ty}=tileOf(player);
   const room=roomAt(player.f,tx,ty);
@@ -738,7 +1300,7 @@ function updatePlayer(dt){
    running nearby in patrol mode → investigate. Hiding seen → stare.  */
 const DIRV = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
 function ghostSeesPlayer(){
-  if(player.hidden || ghost.f!==player.f) return false;
+  if(player.hidden || ghost.f!==player.f || ghost.mode==='gone') return false;
   const d=distTiles(ghost,player);
   if(d>5) return false;
   if(d<1.6) { // too close — she senses you regardless of facing
@@ -778,6 +1340,7 @@ function followPath(dt, speed){
   return false;
 }
 function updateGhost(dt){
+  if(ghost.mode==='gone') return; // true-ending path: she has left
   ghost.hover += dt*2;
   // Watchdog: if she ever ends up on a tile she cannot path from
   // (defensive — unreachable through normal play, but a soft-lock if it
@@ -804,14 +1367,15 @@ function updateGhost(dt){
   }
   switch(ghost.mode){
     case 'patrol': {
-      const wp=PATROL[ghost.wpIndex];
+      const list = state.finale ? FINALE_PATROL : PATROL;
+      const wp=list[ghost.wpIndex % list.length];
       if(!ghost._enRoute){
         setGhostPath(wp.x, wp.y, wp.f); ghost._enRoute=true;
       }
-      if(followPath(dt, ghost.speedPatrol)){
+      if(followPath(dt, state.finale?175:ghost.speedPatrol*ghostMul())){
         ghost._enRoute=false;
-        if(wp.pauseAfter>0){ ghost.mode='wait'; ghost.pauseT=wp.pauseAfter; ghost._resumeWp=(ghost.wpIndex+1)%PATROL.length; }
-        else ghost.wpIndex=(ghost.wpIndex+1)%PATROL.length;
+        if(wp.pauseAfter>0){ ghost.mode='wait'; ghost.pauseT=wp.pauseAfter; ghost._resumeWp=(ghost.wpIndex+1)%list.length; }
+        else ghost.wpIndex=(ghost.wpIndex+1)%list.length;
       }
       break;
     }
@@ -821,12 +1385,9 @@ function updateGhost(dt){
       break;
     }
     case 'investigate': {
-      if(followPath(dt, ghost.speedInvestigate)){
+      if(followPath(dt, ghost.speedInvestigate*ghostMul())){
         ghost.mode='patrol'; ghost._enRoute=false;
-        // rejoin patrol at nearest waypoint
-        let bi=0,bd=1e9;
-        PATROL.forEach((w,i)=>{ if(w.f===ghost.f){ const d=Math.hypot(w.x*TILE-ghost.x, w.y*TILE-ghost.y); if(d<bd){bd=d;bi=i;} } });
-        ghost.wpIndex=bi;
+        rejoinPatrol();
       }
       break;
     }
@@ -844,7 +1405,7 @@ function updateGhost(dt){
           setGhostPath(door.x, door.y, ghost.f);
         }
       }
-      followPath(dt, ghost.speedChase);
+      followPath(dt, state.finale?205:ghost.speedChase*ghostMul());
       if(ghost.loseT>3){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
@@ -861,9 +1422,7 @@ function updateGhost(dt){
         ghost.pauseT-=dt;
         if(ghost.pauseT<=0){
           ghost.mode='patrol'; ghost._enRoute=false; ghost.stareLocker=null;
-          let bi=0,bd=1e9;
-          PATROL.forEach((w,i)=>{ if(w.f===ghost.f){ const d=Math.hypot(w.x*TILE-ghost.x, w.y*TILE-ghost.y); if(d<bd){bd=d;bi=i;} } });
-          ghost.wpIndex=bi;
+          rejoinPatrol();
         }
       } else ghost.pauseT=2.2;
       // if the player pops out early right in front of her — chase again
@@ -891,11 +1450,9 @@ function onCaught(){
 }
 document.getElementById('btnRetry').addEventListener('click', ()=>{
   document.getElementById('caughtOverlay').classList.remove('show');
-  // milestone restart: back to the classroom, keep key/door progress
-  player.f=SPAWN.f; player.x=SPAWN.x; player.y=SPAWN.y;
-  player.hidden=false; player.hiddenLocker=null;
-  ghost.f=0; ghost.x=33.5*TILE; ghost.y=16.5*TILE;
-  ghost.mode='patrol'; ghost.wpIndex=0; ghost._enRoute=false; ghost.path=[];
+  // milestone restart: restore the last saved snapshot — back to the
+  // classroom, but all chain progress up to that milestone is kept.
+  if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
   lastRoom=null;
   state.mode='playing';
   showToast('07:00……好似只係一場夢。但枱底真係有張字條。', 3200);
@@ -1135,6 +1692,54 @@ function drawProp(sx,sy,x,y,room){
     ctx.fillStyle='rgba(255,160,60,'+(0.16*fl)+')'; ctx.beginPath(); ctx.arc(sx+24,sy+32,8,0,7); ctx.fill();
     ctx.fillStyle='#ffb84a'; ctx.beginPath(); ctx.arc(sx+24,sy+32,2.6*fl+0.6,0,7); ctx.fill(); // candle flame
     ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+22,sy+34,4,4); // candle body
+  } else if(kind==='classphoto'){ // classroom photo board: faces + gold date strip
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+1,sy+2,TILE-2,40);
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+5,sy+6,TILE-10,26);
+    ctx.fillStyle='#5a5142';
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(sx+11+i*7,sy+15,2.6,0,7); ctx.fill(); }
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(sx+11+i*7,sy+24,2.6,0,7); ctx.fill(); }
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+5,sy+34,TILE-10,5);
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+9,sy+35,8,2); ctx.fillRect(sx+21,sy+35,12,2);
+  } else if(kind==='shelf'){ // library shelf with a classification band
+    ctx.fillStyle='#4a3421'; ctx.fillRect(sx+2,sy+4,TILE-4,TILE-8);
+    ctx.fillStyle='#5d422a'; ctx.fillRect(sx+2,sy+22,TILE-4,3);
+    const cols=['#7a3b3b','#3b5a7a','#3b7a4a','#7a6a3b','#5a3b7a'];
+    for(let i=0;i<5;i++){ ctx.fillStyle=cols[Math.abs((x+i)%5)]; ctx.fillRect(sx+6+i*8,sy+10,5,12); ctx.fillRect(sx+6+i*8,sy+26,5,10); }
+    const band={lit:'#a33327',sci:'#2e7d4f',hist:'#31517d',comic:'#7a6a2f'}[p.cls]||'#444';
+    ctx.fillStyle=band; ctx.fillRect(sx+2,sy+4,TILE-4,7);
+    ctx.fillStyle='#f2ead8'; ctx.font='bold 6px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(CLS_NAME[p.cls]||'', sx+24, sy+10);
+  } else if(kind==='cabinet'){ // library returns cabinet
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+4,sy+4,TILE-8,TILE-6);
+    ctx.fillStyle='#59617a'; ctx.fillRect(sx+8,sy+8,TILE-16,TILE-14);
+    ctx.fillStyle='#14161f'; ctx.fillRect(sx+12,sy+14,TILE-24,5);
+    ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+15,sy+15,9,3);
+    if(prog.cabinetOpened){ ctx.fillStyle='#23262f'; ctx.fillRect(sx+26,sy+24,12,16); ctx.fillStyle='#8fe388'; ctx.fillRect(sx+28,sy+26,3,3); }
+    else { ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+30,sy+26,5,6); }
+  } else if(kind==='instcab'){ // instrument cabinet: glass front, silhouettes
+    ctx.fillStyle='#2e2a33'; ctx.fillRect(sx+3,sy+2,TILE-6,TILE-4);
+    ctx.fillStyle='rgba(170,205,235,.13)'; ctx.fillRect(sx+6,sy+5,TILE-12,TILE-10);
+    ctx.fillStyle='#17130f';
+    ctx.beginPath(); ctx.arc(sx+17,sy+20,5,0,7); ctx.arc(sx+17,sy+28,6,0,7); ctx.fill();
+    ctx.fillRect(sx+16,sy+8,2,8);
+    ctx.fillStyle='#0f0d0a'; ctx.fillRect(sx+30,sy+10,3,22);
+    if(prog.pianoSolved){ ctx.fillStyle='rgba(255,233,168,.25)'; ctx.fillRect(sx+6,sy+5,TILE-12,4); }
+    else { ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+21,sy+24,6,7); }
+  } else if(kind==='cistern'){ // the last cubicle: door + cistern tank
+    ctx.fillStyle='#3d4a52'; ctx.fillRect(sx+4,sy+4,TILE-8,TILE-6);
+    ctx.fillStyle='#4d5f6a'; ctx.fillRect(sx+8,sy+8,TILE-16,TILE-14);
+    ctx.fillStyle='#d5dde2'; ctx.fillRect(sx+13,sy+9,TILE-26,9);
+    ctx.fillStyle='#8b98a3'; ctx.fillRect(sx+13,sy+16,TILE-26,2);
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+22,sy+11,4,3);
+    ctx.fillStyle='#2c383f'; ctx.fillRect(sx+12,sy+21,10,3);
+    ctx.fillStyle='#c0392b'; ctx.fillRect(sx+10,sy+26,5,5);
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+TILE-13,sy+24,4,3);
+  } else if(kind==='cubicle'){ // plain toilet cubicle
+    ctx.fillStyle='#3d4a52'; ctx.fillRect(sx+4,sy+4,TILE-8,TILE-6);
+    ctx.fillStyle='#4d5f6a'; ctx.fillRect(sx+8,sy+8,TILE-16,TILE-14);
+    ctx.fillStyle='#2c383f'; ctx.fillRect(sx+12,sy+12,10,3);
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+TILE-13,sy+24,4,3);
+    ctx.fillStyle= h<0.5 ? '#7dc86e' : '#c86e6e'; ctx.fillRect(sx+10,sy+26,5,5);
   } else if(kind==='圖書館'){ // shelves: two rows of varied books, one leaning
     ctx.fillStyle='#4a3421'; ctx.fillRect(sx+2,sy+4,TILE-4,TILE-8);
     ctx.fillStyle='#5d422a'; ctx.fillRect(sx+2,sy+22,TILE-4,3);
@@ -1270,8 +1875,13 @@ function drawGhost(){
   }
 }
 function lightRadius(){
+  if(!inv.torch){
+    // No torch yet: phone glow only — a tiny dim circle to crawl by.
+    return state.cryT>0 ? 30+Math.random()*6 : 32;
+  }
   const base = 44 + 118*(battery/100);
   let r=base;
+  if(state.cryT>0) r*= 0.88+Math.random()*0.2;
   if(ghost.f===player.f){
     const d=distTiles(ghost,player);
     if(d < base/TILE) r *= 0.86 + Math.random()*0.09; // her presence dims the torch
@@ -1289,17 +1899,50 @@ function render(){
   const tx1=Math.min(MW-1, tx0+Math.ceil(VW/TILE)+1), ty1=Math.min(MH-1, ty0+Math.ceil(VH/TILE)+1);
   for(let y=ty0;y<=ty1;y++) for(let x=tx0;x<=tx1;x++)
     drawTile(x*TILE-camX, y*TILE-camY, x, y);
-  // battery items
-  for(const it of ITEMS){
-    if(it.taken||it.f!==player.f) continue;
-    const sx=(it.x+0.5)*TILE-camX, sy=(it.y+0.5)*TILE-camY;
-    const bobY=Math.sin(state.time*3+it.x)*2;
-    ctx.fillStyle='#2fbf4a'; ctx.fillRect(sx-8,sy-6+bobY,16,12);
-    ctx.fillStyle='#d8ffd8'; ctx.fillRect(sx-2,sy-9+bobY,4,3);
-    ctx.fillStyle='#08330f'; ctx.fillRect(sx-5,sy-3+bobY,3,6); ctx.fillRect(sx+2,sy-3+bobY,3,6);
+  // physical pickups lying around — per-kind pixel sprites + a glint
+  for(const p of PICKUPS){
+    if(p.taken||p.dormant||p.f!==player.f) continue;
+    const sx=(p.x+0.5)*TILE-camX, sy=(p.y+0.5)*TILE-camY;
+    const bobY=Math.sin(state.time*3+p.x*1.7)*2;
+    const cy=sy+bobY;
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx,sy+11,10,3,0,0,7); ctx.fill();
+    if(p.kind==='battery'){
+      ctx.fillStyle='#2fbf4a'; ctx.fillRect(sx-8,cy-6,16,12);
+      ctx.fillStyle='#d8ffd8'; ctx.fillRect(sx-2,cy-9,4,3);
+      ctx.fillStyle='#08330f'; ctx.fillRect(sx-5,cy-3,3,6); ctx.fillRect(sx+2,cy-3,3,6);
+    } else if(p.kind==='torch'){
+      ctx.fillStyle='#3c404c'; ctx.fillRect(sx-3,cy-2,7,12); // body
+      ctx.fillStyle='#8a8f9d'; ctx.fillRect(sx-5,cy-8,11,7); // head
+      ctx.fillStyle='#ffe9a8'; ctx.fillRect(sx-3,cy-6,7,3);  // lens
+      ctx.fillStyle='rgba(255,233,168,.35)'; ctx.beginPath(); ctx.arc(sx,cy-4,7,0,7); ctx.fill();
+    } else if(p.kind==='screwdriver'){
+      ctx.save(); ctx.translate(sx,cy); ctx.rotate(-0.7);
+      ctx.fillStyle='#a33327'; ctx.fillRect(-3,-9,6,9);      // handle
+      ctx.fillStyle='#c8ccd8'; ctx.fillRect(-1,0,2,10);      // shaft
+      ctx.restore();
+    } else if(p.kind==='book'){
+      ctx.fillStyle={lit:'#a33327',sci:'#2e7d4f',hist:'#31517d'}[p.cls]||'#555';
+      ctx.fillRect(sx-8,cy-9,16,18);
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-8,cy-9,4,18);
+      ctx.fillStyle='rgba(255,255,255,.25)'; ctx.fillRect(sx-2,cy-5,8,2);
+    } else if(p.kind==='scoreA'||p.kind==='scoreB'){
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-9,cy-10,18,20);
+      ctx.fillStyle='#555'; ctx.fillRect(sx-6,cy-6,12,1); ctx.fillRect(sx-6,cy-2,12,1); ctx.fillRect(sx-6,cy+2,12,1);
+      ctx.fillStyle='#222'; ctx.beginPath(); ctx.arc(sx-3,cy-3,1.8,0,7); ctx.arc(sx+3,cy+1,1.8,0,7); ctx.fill();
+      ctx.fillStyle='#a33327'; ctx.fillRect(sx-9,cy-10,18,3); // torn edge mark
+    } else if(p.kind==='note'){
+      ctx.save(); ctx.translate(sx,cy); ctx.rotate(0.18);
+      ctx.fillStyle='#ddd2ae'; ctx.fillRect(-8,-6,16,12);
+      ctx.fillStyle='rgba(90,70,30,.6)'; ctx.fillRect(-5,-3,10,1); ctx.fillRect(-5,1,8,1);
+      ctx.restore();
+    }
+    // glint sparkle so the eye catches it in the dark
+    const gl=0.5+0.5*Math.sin(state.time*4+p.x*3.1+p.y*1.3);
+    ctx.fillStyle='rgba(255,255,240,'+(0.35+0.45*gl)+')';
+    ctx.fillRect(sx+7,cy-13,2,6); ctx.fillRect(sx+5,cy-11,6,2);
   }
   // ghost glide trail — fading afterimages (oldest first)
-  if(ghost.trail) for(let i=ghost.trail.length-1;i>=1;i--){
+  if(ghost.trail && ghost.mode!=='gone') for(let i=ghost.trail.length-1;i>=1;i--){
     const tr=ghost.trail[i]; if(tr.f!==player.f) continue;
     const txp=tr.x-camX, typ=tr.y-camY;
     ctx.globalAlpha=0.09*(1-i/ghost.trail.length);
@@ -1311,7 +1954,7 @@ function render(){
     ctx.fillStyle='#08080b'; ctx.fillRect(txp-8,typ-28,16,15);
   }
   ctx.globalAlpha=1;
-  if(ghost.f===player.f) drawGhost();
+  if(ghost.f===player.f && ghost.mode!=='gone') drawGhost();
   drawPlayer();
   /* ---- darkness mask ---- */
   dctx.globalCompositeOperation='source-over';
@@ -1334,10 +1977,16 @@ function render(){
   for(const L of LIGHTS){
     if(L.f!==player.f) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY;
+    const isGateExit = L.type==='exit' && L.f===0 && L.y===20;
+    if(state.finale && !isGateExit) continue; // finale: the school goes dark
+    let a;
     if(L.type==='tube'){
       const on = (Math.sin(state.time*31)+Math.sin(state.time*17)>-0.5) && Math.random()>0.05;
-      cut(sx,sy,L.r, on?0.5:0.06);
-    } else cut(sx,sy,L.r, 0.5+Math.sin(state.time*2+L.x)*0.05);
+      a = on?0.5:0.06;
+    } else a = 0.5+Math.sin(state.time*2+L.x)*0.05;
+    if(state.finale) a=0.22; // only the gate sign still glows
+    if(state.cryT>0) a*= 0.55+Math.random()*0.6; // crying set-piece flicker
+    cut(sx,sy,L.r, a);
   }
   ctx.drawImage(darkCanvas,0,0);
   // warm torch tint over the lit area (the light feels like a phone torch)
@@ -1358,6 +2007,7 @@ function render(){
   // EXIT sign glow dots (drawn over darkness so they read as light sources)
   for(const L of LIGHTS){
     if(L.f!==player.f||L.type!=='exit') continue;
+    if(state.finale && !(L.f===0&&L.y===20)) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
     if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
     ctx.fillStyle='#3d0a0e'; ctx.fillRect(sx-13,sy-6,26,12);
@@ -1376,6 +2026,29 @@ function render(){
       ctx.fillStyle=g; ctx.fillRect(0,0,VW,VH);
     }
   }
+  /* ---- interaction prompt: highlight + floating "E — name" label,
+     drawn over the darkness so it is always readable ---- */
+  if(currentPrompt && state.mode==='playing'){
+    const txp=currentPrompt.x*TILE-camX, typ=currentPrompt.y*TILE-camY;
+    ctx.strokeStyle='rgba(255,233,168,'+(0.5+0.3*Math.sin(state.time*5))+')';
+    ctx.lineWidth=2;
+    ctx.strokeRect(txp+2, typ+2, TILE-4, TILE-4);
+    ctx.lineWidth=1;
+    const label=currentPrompt.label;
+    ctx.font='13px "PingFang HK","Microsoft JhengHei",sans-serif';
+    const tw=ctx.measureText(label).width;
+    const pw=tw+36, ph=22;
+    let lx=Math.max(4, Math.min(VW-pw-4, txp+TILE/2-pw/2));
+    let ly=typ-ph-6; if(ly<4) ly=typ+TILE+6;
+    ctx.fillStyle='rgba(8,8,18,.9)';
+    ctx.fillRect(lx,ly,pw,ph);
+    ctx.strokeStyle='#8a744a'; ctx.strokeRect(lx+0.5,ly+0.5,pw-1,ph-1);
+    ctx.fillStyle='#e8e2cf'; ctx.fillRect(lx+4,ly+3,16,16);
+    ctx.fillStyle='#1a1a26'; ctx.font='bold 12px monospace'; ctx.textAlign='center';
+    ctx.fillText('E', lx+12, ly+15);
+    ctx.fillStyle='#f2ead8'; ctx.font='13px "PingFang HK","Microsoft JhengHei",sans-serif';
+    ctx.textAlign='left'; ctx.fillText(label, lx+25, ly+15);
+  }
   drawHUD();
 }
 function drawHUD(){
@@ -1391,14 +2064,16 @@ function drawHUD(){
   ctx.fillText(Math.ceil(battery)+'%', bx+58, by+13);
   ctx.font='10px monospace'; ctx.fillStyle='#9aa0bd';
   ctx.fillText(player.f===0?'G/F':'1/F', bx, by+26);
-  if(state.hasKey) ctx.fillText('🔑 後備鎖匙', bx+30, by+26);
+  if(inv.torch) ctx.fillText('🔦', bx+28, by+26);
+  ctx.fillText('📝 '+prog.notes.size+'/8', bx+50, by+26);
   // objective (top-centre)
   ctx.font='14px "PingFang HK","Microsoft JhengHei",sans-serif';
-  const txt=OBJECTIVES[state.objective];
+  const txt=getObjective();
   const w=ctx.measureText(txt).width+22;
   ctx.fillStyle='rgba(5,5,14,.66)'; ctx.fillRect(VW/2-w/2, 10, w, 26);
   ctx.fillStyle='#e9e4d2'; ctx.textAlign='center';
   ctx.fillText(txt, VW/2, 28);
+  drawInventory();
   if(player.hidden){
     ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
     ctx.fillStyle='rgba(233,228,210,.9)';
@@ -1410,13 +2085,61 @@ function drawHUD(){
     ctx.fillText('暫 停  PAUSED', VW/2, VH/2);
   }
 }
+/* Inventory bar: bottom-centre row on desktop; top-right vertical
+   cluster in mobile landscape (proposal p.11). Icons are tiny pixel
+   drawings; keys are colour-coded (silver spare, brass, gold gate).  */
+function drawInventory(){
+  const slots=[];
+  if(inv.torch) slots.push({k:'torch',label:'電筒'});
+  if(inv.screwdriver) slots.push({k:'screw',label:'螺絲批'});
+  if(inv.spareKey) slots.push({k:'key',c:'#c8ccd8',label:'後備鎖匙'});
+  for(const b of inv.books) slots.push({k:'book',cls:b,label:'《'+BOOK_DEFS[b].title+'》'});
+  if(inv.scoreA) slots.push({k:'score',label:'樂譜·上'});
+  if(inv.scoreB) slots.push({k:'score',label:'樂譜·下'});
+  if(inv.brassKey) slots.push({k:'key',c:'#d8a84a',label:'黃銅鎖匙'});
+  if(inv.badge) slots.push({k:'badge',label:'校章'});
+  if(inv.gateKey) slots.push({k:'key',c:'#ffe9a8',label:'大門鎖匙'});
+  if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
+  if(!slots.length) return;
+  const S=40, GAP=6;
+  ctx.font='9px "PingFang HK","Microsoft JhengHei",sans-serif';
+  const drawSlot=(x,y,s)=>{
+    ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(x,y,S,S);
+    ctx.strokeStyle='#565d85'; ctx.strokeRect(x+0.5,y+0.5,S-1,S-1);
+    const cx=x+S/2, cy=y+15;
+    if(s.k==='torch'){ ctx.fillStyle='#8a8f9d'; ctx.fillRect(cx-2,cy-2,5,11); ctx.fillStyle='#ffe9a8'; ctx.fillRect(cx-4,cy-7,9,6); }
+    else if(s.k==='screw'){ ctx.fillStyle='#a33327'; ctx.fillRect(cx-2,cy-6,5,8); ctx.fillStyle='#c8ccd8'; ctx.fillRect(cx-1,cy+2,2,8); }
+    else if(s.k==='key'){ ctx.fillStyle=s.c; ctx.beginPath(); ctx.arc(cx-3,cy-2,4,0,7); ctx.fill(); ctx.fillRect(cx,cy-3,10,3); ctx.fillRect(cx+7,cy,3,4); }
+    else if(s.k==='book'){ ctx.fillStyle={lit:'#a33327',sci:'#2e7d4f',hist:'#31517d'}[s.cls]; ctx.fillRect(cx-7,cy-8,14,17); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-7,cy-8,3,17); }
+    else if(s.k==='score'){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-7,cy-8,14,17); ctx.fillStyle='#555'; ctx.fillRect(cx-5,cy-4,10,1); ctx.fillRect(cx-5,cy,10,1); ctx.fillRect(cx-5,cy+4,10,1); }
+    else if(s.k==='badge'){ ctx.fillStyle='#d8b84a'; ctx.beginPath(); ctx.arc(cx,cy,6,0,7); ctx.fill(); ctx.fillStyle='#7a5c22'; ctx.beginPath(); ctx.arc(cx,cy,2.6,0,7); ctx.fill(); }
+    else if(s.k==='battery'){ ctx.fillStyle='#2fbf4a'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8ffd8'; ctx.fillRect(cx-2,cy-8,4,3); }
+    ctx.fillStyle='#c9cede'; ctx.textAlign='center';
+    ctx.fillText(s.label, cx, y+33);
+  };
+  if(TOUCH_MODE){
+    slots.forEach((s,i)=> drawSlot(VW-S-10, 64+i*(S+GAP), s));
+  } else {
+    const w=slots.length*(S+GAP)-GAP;
+    slots.forEach((s,i)=> drawSlot(VW/2-w/2+i*(S+GAP), VH-S-8, s));
+  }
+}
 
 /* ---------------- main loop ---------------- */
 function update(dt){
   if(bumpCooldown>0) bumpCooldown-=dt;
   if(stairCooldown>0) stairCooldown-=dt;
-  battery=Math.max(0, battery-BATTERY_DRAIN*dt);
-  if(battery===0 && !state._warnedBattery){ state._warnedBattery=true; showToast('📱 電量耗盡…得返少少光', 3000); }
+  if(state.cryT>0) state.cryT-=dt;
+  if(inv.torch){
+    battery=Math.max(0, battery-BATTERY_DRAIN*dt);
+    if(battery===0 && !state._warnedBattery){
+      state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
+    }
+    if(battery<=15 && inv.batteries>0){
+      inv.batteries--; battery=Math.min(100, battery+50);
+      sndPickup(); showToast('自動換上新電池 🔋', 2000);
+    }
+  }
   state.survived+=dt;
   updatePlayer(dt);
   updateGhost(dt);
@@ -1431,21 +2154,31 @@ function frame(ts){
     update(dt);
   }
   render();
+  btnEEl.classList.toggle('glow', !!currentPrompt && state.mode==='playing');
 }
 
 /* ---------------- start ---------------- */
 document.getElementById('btnStart').addEventListener('click', ()=>{
   initAudio();
   if(AC && AC.state==='suspended') AC.resume();
-  document.getElementById('titleScreen').classList.add('hidden');
-  state.mode='playing';
-  checkOrientation();
-  lastRoom=null;
-  const {tx,ty}=tileOf(player);
-  const room=roomAt(player.f,tx,ty);
-  if(room){ lastRoom=room; showBanner(room); }
-  showToast('23:47 — 你瞓醒咗，學校鎖晒。搵方法出去…', 3600);
+  clearSave(); resetWorld();
+  saveGame(); // step-0 milestone: a catch before the desk restarts cleanly
+  startPlaying();
 });
+document.getElementById('btnContinue').addEventListener('click', ()=>{
+  initAudio();
+  if(AC && AC.state==='suspended') AC.resume();
+  const s=loadStoredSave();
+  if(s) applySnapshot(s); else resetWorld();
+  startPlaying();
+});
+document.getElementById('btnEndTitle').addEventListener('click', ()=>{
+  document.getElementById('endOverlay').classList.add('hidden');
+  resetWorld();
+  document.getElementById('titleScreen').classList.remove('hidden');
+  refreshTitle();
+});
+refreshTitle();
 setupTouch();
 checkOrientation();
 /* iOS/touch audio unlock hardening: create/resume the context inside real
@@ -1462,12 +2195,34 @@ requestAnimationFrame(frame);
 
 /* Test hooks (used by the headless verification harness; harmless in play). */
 const NS = {
-  TILE:T, MAPS, PATROL, ROOMS, GHOST_BANNED, state, player, ghost, ITEMS,
+  TILE:T, MAPS, PATROL, FINALE_PATROL, ROOMS, GHOST_BANNED, state, player, ghost,
+  get inv(){ return inv; }, get prog(){ return prog; },
+  get pickups(){ return PICKUPS; },
   walkablePlayer, walkableGhost, ghostBanned, bfsPath, losClear, tileAt, roomAt,
-  setHasKey(v){ state.hasKey=v; },
-  unlockDoor(){ tryUnlockDoor(); },
-  startGame(){ state.mode='playing'; },
-  update, ghostSeesPlayer,
+  setHasKey(v){ inv.spareKey=v; },
+  unlockDoor(){ tryUnlockDoor(LOCKED_DOORS[0]); },
+  startGame(){ resetWorld(); state.mode='playing'; },
+  startFromSave(s){ applySnapshot(s); state.mode='playing'; },
+  update, ghostSeesPlayer, doInteract, nearestInteractable,
+  getPrompt(){ return currentPrompt; },
+  openKeypad, kpPress, kpSubmit, closeKeypad, openPiano, pressPianoNote, closePiano,
+  saveGame, loadStoredSave, clearSave, snapshot, applySnapshot, resetWorld,
+  retryFromCaught(){ if(milestoneSnap) applySnapshot(milestoneSnap); state.mode='playing'; },
+  getMilestone(){ return milestoneSnap; },
+  debugGive(kind){
+    if(kind==='torch') inv.torch=true;
+    else if(kind==='screwdriver') inv.screwdriver=true;
+    else if(kind==='spareKey'){ inv.spareKey=true; prog.deskOpen=true; }
+    else if(kind==='brassKey') inv.brassKey=true;
+    else if(kind==='gateKey') inv.gateKey=true;
+    else if(kind==='badge'){ inv.badge=true; prog.badgeGot=true; }
+    else if(kind==='scoreA') inv.scoreA=true;
+    else if(kind==='scoreB') inv.scoreB=true;
+    else if(kind==='book_lit') inv.books.push('lit');
+    else if(kind==='book_sci') inv.books.push('sci');
+    else if(kind==='book_hist') inv.books.push('hist');
+  },
+  DESK_CODE, SAFE_CODE, MELODY,
   setPlayerPos(f,x,y){ player.f=f; player.x=x; player.y=y; player.hidden=false; },
   setGhostPos(f,x,y){ ghost.f=f; ghost.x=x; ghost.y=y; },
   setKeys(k){ for(const key in keys) delete keys[key]; Object.assign(keys,k); },
