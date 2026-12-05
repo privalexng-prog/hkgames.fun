@@ -1887,6 +1887,8 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return null;
             ctx = new AudioCtx();
+            // iOS: use the media-playback session so the silent switch can't mute the game
+            try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (err) {}
           }
           return ctx;
         } catch (err) {
@@ -2114,6 +2116,8 @@
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return null;
             ctx = new AudioCtx();
+            // iOS: use the media-playback session so the silent switch can't mute the game
+            try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (err) {}
             masterGain = ctx.createGain();
             masterGain.gain.setValueAtTime(0.18, ctx.currentTime);
 
@@ -2129,6 +2133,12 @@
           }
           if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
             ctx.resume().then(updateLabel).catch(() => {});
+            // iOS unlock: a sound source must actually start around the gesture
+            try {
+              const __b = ctx.createBuffer(1, 1, 22050);
+              const __s = ctx.createBufferSource();
+              __s.buffer = __b; __s.connect(ctx.destination); __s.start(0);
+            } catch (err) {}
           }
           return ctx;
         } catch (err) {
@@ -2235,6 +2245,15 @@
     // ============================================================================
     // 2. 地圖常數與寫實 16-BIT 離屏像素圖磚生成器
     // ============================================================================
+    // iOS/touch unlock hardening: retry both audio systems on every real
+    // user gesture and when the tab becomes visible again — iOS drops
+    // contexts to 'interrupted' in the background and never resumes them.
+    ['pointerdown', 'touchend', 'click'].forEach((ev) =>
+      window.addEventListener(ev, () => { SoundFX.unlock(); ChillBGM.unlockAndStart(); }, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { SoundFX.unlock(); ChillBGM.unlockAndStart(); }
+    });
+
     const TILE_PX = 16;
     const SCALE = 3;
     const TILE_SIZE = TILE_PX * SCALE;

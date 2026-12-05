@@ -1251,6 +1251,14 @@
         this.bgmTimer = null;
         this.bgmStep = 0;
         this.bgmMode = 'menu';
+        // iOS/touch unlock hardening: retry the audio unlock on every real
+        // user gesture and when the tab becomes visible again — iOS drops
+        // the context to 'interrupted' in the background and contexts first
+        // created by timers/game loops stay 'suspended' until a gesture.
+        const __pokeAudio = () => { this.init(); };
+        ['pointerdown', 'touchend', 'click'].forEach((ev) =>
+          window.addEventListener(ev, __pokeAudio, { passive: true, capture: true }));
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) __pokeAudio(); });
       }
 
       init() {
@@ -1258,10 +1266,18 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) {
             this.ctx = new AudioCtx();
+            // iOS: use the media-playback session so the silent switch can't mute the game
+            try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
+          this.ctx.resume().catch(() => {});
+          // iOS unlock: a sound source must actually start around the gesture
+          try {
+            const __b = this.ctx.createBuffer(1, 1, 22050);
+            const __s = this.ctx.createBufferSource();
+            __s.buffer = __b; __s.connect(this.ctx.destination); __s.start(0);
+          } catch (e) {}
         }
       }
 
