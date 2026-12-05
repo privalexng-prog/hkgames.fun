@@ -18,7 +18,7 @@
     background:rgba(16,18,32,.72); border:2px solid #3a3f5c; color:#e8eaf4; font-size:20px;
     display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .sysbtn:active { background:rgba(50,56,90,.85); }
-  #btnPause { right:64px; } #btnMute { right:10px; }
+  #btnPause { right:64px; } #btnMute { right:10px; } #btnMap { right:118px; }
   /* ---------- toast ---------- */
   #toast { position:fixed; left:50%; bottom:12%; transform:translateX(-50%) translateY(20px);
     background:rgba(8,8,18,.92); border:2px solid #565d85; color:#f2ead8; padding:10px 18px;
@@ -125,6 +125,16 @@
   #endBody { color:#b9bdd2; font-size:clamp(14px,3vw,17px); line-height:2.1; letter-spacing:2px;
     white-space:pre-wrap; max-width:min(560px,90vw); }
   #endStats { margin-top:18px; color:#ffe9a8; letter-spacing:3px; font-size:15px; }
+  /* ---------- in-game map overlay ---------- */
+  #mapOverlay { background:rgba(2,3,10,.85); z-index:65; }
+  #mapPanel { max-width:min(940px,96vw); }
+  #mapCanvas { display:block; margin:0 auto; background:#0d1128; border:2px solid #4a5170;
+    max-width:92vw; height:auto; image-rendering:pixelated; }
+  #mapFloorBtns { display:flex; gap:10px; justify-content:center; margin-bottom:12px; }
+  #mapFloorBtns .kpbtn { padding:8px 26px; font-size:15px; }
+  #mapFloorBtns .kpbtn.on { background:#2a3050; border-color:#ffe9a8; color:#ffe9a8; }
+  #mapHint { text-align:center; color:#9aa0bd; font-size:12px; margin-top:10px; letter-spacing:2px; }
+  #mapPanel .bigbtn { display:block; margin:14px auto 0; }
 </style>
 </head>
 <body>
@@ -132,6 +142,7 @@
 
 <button class="sysbtn" id="btnPause" title="暫停 (P)">⏸</button>
 <button class="sysbtn" id="btnMute" title="靜音">🔊</button>
+<button class="sysbtn" id="btnMap" title="地圖 (M)">🗺️</button>
 
 <div id="banner"></div>
 <div id="toast"></div>
@@ -187,6 +198,19 @@
     <div id="pianoScore"></div>
     <div id="pianoKeys"></div>
     <button class="bigbtn" id="pianoClose">離 開</button>
+  </div>
+</div>
+
+<div id="mapOverlay" class="overlay hidden">
+  <div class="panel" id="mapPanel">
+    <div class="ptitle">夜 校 地 圖 · SCHOOL MAP</div>
+    <div id="mapFloorBtns">
+      <button class="kpbtn fn" id="mapBtnG">G/F 地下</button>
+      <button class="kpbtn fn" id="mapBtn1">1/F 一樓</button>
+    </div>
+    <canvas id="mapCanvas" width="880" height="484"></canvas>
+    <div id="mapHint">▲ 你嘅位置 · ◎ 而家嘅目標 · 撳 M / Esc 關閉地圖</div>
+    <button class="bigbtn" id="mapClose">關 閉</button>
   </div>
 </div>
 
@@ -480,15 +504,15 @@ const NOTE_SPOTS = [
 ];
 /* Extra light sources cut into the darkness mask (tile coords, centres). */
 const LIGHTS = [
-  { f:0, x:7,  y:20, r:52, type:'exit' },  // above main gate
-  { f:0, x:32, y:8,  r:40, type:'exit' },  // office door
-  { f:0, x:24, y:12, r:40, type:'exit' },  // hall door
-  { f:0, x:38, y:10, r:44, type:'exit' },  // stairs G/F
-  { f:1, x:6,  y:8,  r:40, type:'exit' },  // classroom door
-  { f:1, x:20, y:8,  r:40, type:'exit' },  // library door
-  { f:1, x:33, y:12, r:40, type:'exit' },  // toilets door
-  { f:1, x:38, y:10, r:44, type:'exit' },  // stairs 1/F
-  { f:1, x:22, y:10, r:96, type:'tube' },  // flickering tube, 1/F corridor
+  { f:0, x:7,  y:20, r:78, type:'exit' },  // above main gate
+  { f:0, x:32, y:8,  r:60, type:'exit' },  // office door
+  { f:0, x:24, y:12, r:60, type:'exit' },  // hall door
+  { f:0, x:38, y:10, r:66, type:'exit' },  // stairs G/F
+  { f:1, x:6,  y:8,  r:60, type:'exit' },  // classroom door
+  { f:1, x:20, y:8,  r:60, type:'exit' },  // library door
+  { f:1, x:33, y:12, r:60, type:'exit' },  // toilets door
+  { f:1, x:38, y:10, r:66, type:'exit' },  // stairs 1/F
+  { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
 ];
 /* The 8 lore notes (ids counted toward x/8) + two uncounted readables
    (classphoto = the desk-code source, thankyou = the true-ending note). */
@@ -510,6 +534,7 @@ const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memoria
 const state = {
   mode:'title',           // title | playing | note | keypad | piano | caught | ended
   paused:false, rotatePaused:false,
+  mapOpen:false, mapFloor:0, _mapWasPaused:false,
   time:0,
   seenGhost:false, startTime:0, survived:0,
   ending:null,            // null | 'normal' | 'true'
@@ -687,6 +712,13 @@ addEventListener('keydown', e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(state.mode==='keypad'){ keypadKey(e); return; }
   if(state.mode==='piano'){ pianoKey(e); return; }
+  if(state.mapOpen){
+    if(e.key==='Escape' || e.key.toLowerCase()==='m') closeMap();
+    else if(e.key==='ArrowLeft') setMapFloor(0);
+    else if(e.key==='ArrowRight') setMapFloor(1);
+    return;
+  }
+  if(e.key.toLowerCase()==='m' && state.mode==='playing'){ openMap(); return; }
   keys[e.key.toLowerCase()] = true;
   if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
@@ -777,7 +809,7 @@ function closeNote(){
 }
 noteOverlay.addEventListener('click', closeNote);
 function togglePause(){
-  if(state.mode!=='playing') return;
+  if(state.mode!=='playing' || state.mapOpen) return;
   state.paused=!state.paused;
   showToast(state.paused?'⏸ 暫停 PAUSED':'▶ 繼續', 900);
 }
@@ -787,6 +819,120 @@ btnMute.addEventListener('click', ()=>{
   muted=!muted; btnMute.textContent = muted?'🔇':'🔊';
   if(masterGain) masterGain.gain.value = muted?0:0.9;
 });
+/* ---------------- in-game map (M key / 地圖 button) ----------------
+   A blueprint of one floor at a time: labelled room blocks, doors, the
+   staircase, a blinking player arrow and a pulsing pin on the tile the
+   current objective lives on. Her position is NEVER shown (horror
+   rule). Opening the map pauses the world — ghost, battery, timers —
+   exactly like the pause menu; Esc / M / 關閉 closes it and play
+   resumes with the pause state the player had before.               */
+const mapOverlay=document.getElementById('mapOverlay');
+const mapCanvas=document.getElementById('mapCanvas');
+const mctx=mapCanvas.getContext('2d');
+/* Where the current objective step lives (tile coords) — follows the
+   same chain as getObjective(). */
+function objectiveTarget(){
+  if(state.ending) return null;
+  if(inv.gateKey) return { f:0, x:7, y:21 };                    // 大閘 — 走！
+  if(!prog.deskOpen) return { f:1, x:5, y:1 };                  // 教師枱抽屜
+  if(!prog.doorUnlocked) return { f:1, x:6, y:8 };              // 課室門
+  if(!inv.torch) return { f:1, x:20, y:14 };                    // 校工儲物室 · 電筒
+  if(!prog.cabinetOpened) return { f:1, x:26, y:1 };            // 圖書館還書櫃
+  if(!prog.pianoSolved) return { f:1, x:36, y:1 };              // 音樂室鋼琴
+  if(!inv.brassKey) return { f:1, x:29, y:1 };                  // 樂器櫃
+  if(inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將校章掛返上班相
+  if(!prog.badgeGot && inv.screwdriver && prog.hallUnlocked && prog.notes.has('photo'))
+    return { f:1, x:36, y:19 };                                 // 最後一格廁格 · 校章
+  if(!prog.safeOpened) return { f:0, x:37, y:1 };               // 校務處保險箱
+  return { f:0, x:37, y:1 };
+}
+function openMap(){
+  if(state.mode!=='playing' || state.mapOpen) return;
+  initAudio();
+  state.mapOpen=true;
+  state._mapWasPaused=state.paused;
+  state.paused=true;
+  state.mapFloor=player.f;
+  mapOverlay.classList.remove('hidden');
+  drawMap();
+}
+function closeMap(){
+  if(!state.mapOpen) return;
+  state.mapOpen=false;
+  state.paused=!!state._mapWasPaused;
+  mapOverlay.classList.add('hidden');
+}
+function setMapFloor(f){
+  if(!state.mapOpen) return;
+  state.mapFloor=f; drawMap();
+}
+document.getElementById('btnMap').addEventListener('click', ()=>{
+  if(state.mapOpen) closeMap(); else openMap();
+});
+document.getElementById('mapClose').addEventListener('click', closeMap);
+document.getElementById('mapBtnG').addEventListener('click', ()=>setMapFloor(0));
+document.getElementById('mapBtn1').addEventListener('click', ()=>setMapFloor(1));
+mapOverlay.addEventListener('click', e=>{ if(e.target===mapOverlay) closeMap(); });
+function drawMap(){
+  const f=state.mapFloor, S=22; // px per tile → 880 x 484 canvas
+  document.getElementById('mapBtnG').classList.toggle('on', f===0);
+  document.getElementById('mapBtn1').classList.toggle('on', f===1);
+  // blueprint ground + grid
+  mctx.fillStyle='#0d1128'; mctx.fillRect(0,0,880,484);
+  mctx.strokeStyle='rgba(90,110,190,.16)'; mctx.lineWidth=1;
+  for(let gx=0;gx<=880;gx+=44){ mctx.beginPath(); mctx.moveTo(gx+.5,0); mctx.lineTo(gx+.5,484); mctx.stroke(); }
+  for(let gy=0;gy<=484;gy+=44){ mctx.beginPath(); mctx.moveTo(0,gy+.5); mctx.lineTo(880,gy+.5); mctx.stroke(); }
+  const g=MAPS[f];
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    const t=g[y*MW+x];
+    if(t===T.VOID) continue;
+    const px=x*S, py=y*S;
+    if(t===T.WALL){ mctx.fillStyle='#39406e'; mctx.fillRect(px,py,S,S); continue; }
+    mctx.fillStyle= t===T.STAGE ? '#4a3a5e' : (t===T.STAIR ? '#5e5322' : '#1b2142');
+    mctx.fillRect(px,py,S,S);
+    if(t===T.DOOR||t===T.DOOR_LOCKED){ mctx.fillStyle= t===T.DOOR_LOCKED?'#a33327':'#c9a44a'; mctx.fillRect(px+3,py+3,S-6,S-6); }
+    else if(t===T.GATE){ mctx.fillStyle='#8fe388'; mctx.fillRect(px+2,py+2,S-4,S-4); }
+    else if(t===T.LOCKER){ mctx.fillStyle='#5a627e'; mctx.fillRect(px+4,py+4,S-8,S-8); }
+    else if(t===T.STAIR){ mctx.fillStyle='#ffe9a8'; mctx.fillRect(px+4,py+5,S-8,2); mctx.fillRect(px+4,py+10,S-8,2); mctx.fillRect(px+4,py+15,S-8,2); }
+  }
+  // room labels
+  mctx.textAlign='center';
+  for(const r of ROOMS){
+    if(r.f!==f) continue;
+    const cx=(r.x0+r.x1+1)/2*S, cy=(r.y0+r.y1+1)/2*S;
+    mctx.font='bold 17px "PingFang HK","Microsoft JhengHei",sans-serif';
+    const wdt=mctx.measureText(r.zh).width+16;
+    mctx.fillStyle='rgba(4,6,16,.55)'; mctx.fillRect(cx-wdt/2, cy-13, wdt, 26);
+    mctx.fillStyle='#dfe4f5'; mctx.fillText(r.zh, cx, cy+6);
+  }
+  mctx.font='11px monospace'; mctx.fillStyle='#8b93b8';
+  mctx.fillText('樓梯 STAIRS', 38.5*S, 8.6*S);
+  // objective pin — a pulsing ring on the target tile (this floor only)
+  const tgt=objectiveTarget();
+  if(tgt && tgt.f===f){
+    const cx=(tgt.x+.5)*S, cy=(tgt.y+.5)*S;
+    const pr=10+3*Math.sin(Date.now()/280);
+    mctx.strokeStyle='#ffd94a'; mctx.lineWidth=3;
+    mctx.beginPath(); mctx.arc(cx,cy,pr,0,7); mctx.stroke();
+    mctx.fillStyle='#ffd94a';
+    mctx.beginPath(); mctx.arc(cx,cy,4,0,7); mctx.fill();
+    mctx.lineWidth=1;
+  }
+  // player marker — blinking facing arrow, only on the player's floor
+  if(player.f===f){
+    const px=player.x/TILE*S, py=player.y/TILE*S;
+    const blink = Math.floor(Date.now()/450)%2===0;
+    const dv=DIRV[player.dir];
+    mctx.save(); mctx.translate(px,py); mctx.rotate(Math.atan2(dv[1],dv[0]));
+    mctx.fillStyle= blink?'#ffffff':'#ffd94a';
+    mctx.beginPath(); mctx.moveTo(11,0); mctx.lineTo(-7,-7); mctx.lineTo(-3,0); mctx.lineTo(-7,7); mctx.closePath(); mctx.fill();
+    mctx.restore();
+    mctx.strokeStyle='rgba(255,255,255,.75)'; mctx.lineWidth=2;
+    mctx.beginPath(); mctx.arc(px,py,13,0,7); mctx.stroke(); mctx.lineWidth=1;
+  }
+  mctx.textAlign='left';
+}
+
 const btnEEl = document.getElementById('btnE');
 
 /* ---------------- world reset / flow ---------------- */
@@ -797,6 +943,7 @@ function resetWorld(){
   battery=100; state.time=0; state.survived=0; state.seenGhost=false;
   state.ending=null; state.finale=false; state.finaleBeat=false; state.cryT=0;
   state.mode='title'; state.paused=false; state._warnedBattery=false;
+  state.mapOpen=false; state.mapFloor=0; mapOverlay.classList.add('hidden');
   player.f=SPAWN.f; player.x=SPAWN.x; player.y=SPAWN.y; player.dir='down';
   player.hidden=false; player.hiddenLocker=null; player.moving=false;
   ghost.f=0; ghost.x=33.5*TILE; ghost.y=16.5*TILE; ghost.dir='left';
@@ -1462,6 +1609,21 @@ document.getElementById('btnRetry').addEventListener('click', ()=>{
 const darkCanvas=document.createElement('canvas');
 darkCanvas.width=VW; darkCanvas.height=VH;
 const dctx=darkCanvas.getContext('2d');
+/* Pre-rendered light-falloff sprite: the radial gradient is baked ONCE
+   and drawImage-d scaled per cut, instead of building gradients every
+   frame — with the torch radius now ~324px this is the difference
+   between cheap and janky on a phone GPU. The baked alpha profile
+   (1 → .88 → 0) matches the gradient stops the mask always used. */
+const lightSprite=document.createElement('canvas');
+lightSprite.width=lightSprite.height=256;
+{
+  const sctx=lightSprite.getContext('2d');
+  const sg=sctx.createRadialGradient(128,128,0,128,128,128);
+  sg.addColorStop(0,'rgba(0,0,0,1)');
+  sg.addColorStop(0.55,'rgba(0,0,0,0.88)');
+  sg.addColorStop(1,'rgba(0,0,0,0)');
+  sctx.fillStyle=sg; sctx.fillRect(0,0,256,256);
+}
 /* Deterministic per-tile hash — stable decoration that never flickers. */
 function hash2(x,y){
   let h = Math.imul(x+1, 374761393) ^ Math.imul(y+1, 668265263);
@@ -1879,7 +2041,9 @@ function lightRadius(){
     // No torch yet: phone glow only — a tiny dim circle to crawl by.
     return state.cryT>0 ? 30+Math.random()*6 : 32;
   }
-  const base = 44 + 118*(battery/100);
+  // Torch light — doubled at Alex's request ("way larger"): ~324px at a
+  // full battery, shrinking as the charge drains. Drain rate unchanged.
+  const base = 88 + 236*(battery/100);
   let r=base;
   if(state.cryT>0) r*= 0.88+Math.random()*0.2;
   if(ghost.f===player.f){
@@ -1963,17 +2127,17 @@ function render(){
   dctx.globalCompositeOperation='destination-out';
   const cut=(sx,sy,r,a)=>{
     if(sx<-r||sy<-r||sx>VW+r||sy>VH+r) return;
-    const g=dctx.createRadialGradient(sx,sy,0,sx,sy,r);
-    g.addColorStop(0,'rgba(0,0,0,'+a+')');
-    g.addColorStop(0.55,'rgba(0,0,0,'+(a*0.88)+')'); // softer edge falloff
-    g.addColorStop(1,'rgba(0,0,0,0)');
-    dctx.fillStyle=g; dctx.beginPath(); dctx.arc(sx,sy,r,0,7); dctx.fill();
+    // destination-out: erased alpha = sprite alpha × globalAlpha — the
+    // same profile the per-frame gradients produced, at sprite cost.
+    dctx.globalAlpha=a;
+    dctx.drawImage(lightSprite, sx-r, sy-r, r*2, r*2);
+    dctx.globalAlpha=1;
   };
   const px=player.x-camX, py=player.y-camY;
   const lr=lightRadius();
   cut(px,py,lr,0.99);
   const [fx,fy]=DIRV[player.dir];
-  cut(px+fx*30, py+fy*30, lr*0.66, 0.75); // slight directional throw
+  cut(px+fx*lr*0.185, py+fy*lr*0.185, lr*0.66, 0.75); // directional throw, scales with the light
   for(const L of LIGHTS){
     if(L.f!==player.f) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY;
@@ -2154,6 +2318,7 @@ function frame(ts){
     update(dt);
   }
   render();
+  if(state.mapOpen) drawMap(); // keep the marker blinking / pin pulsing
   btnEEl.classList.toggle('glow', !!currentPrompt && state.mode==='playing');
 }
 
@@ -2204,6 +2369,7 @@ const NS = {
   startGame(){ resetWorld(); state.mode='playing'; },
   startFromSave(s){ applySnapshot(s); state.mode='playing'; },
   update, ghostSeesPlayer, doInteract, nearestInteractable,
+  openMap, closeMap, setMapFloor, drawMap, objectiveTarget, lightRadius,
   getPrompt(){ return currentPrompt; },
   openKeypad, kpPress, kpSubmit, closeKeypad, openPiano, pressPianoNote, closePiano,
   saveGame, loadStoredSave, clearSave, snapshot, applySnapshot, resetWorld,
