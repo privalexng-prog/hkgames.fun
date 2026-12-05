@@ -1238,16 +1238,20 @@ function setupTouch(){
   function moveJoy(t){
     const r=base.getBoundingClientRect();
     let dx=t.clientX-(r.left+r.width/2), dy=t.clientY-(r.top+r.height/2);
-    const m=Math.hypot(dx,dy), max=r.width/2;
-    if(m>max){ dx*=max/m; dy*=max/m; }
-    joy.dx=dx/max; joy.dy=dy/max;
-    /* Phase 3 feel pass: a 14% deadzone with smooth rescaling past it,
-       so a resting thumb doesn't drift and small corrections near the
-       centre don't flip the direction. The knob still shows the raw
-       thumb position — only the reported vector is cleaned. */
-    const DZ=0.14, jm=Math.hypot(joy.dx,joy.dy);
-    if(jm<DZ){ joy.dx=0; joy.dy=0; }
-    else { const s=(jm-DZ)/(1-DZ)/jm; joy.dx*=s; joy.dy*=s; }
+    const m=Math.hypot(dx,dy);
+    /* Joystick feel — the Victary Island model: a small 6px absolute
+       deadzone, then a LINEAR analogue response over the knob's travel.
+       The knob travels TRAVEL px and stops flush with the base rim
+       (base radius − knob radius 27), and the reported vector is that
+       same knob position normalised — what you see is what the player
+       does. (The old code stacked a 14% deadzone + rescale curve here
+       on top of the 0.15 movement gate in updatePlayer: ~18px of dead
+       thumb travel before the player moved at all, then a compressed
+       low end — the stick looked alive but the player barely crept.) */
+    const TRAVEL=Math.max(18, r.width/2-27);
+    if(m>TRAVEL){ dx*=TRAVEL/m; dy*=TRAVEL/m; }
+    if(m<6){ joy.dx=0; joy.dy=0; }
+    else { joy.dx=dx/TRAVEL; joy.dy=dy/TRAVEL; }
     knob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   }
   const btnE=document.getElementById('btnE');
@@ -2276,7 +2280,7 @@ function updatePlayer(dt){
   if(keys['d']||keys['arrowright']) dx+=1;
   if(joy.active){ dx+=joy.dx; dy+=joy.dy; }
   const mag=Math.hypot(dx,dy);
-  player.moving = mag>0.15;
+  player.moving = mag>0.05; // island input gate: a gentle stick push already counts as moving (keyboard is 0 or ≥1, unaffected)
   player.running = (keys['shift']||touchRun) && player.moving;
   if(player.moving){
     dx/=Math.max(1,mag); dy/=Math.max(1,mag);
