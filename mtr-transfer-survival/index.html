@@ -5315,16 +5315,17 @@
         lbResultBtn.classList.remove('hidden');
         banner.classList.remove('hidden');
 
+        // 每日挑戰一完成即算「今日已挑戰」（唔理有冇輸入 Username）：每部裝置每日只可完成一次。
+        if (activeDailyRun) {
+          recordDailyPlay(activeDailyRun.date);
+        }
+
         if (!world.username) {
           banner.className = 'w-full max-w-2xl px-3.5 py-2 rounded border-2 border-slate-500 bg-slate-900/90 text-slate-200 text-xs sm:text-sm font-bold text-center';
           banner.textContent = 'ℹ️ 未輸入 Username，本次無盡模式成績未上傳至雲端排行榜（返回選單輸入名稱即可永久上榜）';
         } else {
           banner.className = 'w-full max-w-2xl px-3.5 py-2 rounded border-2 border-sky-400 bg-sky-950/90 text-sky-200 text-xs sm:text-sm font-black text-center';
           banner.textContent = `☁️ 正在將「${world.username}」的【${world.station.name}｜${world.diff.shortLabel}】成績上傳至雲端排行榜...`;
-
-          if (activeDailyRun) {
-            recordDailyPlay(activeDailyRun.date);
-          }
 
           cloudLeaderboard.submitScore({
             username: world.username,
@@ -5667,17 +5668,36 @@
           ${isBoss ? '<span class="text-[10px] bg-rose-600 text-white px-1.5 py-0.5 rounded font-black">👹 BOSS DAY</span>' : ''}
           ${playedToday ? '<span class="text-[10px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-black">✅ 今日已挑戰</span>' : ''}
         </div>
-        <div class="text-[11px] text-slate-400 mt-1">無盡模式計分，成績上「📅 今日挑戰榜」；每日 00:00 (HKT) 自動換下一站。</div>
+        <div class="text-[11px] text-slate-400 mt-1">${playedToday ? '今日挑戰已完成 ✅ 聽日 00:00 (HKT) 換新一站，再嚟過！' : '無盡模式計分，成績上「📅 今日挑戰榜」；每部裝置每日只可完成一次，每日 00:00 (HKT) 自動換下一站。'}</div>
       `;
       const streak = dailyDisplayStreak(today);
       const badgeEl = document.getElementById('dailyStreakBadge');
       if (badgeEl) {
         badgeEl.textContent = streak > 0 ? `🔥 連續挑戰 ${streak} 日` : '🔥 尚未開始連續挑戰';
       }
+      // 每日只可完成一次：今日已挑戰就 disable 開始掣，聽日先再玩得。
+      const startBtn = document.getElementById('btnStartDaily');
+      if (startBtn) {
+        if (playedToday) {
+          startBtn.disabled = true;
+          startBtn.textContent = '✅ 今日已挑戰 · 聽日再嚟';
+          startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        } else {
+          startBtn.disabled = false;
+          startBtn.textContent = '📅 開始今日挑戰（無盡模式）';
+          startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+      }
     }
 
     function startDailyRun() {
-      const challenge = dailyChallengeFor(hkTodayStr());
+      const today = hkTodayStr();
+      // 每部裝置每日只可完成一次今日挑戰：今日已記錄就唔開新局，刷新面板提示聽日再嚟。
+      if (getDailyStreakState().lastPlayedDate === today) {
+        renderDailyPanel();
+        return;
+      }
+      const challenge = dailyChallengeFor(today);
       activeDailyRun = {
         date: challenge.date,
         station: challenge.station,
@@ -5918,7 +5938,14 @@
       startNewRun();
     });
     document.getElementById('btnPauseGame').addEventListener('click', togglePause);
-    document.getElementById('btnPlayAgain').addEventListener('click', startNewRun);
+    document.getElementById('btnPlayAgain').addEventListener('click', () => {
+      // 每日挑戰完成後唔可以用「再玩一次」重開同一日挑戰（每日只可完成一次）：返選單等聽日。
+      if (activeDailyRun && getDailyStreakState().lastPlayedDate === activeDailyRun.date) {
+        showMenu();
+        return;
+      }
+      startNewRun();
+    });
     document.getElementById('btnBackToMenu').addEventListener('click', showMenu);
     document.getElementById('btnResultToMenu').addEventListener('click', showMenu);
 
