@@ -1017,6 +1017,190 @@
       animation: pixelShake 0.24s steps(2) 1;
     }
 
+    /* ==================== DEVELOPER LOGIN ==================== */
+    .dev-login-box {
+      margin-top: 10px;
+      background: var(--card-bg);
+      border: 3px solid var(--border-dark);
+      box-shadow:
+        inset 3px 3px 0px var(--border-light),
+        inset -3px -3px 0px var(--border-mid),
+        4px 4px 0px var(--border-dark);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    .dev-login-title {
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      color: var(--text-main);
+    }
+
+    .dev-login-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .dev-login-input {
+      flex: 1;
+      min-width: 0;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.9rem;
+      padding: 8px 10px;
+      background: var(--card-inner);
+      color: var(--text-main);
+      border: 3px solid var(--border-dark);
+      outline: none;
+    }
+
+    .dev-login-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .dev-login-input.denied {
+      border-color: var(--accent-red);
+      background: #f43f5e22;
+    }
+
+    .dev-btn {
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 8px 14px;
+      background: var(--accent-yellow);
+      color: #181824;
+      border: 3px solid var(--border-dark);
+      box-shadow: 3px 3px 0px var(--border-dark);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dev-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--border-dark); }
+    .dev-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--border-dark); }
+    .dev-btn:disabled { opacity: 0.55; cursor: wait; transform: none; }
+
+    .dev-btn.secondary {
+      background: var(--card-inner);
+      color: var(--text-main);
+    }
+
+    .dev-btn.danger {
+      background: var(--accent-red);
+      color: #fff;
+    }
+
+    .dev-login-status {
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-size: 0.78rem;
+      min-height: 1em;
+      color: var(--text-sub);
+      text-align: center;
+    }
+
+    .dev-login-status.error { color: var(--accent-red); font-weight: 700; }
+    .dev-login-status.ok { color: var(--accent-green); font-weight: 700; }
+
+    /* ==================== DEV PANEL ==================== */
+    .dev-panel {
+      margin: 40px auto 0;
+      width: 100%;
+      max-width: 960px;
+      background: var(--card-bg);
+      border: 3px solid var(--border-dark);
+      box-shadow: var(--pixel-shadow-lg);
+      padding: 20px;
+      text-align: left;
+    }
+
+    .dev-panel h2 {
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-size: 1.05rem;
+      margin: 0 0 6px;
+      color: var(--text-main);
+    }
+
+    .dev-panel h3 {
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-size: 0.88rem;
+      margin: 20px 0 8px;
+      color: var(--text-main);
+      border-bottom: 2px dashed var(--border-mid);
+      padding-bottom: 4px;
+    }
+
+    .dev-panel .dev-meta {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      margin: 0 0 4px;
+    }
+
+    .dev-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .dev-links a {
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--text-main);
+      background: var(--card-inner);
+      border: 3px solid var(--border-dark);
+      box-shadow: 3px 3px 0px var(--border-dark);
+      padding: 7px 12px;
+    }
+
+    .dev-links a:hover { background: var(--accent-yellow); color: #181824; }
+
+    .dev-build-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .dev-build-table th,
+    .dev-build-table td {
+      border: 2px solid var(--border-mid);
+      padding: 6px 10px;
+      text-align: left;
+      color: var(--text-main);
+    }
+
+    .dev-build-table th {
+      background: var(--card-inner);
+      font-family: 'Silkscreen', 'DotGothic16', monospace;
+      font-size: 0.78rem;
+    }
+
+    .dev-build-table td.size {
+      font-family: 'Silkscreen', monospace;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .dev-clear-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .dev-clear-note {
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin: 8px 0 0;
+    }
+
     @media (max-width: 620px) {
       .victary-thumbs-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1325,7 +1509,61 @@
     </a>
     <div class="creator-credit">CREATED BY <span class="at-symbol">@</span>hkgames.fun</div>
     <p class="footer-note">hkgames.fun • BUILT WITH 16-BIT PIXELS & PURE CHAOS</p>
+
+    <!-- DEVELOPER LOGIN -->
+    <div class="dev-login-box" id="devLoginBox">
+      <div class="dev-login-title">🔒 DEVELOPER LOGIN</div>
+      <div class="dev-login-row" id="devLoginForm">
+        <input type="password" id="devCodeInput" class="dev-login-input" placeholder="ENTER CODE" autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="button" class="dev-btn" id="devLoginBtn">ENTER ▸</button>
+      </div>
+      <div class="dev-login-row" id="devActiveRow" style="display:none; justify-content:center; align-items:center;">
+        <span class="dev-login-title" style="color: var(--accent-green);">🟢 DEV MODE ACTIVE</span>
+        <button type="button" class="dev-btn secondary" id="devLogoutBtn">LOGOUT</button>
+      </div>
+      <p class="dev-login-status" id="devLoginStatus"></p>
+    </div>
   </footer>
+
+  <!-- DEV PANEL (only shown after developer login) -->
+  <section class="dev-panel" id="devPanel" style="display:none;">
+    <h2>🛠️ DEV PANEL</h2>
+    <p class="dev-meta" id="devUnlockedNote"></p>
+    <p class="dev-meta">Dev mode 只係本機外觀模式：解鎖狀態存喺呢部裝置嘅瀏覽器，唔會賦予任何伺服器權限。</p>
+
+    <h3>🎮 QUICK LINKS</h3>
+    <div class="dev-links">
+      <a href="./index.html">🏠 Homepage</a>
+      <a href="./mtr-transfer-survival/index.html">🚇 MTR Transfer Survival</a>
+      <a href="./water-polo/index.html">🤽 Water Polo Rumble</a>
+      <a href="./bun-festival/">🧗 Bun Festival</a>
+      <a href="./classroom-chaos/index.html">🏫 Classroom Chaos</a>
+      <a href="https://hkgames.fun/victary-island">🏝️ Victary Island</a>
+      <a href="./night-school/">👻 Night School</a>
+      <a href="./bun-festival-showcase/">🎪 Bun Festival Showcase</a>
+      <a href="https://github.com/privalexng-prog/hkgames.fun" target="_blank" rel="noopener noreferrer">🐙 GitHub Repo</a>
+    </div>
+
+    <h3>📦 BUILD INFO（各遊戲頁面大小）</h3>
+    <table class="dev-build-table">
+      <thead><tr><th>GAME</th><th>PATH</th><th style="text-align:right;">SIZE</th></tr></thead>
+      <tbody id="devBuildBody">
+        <tr><td colspan="3">按下面個掣載入…</td></tr>
+      </tbody>
+    </table>
+    <p style="margin:10px 0 0;"><button type="button" class="dev-btn secondary" id="devBuildBtn">↻ LOAD BUILD INFO</button></p>
+
+    <h3>🧹 CLEAR SAVES（只清呢部裝置）</h3>
+    <div class="dev-clear-grid">
+      <button type="button" class="dev-btn danger" data-dev-clear="victary_island">🏝️ Island 存檔</button>
+      <button type="button" class="dev-btn danger" data-dev-clear="mtr">🚇 MTR 存檔</button>
+      <button type="button" class="dev-btn danger" data-dev-clear="night_school">👻 Night School 存檔</button>
+      <button type="button" class="dev-btn danger" data-dev-clear="classroom">🏫 Classroom 存檔</button>
+      <button type="button" class="dev-btn danger" data-dev-clear="bun">🧗 Bun 存檔</button>
+      <button type="button" class="dev-btn danger" data-dev-clear="waterpolo">🤽 Water Polo 存檔</button>
+    </div>
+    <p class="dev-clear-note" id="devClearNote">⚠️ 只會清除呢部裝置瀏覽器入面嘅本地存檔（金幣、圖鑑、連勝、遊戲進度等），雲端排行榜唔受影響。清除後冇得復原。</p>
+  </section>
 
   <script>
     // ==================== THEME TOGGLE ====================
@@ -2149,6 +2387,180 @@
         drawQ(3, 3, '#090d16');
         drawQ(0, 0, '#facc15');
       }
+    })();
+  </script>
+
+  <script>
+    // ==================== DEVELOPER LOGIN ====================
+    // 登入碼唔會出現喺呢個頁面任何地方：輸入嘅碼只會 POST 去伺服器 /api/dev-login 驗證。
+    (function () {
+      const TOKEN_KEY = 'hkgames_dev_token';
+      const input = document.getElementById('devCodeInput');
+      const loginBtn = document.getElementById('devLoginBtn');
+      const logoutBtn = document.getElementById('devLogoutBtn');
+      const formRow = document.getElementById('devLoginForm');
+      const activeRow = document.getElementById('devActiveRow');
+      const statusEl = document.getElementById('devLoginStatus');
+      const panel = document.getElementById('devPanel');
+      const unlockedNote = document.getElementById('devUnlockedNote');
+
+      function decodeTokenPayload(token) {
+        try {
+          const parts = String(token).split('.');
+          if (parts.length !== 2) return null;
+          let b64 = parts[0].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          return JSON.parse(atob(b64));
+        } catch (e) { return null; }
+      }
+
+      function validToken() {
+        const token = localStorage.getItem(TOKEN_KEY);
+        if (!token) return null;
+        const payload = decodeTokenPayload(token);
+        if (!payload || typeof payload.exp !== 'number' || payload.exp <= Date.now()) {
+          localStorage.removeItem(TOKEN_KEY);
+          return null;
+        }
+        return payload;
+      }
+
+      function setStatus(msg, cls) {
+        statusEl.textContent = msg || '';
+        statusEl.className = 'dev-login-status' + (cls ? ' ' + cls : '');
+      }
+
+      function render() {
+        const payload = validToken();
+        if (payload) {
+          formRow.style.display = 'none';
+          activeRow.style.display = 'flex';
+          panel.style.display = 'block';
+          const when = payload.iat ? new Date(payload.iat).toLocaleString('zh-HK') : '';
+          unlockedNote.textContent = when ? `🔓 Dev mode 解鎖時間：${when}（令牌到期：${new Date(payload.exp).toLocaleString('zh-HK')}）` : '';
+          setStatus('', '');
+        } else {
+          formRow.style.display = 'flex';
+          activeRow.style.display = 'none';
+          panel.style.display = 'none';
+        }
+      }
+
+      async function tryLogin() {
+        const code = input.value;
+        if (!code) { setStatus('請輸入 CODE', 'error'); return; }
+        loginBtn.disabled = true;
+        setStatus('驗證中…', '');
+        try {
+          const res = await fetch('/api/dev-login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json().catch(() => null);
+          if (res.status === 429) {
+            setStatus('⛔ ' + ((data && data.error) || '嘗試次數過多，請稍後再試。'), 'error');
+          } else if (data && data.ok && data.token) {
+            localStorage.setItem(TOKEN_KEY, data.token);
+            input.value = '';
+            input.classList.remove('denied');
+            render();
+            setStatus('✅ ACCESS GRANTED', 'ok');
+            panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else {
+            input.classList.add('denied');
+            input.classList.remove('shake');
+            void input.offsetWidth;
+            input.classList.add('shake');
+            setStatus('⛔ ACCESS DENIED', 'error');
+          }
+        } catch (e) {
+          setStatus('⚠️ 連線失敗，請再試一次', 'error');
+        } finally {
+          loginBtn.disabled = false;
+        }
+      }
+
+      loginBtn.addEventListener('click', tryLogin);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') tryLogin(); });
+      input.addEventListener('input', () => input.classList.remove('denied'));
+      logoutBtn.addEventListener('click', () => {
+        localStorage.removeItem(TOKEN_KEY);
+        render();
+        setStatus('已登出 Dev Mode', '');
+      });
+
+      // ==================== BUILD INFO ====================
+      const DEV_GAMES = [
+        { name: '🏠 Homepage', path: './index.html' },
+        { name: '🚇 MTR Transfer Survival', path: './mtr-transfer-survival/index.html' },
+        { name: '🤽 Water Polo Rumble', path: './water-polo/index.html' },
+        { name: '🧗 Bun Festival', path: './bun-festival/index.html' },
+        { name: '🏫 Classroom Chaos', path: './classroom-chaos/index.html' },
+        { name: '🏝️ Victary Island', path: './victary-island/index.html' },
+        { name: '👻 Night School', path: './night-school/index.html' },
+        { name: '🎪 Bun Festival Showcase', path: './bun-festival-showcase/index.html' }
+      ];
+
+      function fmtSize(n) {
+        if (n === null || n === undefined || isNaN(n)) return '—';
+        if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(2) + ' MB';
+        if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+        return n + ' B';
+      }
+
+      async function fetchSize(path) {
+        // 先試 Range 請求（只攞第一個 byte + Content-Range 總長），唔得先成頁下載計 size。
+        try {
+          const r = await fetch(path, { headers: { Range: 'bytes=0-0' } });
+          if (r.status === 206) {
+            const cr = r.headers.get('Content-Range') || '';
+            const m = cr.match(/\/(\d+)\s*$/);
+            if (m) return parseInt(m[1], 10);
+          }
+          const len = r.headers.get('Content-Length');
+          if (len) return parseInt(len, 10);
+          const blob = await r.blob();
+          return blob.size;
+        } catch (e) { return null; }
+      }
+
+      const buildBtn = document.getElementById('devBuildBtn');
+      const buildBody = document.getElementById('devBuildBody');
+      buildBtn.addEventListener('click', async () => {
+        buildBtn.disabled = true;
+        buildBody.innerHTML = DEV_GAMES.map(g =>
+          `<tr><td>${g.name}</td><td>${g.path}</td><td class="size">…</td></tr>`).join('');
+        for (let i = 0; i < DEV_GAMES.length; i++) {
+          const size = await fetchSize(DEV_GAMES[i].path);
+          const row = buildBody.rows[i];
+          if (row) row.cells[2].textContent = fmtSize(size);
+        }
+        buildBtn.disabled = false;
+      });
+
+      // ==================== CLEAR SAVES (this device only) ====================
+      const DEV_SAVE_KEYS = {
+        victary_island: ['victary_wallet_v1', 'victary_fish_album_v1', 'victary_gift_run_v1', 'victary_island_guestbook_v1'],
+        mtr: ['mtr_daily_streak_v1', 'mtr_survival_saved_username', 'mtr_survival_cloud_cache_v1'],
+        night_school: ['night_school_save_v1', 'night_school_save_hard_v1', 'night_school_meta_v1'],
+        classroom: ['hkgames_sub_best_score', 'hkgames_sub_best_scolded', 'hkgames_sub_local_lb_v1', 'hkgames_sub_teacher_name_v1'],
+        bun: ['cheung_chau_bun_leaderboard_v2'],
+        waterpolo: ['hkgames_waterpolo_records_v1']
+      };
+      const clearNote = document.getElementById('devClearNote');
+      document.querySelectorAll('[data-dev-clear]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const keys = DEV_SAVE_KEYS[btn.getAttribute('data-dev-clear')] || [];
+          if (!keys.length) return;
+          if (!window.confirm('確定要清除呢隻遊戲喺呢部裝置嘅本地存檔？冇得復原㗎。')) return;
+          let removed = 0;
+          keys.forEach(k => { if (localStorage.getItem(k) !== null) removed++; localStorage.removeItem(k); });
+          clearNote.textContent = `✅ 已清除 ${keys.length} 個存檔 key（其中 ${removed} 個原本有資料）。雲端排行榜唔受影響。`;
+        });
+      });
+
+      render();
     })();
   </script>
 </body>

@@ -432,6 +432,132 @@ async function handleWaterPoloWS(request, env, roomCode) {
   return stub.fetch(request);
 }
 
+// ============================================================================
+// 開發者登入（Developer Login）：伺服器端驗證（共用 LEADERBOARD_KV 計數）
+// 登入碼本身不會出現在任何程式碼或檔案入面：Worker 只存放以 PBKDF2-HMAC-SHA256
+// （600,000 次迭代 + 隨機鹽）衍生出嚟嘅雜湊值，驗證時重新衍生並以常數時間比對。
+// 成功登入後發出 HMAC 簽署、12 小時有效嘅令牌；前端只會檢查令牌到期時間嚟
+// 顯示／隱藏開發者面板（純外觀用途，唔涉及任何伺服器權限）。
+// 限流：以 CF-Connecting-IP 計，15 分鐘內最多 5 次失敗，之後回 429 鎖定至窗口結束。
+// ============================================================================
+const DEV_CODE_SALT_HEX = '4548f9b03ef5e777415fc41c7428709a16f2d5cd0ae8bbb14a28f222b7246984';
+const DEV_CODE_HASH_HEX = '2bdf2ae30272644464033c1f01c7747808ff9efce8159911bdde0bf32c80f5d8';
+const DEV_CODE_ITERATIONS = 600000;
+const DEV_TOKEN_HMAC_KEY_HEX = '103368e30dc679552330d72c8ef401eb863db6d88081934d30ac1f4a04f7e8c4';
+const DEV_LOGIN_MAX_FAILS = 5;
+const DEV_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const DEV_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+
+function devHexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+function devBytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+// 常數時間比對：無論邊個位元組唔同都掃晒成段，避免計時側信道。
+function devConstantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+
+async function devIssueToken(now) {
+  const payloadJson = JSON.stringify({ iat: now, exp: now + DEV_TOKEN_TTL_MS });
+  const payloadB64 = devBytesToBase64Url(new TextEncoder().encode(payloadJson));
+  const key = await crypto.subtle.importKey(
+    'raw', devHexToBytes(DEV_TOKEN_HMAC_KEY_HEX),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payloadB64));
+  return `${payloadB64}.${devBytesToBase64Url(new Uint8Array(sig))}`;
+}
+
+async function handleDevLogin(request, env) {
+  const corsHeaders = getBunCorsHeaders();
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+  if (request.method !== 'POST') {
+    return new Response(JSON.stringify({ ok: false, error: 'Method Not Allowed' }), { status: 405, headers: corsHeaders });
+  }
+  if (!env.LEADERBOARD_KV) {
+    return new Response(JSON.stringify({ ok: false, error: '尚未綁定 LEADERBOARD_KV' }), { status: 500, headers: corsHeaders });
+  }
+
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const kvKey = `devlogin:${ip}`;
+  const now = Date.now();
+
+  let rec = { count: 0, windowStart: now };
+  try {
+    const raw = await env.LEADERBOARD_KV.get(kvKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.count === 'number' && typeof parsed.windowStart === 'number') {
+        rec = parsed;
+      }
+    }
+  } catch (e) {}
+  if (now - rec.windowStart >= DEV_LOGIN_WINDOW_MS) {
+    rec = { count: 0, windowStart: now };
+  }
+
+  if (rec.count >= DEV_LOGIN_MAX_FAILS) {
+    const mins = Math.max(1, Math.ceil((rec.windowStart + DEV_LOGIN_WINDOW_MS - now) / 60000));
+    return new Response(
+      JSON.stringify({ ok: false, error: `嘗試次數過多，已鎖定。請 ${mins} 分鐘後再試。` }),
+      { status: 429, headers: corsHeaders }
+    );
+  }
+
+  let candidate = '';
+  try {
+    const body = await request.json();
+    if (body && typeof body.code === 'string') candidate = body.code;
+  } catch (e) {}
+
+  let matched = false;
+  try {
+    const baseKey = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(candidate), 'PBKDF2', false, ['deriveBits']
+    );
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: devHexToBytes(DEV_CODE_SALT_HEX), iterations: DEV_CODE_ITERATIONS, hash: 'SHA-256' },
+      baseKey, 256
+    );
+    matched = devConstantTimeEqual(new Uint8Array(bits), devHexToBytes(DEV_CODE_HASH_HEX));
+  } catch (e) {
+    matched = false;
+  }
+
+  if (!matched) {
+    rec.count += 1;
+    try {
+      await env.LEADERBOARD_KV.put(kvKey, JSON.stringify(rec), { expirationTtl: 20 * 60 });
+    } catch (e) {}
+    return new Response(
+      JSON.stringify({ ok: false, error: 'ACCESS DENIED' }),
+      { status: 401, headers: corsHeaders }
+    );
+  }
+
+  try {
+    await env.LEADERBOARD_KV.delete(kvKey);
+  } catch (e) {}
+
+  const token = await devIssueToken(now);
+  return new Response(JSON.stringify({ ok: true, token }), { headers: corsHeaders });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -464,6 +590,11 @@ export default {
     // 1c. 維他利島公園：遊客簽名板
     if (url.pathname === '/api/signatures' || url.pathname === '/api/signatures/') {
       return handleSignatures(request, env);
+    }
+
+    // 1d. 開發者登入：伺服器端驗證（首頁 Developer Login 專用）
+    if (url.pathname === '/api/dev-login' || url.pathname === '/api/dev-login/') {
+      return handleDevLogin(request, env);
     }
 
     // 2. 水球大亂鬥 1v1 WebSocket 連線（/ws/room/7396）
