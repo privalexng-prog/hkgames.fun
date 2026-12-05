@@ -84,6 +84,14 @@
   .tbtn.on { background:rgba(120,40,50,.55); }
   #btnE { right:30px; bottom:34px; width:88px; height:88px; font-size:30px; font-weight:bold; }
   #btnRun { right:134px; bottom:26px; width:58px; height:58px; font-size:12px; }
+  #btnCracker { right:134px; bottom:92px; width:52px; height:52px; font-size:20px; }
+  #btnBox { right:36px; bottom:140px; width:52px; height:52px; font-size:20px; }
+  /* ---------- PA announcement (post-power set-piece) ---------- */
+  #paOverlay { background:rgba(0,0,0,.9); z-index:87; cursor:pointer; }
+  #paText { color:#d8d2ba; font-size:clamp(16px,3.4vw,23px); letter-spacing:2px;
+    line-height:2.15; white-space:pre-line; text-align:center;
+    max-width:min(680px,88vw); min-height:30vh; font-family:"Courier New",monospace; }
+  #paHint { color:#5c6178; font-size:12px; letter-spacing:3px; margin-top:26px; text-align:center; }
   /* ---------- rotate overlay ---------- */
   #rotateOverlay { position:fixed; inset:0; z-index:90; background:#04040a; display:none;
     flex-direction:column; align-items:center; justify-content:center; gap:16px;
@@ -203,6 +211,8 @@
   <div id="joyBase"><div id="joyKnob"></div></div>
   <button class="tbtn" id="btnRun">跑<br>RUN</button>
   <button class="tbtn" id="btnE">E</button>
+  <button class="tbtn" id="btnCracker" title="掟爆竹 (F)">🧨</button>
+  <button class="tbtn" id="btnBox" title="放音樂盒 (G)">🎵</button>
 </div>
 
 <div id="titleScreen" class="overlay">
@@ -220,6 +230,7 @@
   <div class="howto">
     <b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
     匿入<b>儲物櫃</b>避開紅衣學姐 · 唔好俾佢見到你<br>
+    <b>F</b> 掟爆竹 · <b>G</b> 放音樂盒 — 引開佢（佢望住你嗰陣，爆竹唔會令佢分心）<br>
     <span style="color:#767c99">手機：橫置 + 左搖桿 + 右 E 掣</span>
   </div>
 </div>
@@ -313,6 +324,11 @@
   <div id="prologueHint">— 點擊 / 撳 E 繼續 —</div>
 </div>
 
+<div id="paOverlay" class="overlay hidden">
+  <p id="paText"></p>
+  <div id="paHint">— 學校廣播 · SCHOOL PA —</div>
+</div>
+
 <div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
   <div style="font-size:13px;color:#8f96b5;letter-spacing:2px;">PLEASE ROTATE — 遊戲已暫停</div></div>
 
@@ -333,6 +349,10 @@
    desk code (photo date), safe code (Lam's phone password), piano
    melody, lab bottle numbers and light item placement are generated
    from a seed each New Game and stored in the (now v3) run save.
+   Scares update: distraction items (firecrackers + wind-up music
+   box, one shared noise system), HE appears after the badge is hung
+   (torch-drain figure — never named, never catches), and a one-time
+   PA register announcement after power is restored.
    Single file, no external assets. See night-school-proposal.pdf.
    ===================================================================== */
 
@@ -731,12 +751,20 @@ function buildPickups(){
     { id:'inhaler',  f:inhalerSpot[0], x:inhalerSpot[1], y:inhalerSpot[2], kind:'inhaler', name:'吸入器', taken:false },
     { id:'fuse',     f:1, x:13, y:14, kind:'fuse',        name:'保險絲', taken:false },
     { id:'bat_lab',  f:1, x:12, y:15, kind:'battery',     name:'電池', taken:false },
+    // Distraction items (single-use noise-makers): firecrackers in
+    // the caretaker closet + the canteen kitchen corner, and the
+    // wind-up music box in the music room.
+    { id:'cracker1', f:1, x:18, y:14, kind:'cracker',  name:'爆竹', taken:false },
+    { id:'cracker2', f:0, x:12, y:2,  kind:'cracker',  name:'爆竹', taken:false },
+    { id:'musicbox', f:1, x:37, y:5,  kind:'musicbox', name:'音樂盒', taken:false },
   ];
   if(hard){
     // HARD: batteries are scarce — the classroom battery, one of the
     // two cabinet batteries and the lab battery are gone (2 left in
     // the whole school: toilets + one cabinet battery).
     PICKUPS = PICKUPS.filter(p=>p.id!=='bat_room' && p.id!=='bat_lib2' && p.id!=='bat_lab');
+    // HARD: only the closet firecracker exists (the canteen one is gone).
+    PICKUPS = PICKUPS.filter(p=>p.id!=='cracker2');
     // …but two extra pages of the 1999 story exist only in HARD mode,
     // tucked off the speedrun path as exploration rewards.
     PICKUPS.push(
@@ -829,12 +857,13 @@ let inv, prog;
 function freshInv(){ return { torch:false, screwdriver:false, spareKey:false,
   brassKey:false, gateKey:false, badge:false, scoreA:false, scoreB:false,
   inhaler:false, keycard:false, fuse:false,
-  books:[], batteries:0 }; }
+  books:[], batteries:0, crackers:0, musicBox:false }; }
 function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:false,
   booksShelved:0, cabinetOpened:false, pianoSolved:false, badgeGot:false,
   badgeHung:false, safeOpened:false, notes:new Set(),
   congMet:false, cardGot:false, bottlesSolved:false, prepUnlocked:false,
-  elecUnlocked:false, fuseInstalled:false, floodPowered:false }; }
+  elecUnlocked:false, fuseInstalled:false, floodPowered:false,
+  paDone:false, heCount:0, heBumps:0 }; }
 inv = freshInv(); prog = freshProg();
 function getObjective(){
   if(state.ending) return '完';
@@ -865,8 +894,14 @@ function chainDone(){ return (prog.deskOpen?1:0)+(prog.cabinetOpened?1:0)
   +(prog.fuseInstalled?1:0)+(prog.safeOpened?1:0); }
 /* Speed multiplier. Normal: +8% per solved step. HARD: +25% base from
    the very start, and +12% per solved step on top of that. */
-function ghostMul(){ return gameMode==='hard' ? 1.25 + 0.12*chainDone()
-                                              : 1 + 0.08*chainDone(); }
+function ghostMul(){
+  const base = gameMode==='hard' ? 1.25 + 0.12*chainDone()
+                                 : 1 + 0.08*chainDone();
+  // HE pressure: every appearance of his that you live through makes
+  // her a touch faster (+2% each, capped +6%) — remembering him
+  // wakes him, and she hurries you out all the harder for it.
+  return base * (1 + 0.02*Math.min(3, prog.heBumps||0));
+}
 /* All her speeds in one place (also read by the test harness).
    Finale speeds are flat-tuned in normal; HARD bumps their base +25%
    ("faster again on top" — the per-step mul does not stack there). */
@@ -904,7 +939,8 @@ function snapshot(){
       congMet:prog.congMet, cardGot:prog.cardGot,
       bottlesSolved:prog.bottlesSolved, prepUnlocked:prog.prepUnlocked,
       elecUnlocked:prog.elecUnlocked, fuseInstalled:prog.fuseInstalled,
-      floodPowered:prog.floodPowered },
+      floodPowered:prog.floodPowered, paDone:prog.paDone,
+      heCount:prog.heCount, heBumps:prog.heBumps },
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
     battery, survived:state.survived };
@@ -943,6 +979,10 @@ function applySnapshot(s){
   for(const d of LOCKED_DOORS)
     if(prog[d.flag]) MAPS[d.f][d.y*MW+d.x]=T.DOOR;
   battery = s.battery; state.survived = s.survived||0;
+  // Restoring the fuse-install milestone re-arms the PA beat on a
+  // short timer (it hasn't happened yet in this timeline); a save
+  // taken after it fired has paDone set and never re-fires.
+  if(prog.fuseInstalled && !prog.paDone) paCountdown=8;
   // Holding the gate key with the badge unhung means the finale is live.
   state.finale = !!(inv.gateKey && !prog.badgeHung);
   state.finaleBeat = state.finale;
@@ -961,7 +1001,7 @@ const ghost = {
   mode:'patrol',          // patrol | investigate | chase | stare | wait
   wpIndex:0, path:[], pathI:0, repath:0, pauseT:0,
   loseT:0, lastSeen:null, speedPatrol:115, speedInvestigate:150, speedChase:195,
-  hover:0, stareLocker:null,
+  hover:0, stareLocker:null, distractT:0, distractTarget:null, lingerT:0,
 };
 /* Ghost patrol loop (proposal p.4): hall → entrance → office door →
    stairs → 1/F corridor (classroom door, library door) → stairs → hall.
@@ -1054,6 +1094,7 @@ addEventListener('keydown', e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
   if(prologueActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePrologue(); return; }
+  if(paActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePA(); return; }
   if(sosActive){
     if(e.key==='Escape'){ closeSOS(); return; }
     if((e.key.toLowerCase()==='e' || e.key==='Enter') && !e.repeat) sosDown();
@@ -1070,6 +1111,10 @@ addEventListener('keydown', e=>{
   }
   if(e.key.toLowerCase()==='m' && state.mode==='playing'){ openMap(); return; }
   keys[e.key.toLowerCase()] = true;
+  if(state.mode==='playing' && !e.repeat){
+    if(e.key.toLowerCase()==='f') throwCracker();
+    if(e.key.toLowerCase()==='g') deployMusicBox();
+  }
   if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
     if(state.mode==='note') closeNote();
@@ -1125,6 +1170,10 @@ function setupTouch(){
     if(sosActive){ sosDown(); return; }
     if(state.mode==='note') closeNote(); else interactQueued=true; }, {passive:false});
   btnE.addEventListener('touchend', e=>{ if(sosActive) sosUp(); }, {passive:false});
+  const btnCracker=document.getElementById('btnCracker');
+  btnCracker.addEventListener('touchstart', e=>{ e.preventDefault(); throwCracker(); }, {passive:false});
+  const btnBox=document.getElementById('btnBox');
+  btnBox.addEventListener('touchstart', e=>{ e.preventDefault(); deployMusicBox(); }, {passive:false});
   const btnRun=document.getElementById('btnRun');
   btnRun.addEventListener('touchstart', e=>{ e.preventDefault();
     touchRun=!touchRun; btnRun.classList.toggle('on',touchRun); }, {passive:false});
@@ -1313,6 +1362,8 @@ function drawMap(){
 }
 
 const btnEEl = document.getElementById('btnE');
+const btnCrackerEl = document.getElementById('btnCracker');
+const btnBoxEl = document.getElementById('btnBox');
 
 /* ---------------- world reset / flow ---------------- */
 function resetWorld(){
@@ -1331,6 +1382,11 @@ function resetWorld(){
   ghost.f=0; ghost.x=33.5*TILE; ghost.y=16.5*TILE; ghost.dir='left';
   ghost.mode='patrol'; ghost.wpIndex=0; ghost.path=[]; ghost.pathI=0;
   ghost._enRoute=false; ghost.trail=[]; ghost.lastSeen=null; ghost.loseT=0;
+  ghost.distractT=0; ghost.distractTarget=null; ghost.lingerT=0;
+  thrownCrackers.length=0; musicBoxEnt=null; bangFlash=null;
+  HE.active=false; HE.cooldown=25; HE.t=0; heDrainActive=false;
+  paActive=false; paCountdown=-1; paIdx=0; paShown=0;
+  document.getElementById('paOverlay').classList.add('hidden');
   lastRoom=null; currentPrompt=null;
 }
 function startPlaying(){
@@ -1880,6 +1936,10 @@ function pickupItem(p){
       showToast('獲得：哮喘吸入器 🫁 — 快啲俾返阿聰',2600); break;
     case 'fuse': inv.fuse=true;
       showToast('獲得：保險絲 🔌 — 拎去電機房裝返',2600); break;
+    case 'cracker': inv.crackers++;
+      showToast('獲得：爆竹 🧨（共 '+inv.crackers+' 串）— 撳 F 掟出，好大聲，佢會走去睇；\n但佢正望住你嗰陣，掟嚟都冇用',3200); break;
+    case 'musicbox': inv.musicBox=true;
+      showToast('獲得：音樂盒 🎵 — 撳 G 放低，播 8 秒，佢會企喺隔籬聽',3000); break;
     case 'note': readNote(p.noteId); break;
   }
   if(p.kind!=='note') sndPickup();
@@ -1978,6 +2038,7 @@ function doInteract(){
         state.cryT=1.1; // power-surge flicker through the corridor lights
         sndUnlock(); saveGame();
         showToast('保險絲裝好——走廊燈閃咗兩下，校務處有返電喇！',3400);
+        schedulePA(); // ~20s later, the PA crackles on (one-time set-piece)
       }
       break;
     case 'lever':
@@ -2084,6 +2145,11 @@ function checkStairs(ent, isPlayer){
 
 /* ---------------- player update ---------------- */
 function updatePlayer(dt){
+  if(paActive){ // PA set-piece: stand still and listen
+    player.moving=false; player.running=false;
+    if(interactQueued){ interactQueued=false; advancePA(); }
+    return;
+  }
   if(sosActive){ // signalling from the roof: stand still, keep the light up
     player.moving=false; player.running=false; currentPrompt=null;
     return;
@@ -2142,6 +2208,307 @@ function updatePlayer(dt){
   if(room && room!==lastRoom){ lastRoom=room; showBanner(room); }
 }
 
+/* ---------------- noise system, distraction items & new scares ----------------
+   ONE noise entry point — noiseEvent(f, tx, ty, opts) — that the
+   ghost AI consumes. (The older piano/bottle mistakes and the
+   running-noise rule keep their original call sites; everything new
+   goes through here so the AI rules live in exactly one place.)
+     · patrol / wait → investigate the point, linger ~3s on arrival
+     · investigate   → redirect to the new point
+     · chase         → divert ('distracted', chase speed, ~3s hold)
+                       UNLESS opts.losCheck and she currently has
+                       line of sight on the player — a bang behind
+                       her doesn't work when she's looking at you
+     · stare / gone  → ignored (a stare is a scripted beat)
+   While ghost.distractT>0 she is locked onto the noise: updateGhost
+   skips the sees→chase conversion and the 'distracted' case has no
+   catch check, so a distraction can never stun-lock into a catch
+   either. Items are finite — she can never be locked forever.     */
+function noiseEvent(f, tx, ty, opts){
+  opts = opts || {};
+  if(ghost.mode==='gone' || ghost.mode==='stare' || paActive) return false;
+  const d = ghost.f===f
+    ? Math.hypot(ghost.x-(tx+0.5)*TILE, ghost.y-(ty+0.5)*TILE)/TILE : 999;
+  if(d > (opts.radius||14)) return false;
+  if(ghost.mode==='chase'){
+    if(opts.losCheck && ghostSeesPlayer()) return false; // she's looking right at you
+    ghost.mode='distracted';
+    ghost.distractTarget={f, x:tx, y:ty};
+    ghost.distractT = opts.hold!=null ? opts.hold : 3;
+    setGhostPath(tx, ty, f);
+    return true;
+  }
+  if(ghost.mode==='distracted'){
+    ghost.distractTarget={f, x:tx, y:ty};
+    ghost.distractT = Math.max(ghost.distractT, opts.hold!=null ? opts.hold : 1);
+    setGhostPath(tx, ty, f);
+    return true;
+  }
+  // patrol / wait / investigate
+  ghost.mode='investigate';
+  ghost.lingerT = 3;
+  setGhostPath(tx, ty, f);
+  if(ghost.path.length===0 && d>1.5){ ghost.mode='patrol'; ghost._enRoute=false; return false; }
+  return true;
+}
+
+/* Distraction items — both single-use.
+   爆竹 Firecrackers: thrown ~4 tiles in the facing direction
+   (clamped to the nearest walkable tile), 0.35s flight, 0.5s fuse,
+   then a BANG + light flash; hearing radius ~14 tiles.
+   音樂盒 Music box: deployed at the player's feet; plays a tinny
+   melody for 8s, re-pinging the noise system every 0.8s, so she
+   comes to it and hovers by it while it plays — the tool for
+   pulling her away from an objective.                          */
+const thrownCrackers = [];
+let musicBoxEnt = null;   // { f, x, y (px), tx, ty, t, ping }
+let bangFlash = null;     // { f, x, y (px), t }
+function nearestWalkableTile(f, tx, ty){
+  if(walkablePlayer(f,tx,ty)) return [tx,ty];
+  for(let r=1;r<=3;r++)
+    for(let y=ty-r;y<=ty+r;y++) for(let x=tx-r;x<=tx+r;x++)
+      if(walkablePlayer(f,x,y)) return [x,y];
+  return null;
+}
+function throwCracker(){
+  if(state.mode!=='playing' || state.paused || state.mapOpen || paActive) return false;
+  if(player.hidden || inv.crackers<=0) return false;
+  const [fx,fy]=DIRV[player.dir];
+  const pt=tileOf(player);
+  const spot=nearestWalkableTile(player.f, pt.tx+fx*4, pt.ty+fy*4);
+  if(!spot) return false;
+  inv.crackers--;
+  thrownCrackers.push({ f:player.f, sx:player.x, sy:player.y,
+    x:(spot[0]+0.5)*TILE, y:(spot[1]+0.5)*TILE, tx:spot[0], ty:spot[1],
+    phase:'fly', t:0 });
+  blip(500,0.08,'square',0.05,900); // lit fuse hiss
+  saveGame();
+  return true;
+}
+function deployMusicBox(){
+  if(state.mode!=='playing' || state.paused || state.mapOpen || paActive) return false;
+  if(player.hidden || !inv.musicBox || musicBoxEnt) return false;
+  inv.musicBox=false;
+  const pt=tileOf(player);
+  musicBoxEnt={ f:player.f, x:(pt.tx+0.5)*TILE, y:(pt.ty+0.5)*TILE,
+    tx:pt.tx, ty:pt.ty, t:8, ping:0 };
+  blip(784,0.15,'sine',0.08); setTimeout(()=>blip(659,0.15,'sine',0.08),140);
+  showToast('放低音樂盒——佢開始播歌 🎵',1800);
+  saveGame();
+  return true;
+}
+function updateNoiseItems(dt){
+  for(let i=thrownCrackers.length-1;i>=0;i--){
+    const c=thrownCrackers[i];
+    c.t+=dt;
+    if(c.phase==='fly' && c.t>=0.35){ c.phase='fuse'; c.t=0; }
+    else if(c.phase==='fuse' && c.t>=0.5){
+      thrownCrackers.splice(i,1);
+      bangFlash={ f:c.f, x:c.x, y:c.y, t:0.25 };
+      noiseHit(0.5,0.5,900); noiseHit(0.3,0.4,300); blip(140,0.3,'square',0.2,60);
+      noiseEvent(c.f, c.tx, c.ty, { radius:14, losCheck:true, hold:3 });
+    }
+  }
+  if(bangFlash){ bangFlash.t-=dt; if(bangFlash.t<=0) bangFlash=null; }
+  if(musicBoxEnt){
+    const b=musicBoxEnt;
+    b.t-=dt; b.ping-=dt;
+    if(b.t>0 && b.ping<=0){
+      b.ping=0.8;
+      blip(1046,0.1,'sine',0.03); // tinny melody, faint
+      noiseEvent(b.f, b.tx, b.ty, { radius:16, losCheck:true, hold:Math.min(3, b.t+1) });
+    }
+    if(b.t<=0) musicBoxEnt=null;
+  }
+}
+
+/* ---------------- NEW SCARE A — HE appears ----------------
+   企喺最後排嗰個. From the moment the badge is hung (step 7 done)
+   until the run ends, he can appear at the far end of the player's
+   sightline: tall, still, silent. He is never named in-game. He
+   never moves, never chases and can never catch you — but while
+   your torch cone covers him the battery drains at 6x the normal
+   rate and a low dissonant tone sounds. Look away: drain stops.
+   Rules: spawns 7–10 tiles away in the player's facing half (LOS
+   preferred), never in the safe rooms (he honours the same
+   ghost-banned ground: toilets, caretaker closet, the whole roof),
+   never on a door/stair tile, never on the roof itself. Despawns
+   when approached within 3 tiles, after >2s unobserved, or after
+   12s. Cooldown ≥45s between appearances; max 4 per run. Every
+   appearance lived through makes her +2% faster (cap +6%, via
+   prog.heBumps in ghostMul) — remembering him wakes him.       */
+const HE = { active:false, f:0, x:0, y:0, t:0, awayT:0, lit:false, cooldown:25 };
+let heDrainActive=false, heToneT=0;
+function heWindowOpen(){
+  return prog.badgeHung && state.mode==='playing' && !state.paused && !state.mapOpen
+    && !paActive && !sosActive && !player.hidden && player.f!==2;
+}
+function heLitNow(){
+  if(!HE.active || HE.f!==player.f || !inv.torch) return false;
+  const d=Math.hypot(HE.x-player.x, HE.y-player.y)/TILE;
+  if(d>11) return false;
+  const [fx,fy]=DIRV[player.dir];
+  const vx=HE.x-player.x, vy=HE.y-player.y, m=Math.hypot(vx,vy);
+  if(m===0) return true;
+  return (vx*fx+vy*fy)/m > 0.35; // inside the torch cone (~70°)
+}
+function trySpawnHe(){
+  const pt=tileOf(player);
+  const [fx,fy]=DIRV[player.dir];
+  let best=null, fallback=null;
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(!walkablePlayer(player.f,x,y)) continue;
+    const t=tileAt(player.f,x,y);
+    if(t===T.DOOR||t===T.DOOR_LOCKED||t===T.STAIR) continue;
+    if(ghostBanned(player.f,x,y)) continue;
+    const dx=x-pt.tx, dy=y-pt.ty, d=Math.hypot(dx,dy);
+    if(d<7||d>10) continue;
+    if((dx*fx+dy*fy)/Math.max(1,d) < 0.25) continue; // facing half only
+    const cand={x, y, d, los:losClear(player.f, pt.tx, pt.ty, x, y)};
+    if(cand.los && (!best || d>best.d)) best=cand;
+    if(!fallback || d>fallback.d) fallback=cand;
+  }
+  const c=best||fallback;
+  if(!c) return false;
+  HE.active=true; HE.f=player.f;
+  HE.x=(c.x+0.5)*TILE; HE.y=(c.y+0.5)*TILE;
+  HE.t=0; HE.awayT=0; HE.lit=false;
+  prog.heCount++;
+  if(prog.heCount===1)
+    showToast('走廊盡頭……企住一個好高嘅男人。\n唔好用電筒照住佢。',3600);
+  return true;
+}
+function despawnHe(silent){
+  if(!HE.active) return;
+  HE.active=false; heDrainActive=false;
+  HE.cooldown=45+Math.random()*15;
+  if(!silent && prog.heBumps<3){ prog.heBumps++; saveGame(); }
+}
+function updateHe(dt){
+  heDrainActive=false;
+  if(HE.active){
+    HE.t+=dt;
+    const lit=heLitNow();
+    if(lit){
+      HE.lit=true; HE.awayT=0; heDrainActive=true;
+      heToneT-=dt;
+      if(heToneT<=0){ // low dissonant pair, slightly detuned
+        heToneT=0.45;
+        blip(110,0.45,'sawtooth',0.04,103); blip(116.54,0.45,'sawtooth',0.04,109);
+      }
+    } else {
+      const [fx,fy]=DIRV[player.dir];
+      const vx=HE.x-player.x, vy=HE.y-player.y, m=Math.hypot(vx,vy)||1;
+      const facing = HE.f===player.f && (vx*fx+vy*fy)/m>0;
+      if(facing) HE.awayT=0; else HE.awayT+=dt;
+    }
+    if(HE.f!==player.f || distTiles(player,HE)<3 || HE.awayT>2 || HE.t>=12)
+      despawnHe(false);
+  } else if(heWindowOpen() && prog.heCount<4){
+    HE.cooldown-=dt;
+    if(HE.cooldown<=0 && !trySpawnHe()) HE.cooldown=5; // nowhere valid — retry soon
+  }
+}
+function drawHe(){
+  if(!HE.active || HE.f!==player.f) return;
+  const x=HE.x-camX, y=HE.y-camY;
+  if(x<-60||y<-110||x>VW+60||y>VH+60) return;
+  // Tall, still, dark — no red, no face, no glide trail (that is
+  // hers). A slight vertical tear: horizontal slices of the coat
+  // jitter sideways by a time-seeded amount.
+  ctx.fillStyle='rgba(0,0,0,.5)';
+  ctx.beginPath(); ctx.ellipse(x,y+16,15,5,0,0,7); ctx.fill();
+  ctx.fillStyle='#06060a';
+  for(let i=0;i<7;i++){
+    const dy=-48+i*9;
+    const j=Math.round(Math.sin(state.time*13+dy*7.3)*1.6);
+    ctx.fillRect(x-11+j, y+dy, 22, 10);
+  }
+  ctx.fillRect(x-13, y-40, 4, 36); ctx.fillRect(x+9, y-40, 4, 36); // long arms, hanging still
+  ctx.beginPath(); ctx.ellipse(x, y-57, 8.5, 11, 0, 0, 7); ctx.fill(); // head — featureless
+  if(HE.lit){ // caught in the torchlight: the tear worsens
+    ctx.fillStyle='rgba(200,210,255,.10)';
+    ctx.fillRect(x-11+((state.time*47)%5)-2, y-46, 22, 3);
+    ctx.fillRect(x-11-((state.time*31)%4), y-18, 22, 2);
+  }
+}
+
+/* ---------------- NEW SCARE B — the PA register ----------------
+   One-time set-piece: ~20s after the electrical-room fuse restores
+   power (step 8), the school PA crackles on and reads the 1999
+   Form 4A graduation register aloud — and cuts to static on seat
+   07, BEFORE any name is spoken. While it plays, the lights
+   stutter and she is frozen where she stands (cutscene fairness:
+   nobody is caught mid-announcement) and the player stands still.
+   Lines auto-advance (it is a broadcast — it doesn't wait for
+   you); E / click skips ahead, same rhythm as the prologue. Fires
+   exactly once per run in both modes: prog.paDone is in the save,
+   so a milestone restore past this point never re-fires it (a
+   restore TO the fuse-install snapshot re-arms it on a short
+   timer — see applySnapshot). Typing is dt-driven, not timers.  */
+const PA_LINES = [
+  '……滋——滋——（廣播系統，廿七年嚟第一次通電）',
+  '『而家讀出——1999 年 · 四甲班 · 畢業禮點名名單——』',
+  '一號，陳大文。　二號，李小玲。',
+  '三號，黃家俊。　四號，張美儀。',
+  '五號，劉志強。　六號，吳淑芬。',
+  '七號——',
+  '滋滋滋——！！（廣播，斷咗。）',
+];
+const paOverlayEl=document.getElementById('paOverlay');
+const paTextEl=document.getElementById('paText');
+let paActive=false, paCountdown=-1, paIdx=0, paShown=0, paTypeT=0, paHoldT=0;
+function schedulePA(){ if(!prog.paDone && paCountdown<0) paCountdown=20; }
+function paRender(){
+  paTextEl.textContent = PA_LINES.slice(0,paIdx).join('\n')
+    + (paIdx?'\n':'') + PA_LINES[paIdx].slice(0,paShown);
+}
+function startPA(){
+  if(prog.paDone || paActive) return;
+  paActive=true; paIdx=0; paShown=0; paTypeT=0; paHoldT=0;
+  paOverlayEl.classList.remove('hidden');
+  noiseHit(0.6,0.3,1400); blip(196,0.5,'square',0.05,180);
+  paRender();
+}
+function advancePA(){
+  if(!paActive) return;
+  paHoldT=0;
+  if(paShown<PA_LINES[paIdx].length){ paShown=PA_LINES[paIdx].length; paRender(); return; }
+  paIdx++;
+  if(paIdx>=PA_LINES.length){
+    paActive=false; prog.paDone=true;
+    paOverlayEl.classList.add('hidden');
+    saveGame();
+    showToast('……廣播室喺禮堂隔籬。但廣播室，鎖咗廿七年。',3200);
+    return;
+  }
+  paShown=0; paTypeT=0; paRender();
+}
+paOverlayEl.addEventListener('click', advancePA);
+function updatePA(dt){
+  if(paActive){
+    const line=PA_LINES[paIdx];
+    if(paShown<line.length){
+      paTypeT+=dt;
+      const target=Math.min(line.length, Math.floor(paTypeT/0.03));
+      if(target>paShown){ paShown=target; paRender(); }
+    } else {
+      paHoldT+=dt;
+      if(paHoldT>2.2){ paHoldT=0; advancePA(); }
+    }
+    return;
+  }
+  if(paCountdown<0 || prog.paDone || !prog.fuseInstalled) return;
+  if(state.mode!=='playing' || state.paused || sosActive) return;
+  paCountdown-=dt;
+  if(paCountdown<=0 && !player.hidden){
+    // It catches you in the G/F corridor — the one stretch of the
+    // school nobody crosses without hearing the speakers overhead.
+    const pt=tileOf(player), room=roomAt(player.f, pt.tx, pt.ty);
+    if(player.f===0 && room && room.zh==='走廊') startPA();
+  }
+}
+
 /* ---------------- ghost AI ----------------
    patrol → (sees player) chase → (loses player) investigate → patrol
    running nearby in patrol mode → investigate. Hiding seen → stare.  */
@@ -2188,6 +2555,7 @@ function followPath(dt, speed){
 }
 function updateGhost(dt){
   if(ghost.mode==='gone') return; // true-ending path: she has left
+  if(paActive) return; // PA set-piece: she freezes mid-patrol — nobody is caught during the announcement
   ghost.hover += dt*2;
   // Watchdog: if she ever ends up on a tile she cannot path from
   // (defensive — unreachable through normal play, but a soft-lock if it
@@ -2207,7 +2575,7 @@ function updateGhost(dt){
   }
   const GS = ghostSpeeds();
   const sees = ghostSeesPlayer();
-  if(sees && ghost.mode!=='chase'){
+  if(sees && ghost.mode!=='chase' && !(ghost.distractT>0)){
     ghost.mode='chase'; ghost.loseT=0; ghost.repath=0;
     ghost.lastSeen={f:player.f,x:player.x,y:player.y};
     if(!state.seenGhost){ state.seenGhost=true; sndSting(); showToast('佢見到你喇——跑！', 2000); }
@@ -2234,6 +2602,7 @@ function updateGhost(dt){
     }
     case 'investigate': {
       if(followPath(dt, GS.investigate)){
+        if(ghost.lingerT>0){ ghost.lingerT-=dt; break; } // noise: she pokes around the spot first
         ghost.mode='patrol'; ghost._enRoute=false;
         rejoinPatrol();
       }
@@ -2261,6 +2630,23 @@ function updateGhost(dt){
       // caught?
       if(!player.hidden && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
         onCaught();
+      }
+      break;
+    }
+    case 'distracted': {
+      // Locked onto a noise source (firecracker bang / music box):
+      // travel at chase speed, then hold at the point while
+      // distractT runs down. No repath to the player, no catch —
+      // the noise owns her attention until it fades.
+      const arrived=followPath(dt, GS.chase);
+      if(arrived){
+        ghost.distractT-=dt;
+        if(ghost.distractT<=0){
+          ghost.distractTarget=null;
+          if(ghost.lastSeen){ ghost.mode='investigate';
+            setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
+          } else { ghost.mode='patrol'; ghost._enRoute=false; rejoinPatrol(); }
+        }
       }
       break;
     }
@@ -2908,6 +3294,7 @@ function lightRadius(){
   const base = 88 + 236*(battery/100);
   let r=base;
   if(state.cryT>0) r*= 0.88+Math.random()*0.2;
+  if(paActive) r*= 0.82+Math.random()*0.3; // PA set-piece: the light stutters with the speakers
   if(ghost.f===player.f){
     const d=distTiles(ghost,player);
     if(d < base/TILE) r *= 0.86 + Math.random()*0.09; // her presence dims the torch
@@ -2970,11 +3357,43 @@ function render(){
       ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-9,cy-3,18,6);  // ceramic body
       ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx-12,cy-3,3,6); ctx.fillRect(sx+9,cy-3,3,6); // caps
       ctx.fillStyle='rgba(120,200,235,.55)'; ctx.fillRect(sx-5,cy-1,10,2); // glass window
+    } else if(p.kind==='cracker'){
+      ctx.fillStyle='#a33327'; ctx.fillRect(sx-7,cy-5,14,10); // red paper packet
+      ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-7,cy-1,14,2);  // gold band
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-1,cy-9,2,4);   // fuse string
+    } else if(p.kind==='musicbox'){
+      ctx.fillStyle='#5a3b7a'; ctx.fillRect(sx-9,cy-5,18,11); // lacquered box
+      ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-9,cy-5,18,3);  // gilt lid
+      ctx.fillStyle='#c8ccd8'; ctx.beginPath(); ctx.arc(sx+5,cy-8,2.6,0,7); ctx.fill(); // winding key
     }
     // glint sparkle so the eye catches it in the dark
     const gl=0.5+0.5*Math.sin(state.time*4+p.x*3.1+p.y*1.3);
     ctx.fillStyle='rgba(255,255,240,'+(0.35+0.45*gl)+')';
     ctx.fillRect(sx+7,cy-13,2,6); ctx.fillRect(sx+5,cy-11,6,2);
+  }
+  // thrown firecrackers (in flight / fusing) + the deployed music box
+  for(const c of thrownCrackers){
+    if(c.f!==player.f) continue;
+    const k=Math.min(1,c.t/0.35);
+    const wx = c.phase==='fly' ? c.sx+(c.x-c.sx)*k : c.x;
+    const wy = c.phase==='fly' ? c.sy+(c.y-c.sy)*k - Math.sin(k*Math.PI)*22 : c.y;
+    const sx=wx-camX, sy=wy-camY;
+    ctx.fillStyle='#a33327'; ctx.fillRect(sx-6,sy-4,12,9);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-6,sy-1,12,2);
+    if(c.phase==='fuse'){ // sparking fuse
+      ctx.fillStyle='rgba(255,220,130,'+(0.5+0.5*Math.random())+')';
+      ctx.fillRect(sx+3,sy-9,2,2); ctx.fillRect(sx+6,sy-7,2,2);
+    }
+  }
+  if(musicBoxEnt && musicBoxEnt.f===player.f){
+    const sx=musicBoxEnt.x-camX, sy=musicBoxEnt.y-camY;
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx,sy+9,11,3,0,0,7); ctx.fill();
+    ctx.fillStyle='#5a3b7a'; ctx.fillRect(sx-9,sy-4,18,11);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-9,sy-4,18,3);
+    ctx.fillStyle='#c8ccd8'; ctx.beginPath(); ctx.arc(sx+5,sy-7,2.6,0,7); ctx.fill();
+    ctx.fillStyle='rgba(232,228,210,.75)'; ctx.font='11px monospace'; ctx.textAlign='center';
+    ctx.fillText('♪', sx-8+Math.sin(state.time*2)*3, sy-12-((state.time*14)%18));
+    ctx.fillText('♪', sx+9+Math.cos(state.time*1.7)*3, sy-8-((state.time*11+6)%18));
   }
   // ghost glide trail — fading afterimages (oldest first)
   if(ghost.trail && ghost.mode!=='gone') for(let i=ghost.trail.length-1;i>=1;i--){
@@ -2990,6 +3409,7 @@ function render(){
   }
   ctx.globalAlpha=1;
   if(ghost.f===player.f && ghost.mode!=='gone') drawGhost();
+  drawHe();
   drawPlayer();
   /* ---- darkness mask ---- */
   dctx.globalCompositeOperation='source-over';
@@ -3021,8 +3441,11 @@ function render(){
     } else a = 0.5+Math.sin(state.time*2+L.x)*0.05;
     if(state.finale) a=0.22; // only the gate sign still glows
     if(state.cryT>0) a*= 0.55+Math.random()*0.6; // crying set-piece flicker
+    if(paActive) a*= 0.25+Math.random()*0.85; // PA set-piece: corridor lights buzz and stutter
     cut(sx,sy,L.r, a);
   }
+  if(bangFlash && bangFlash.f===player.f)
+    cut(bangFlash.x-camX, bangFlash.y-camY, 185, 0.95); // firecracker flash
   // the powered floodlight throws a real pool of light across the roof
   if(prog.floodPowered && player.f===2){
     cut((20+0.5)*TILE-camX, (7+0.5)*TILE-camY, 210, 0.85);
@@ -3142,6 +3565,8 @@ function drawInventory(){
   if(inv.keycard) slots.push({k:'card',label:'匙卡'});
   if(inv.fuse) slots.push({k:'fuse',label:'保險絲'});
   if(inv.gateKey) slots.push({k:'key',c:'#ffe9a8',label:'大門鎖匙'});
+  if(inv.crackers>0) slots.push({k:'cracker',label:'爆竹×'+inv.crackers});
+  if(inv.musicBox) slots.push({k:'musicbox',label:'音樂盒'});
   if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
   if(!slots.length) return;
   const S=40, GAP=6;
@@ -3160,6 +3585,8 @@ function drawInventory(){
     else if(s.k==='card'){ ctx.fillStyle='#31517d'; ctx.fillRect(cx-8,cy-6,16,11); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-8,cy-3,16,3); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-5,cy+2,6,2); }
     else if(s.k==='fuse'){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-6,cy-2,12,4); ctx.fillStyle='#c8ccd8'; ctx.fillRect(cx-8,cy-2,2,4); ctx.fillRect(cx+6,cy-2,2,4); }
     else if(s.k==='battery'){ ctx.fillStyle='#2fbf4a'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8ffd8'; ctx.fillRect(cx-2,cy-8,4,3); }
+    else if(s.k==='cracker'){ ctx.fillStyle='#a33327'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-7,cy-1,14,2); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-1,cy-9,2,4); }
+    else if(s.k==='musicbox'){ ctx.fillStyle='#5a3b7a'; ctx.fillRect(cx-8,cy-4,16,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-8,cy-4,16,3); ctx.fillStyle='#c8ccd8'; ctx.beginPath(); ctx.arc(cx+4,cy-7,2.4,0,7); ctx.fill(); }
     ctx.fillStyle='#c9cede'; ctx.textAlign='center';
     ctx.fillText(s.label, cx, y+33);
   };
@@ -3176,8 +3603,11 @@ function update(dt){
   if(bumpCooldown>0) bumpCooldown-=dt;
   if(stairCooldown>0) stairCooldown-=dt;
   if(state.cryT>0) state.cryT-=dt;
+  updateHe(dt); updateNoiseItems(dt); updatePA(dt);
   if(inv.torch){
-    battery=Math.max(0, battery-batteryDrain()*dt);
+    // His gaze eats the light: while your torch cone covers him the
+    // battery drains at 6x the normal rate. Look away and it stops.
+    battery=Math.max(0, battery-batteryDrain()*(heDrainActive?6:1)*dt);
     if(battery===0 && !state._warnedBattery){
       state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
     }
@@ -3202,6 +3632,8 @@ function frame(ts){
   render();
   if(state.mapOpen) drawMap(); // keep the marker blinking / pin pulsing
   btnEEl.classList.toggle('glow', !!currentPrompt && state.mode==='playing');
+  btnCrackerEl.style.opacity = inv.crackers>0 ? '1' : '0.35';
+  btnBoxEl.style.opacity = inv.musicBox ? '1' : '0.35';
 }
 
 /* ---------------- start ---------------- */
@@ -3316,6 +3748,17 @@ const NS = {
   setMeta(v){ Object.assign(meta, v); saveMeta(); },
   ghostSpeeds, batteryDrain, loreTotal, loreList, refreshTitle, NOTES,
   setPlayerPos(f,x,y){ player.f=f; player.x=x; player.y=y; player.hidden=false; },
+  /* Distraction items + new scares hooks */
+  throwCracker, deployMusicBox, noiseEvent, schedulePA, startPA, advancePA,
+  get items(){ return { crackers:inv.crackers, musicBox:inv.musicBox,
+    thrown:thrownCrackers.map(c=>({f:c.f,tx:c.tx,ty:c.ty,phase:c.phase})),
+    boxEnt: musicBoxEnt?{f:musicBoxEnt.f,tx:musicBoxEnt.tx,ty:musicBoxEnt.ty,t:musicBoxEnt.t}:null }; },
+  get he(){ return { active:HE.active, f:HE.f, x:HE.x, y:HE.y, t:HE.t,
+    cooldown:HE.cooldown, drain:heDrainActive, bumps:prog.heBumps, count:prog.heCount }; },
+  forceHe(){ HE.cooldown=0; },
+  get pa(){ return { active:paActive, idx:paIdx, countdown:paCountdown, done:prog.paDone,
+    text:paTextEl.textContent, overlayShown:!paOverlayEl.classList.contains('hidden') }; },
+  PA_LINES,
   setGhostPos(f,x,y){ ghost.f=f; ghost.x=x; ghost.y=y; },
   setKeys(k){ for(const key in keys) delete keys[key]; Object.assign(keys,k); },
   setBattery(v){ battery=v; },
