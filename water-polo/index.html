@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>window.HKG_TOGGLE_TOP=68;</script>
 <script>
 /* hkgames.fun EN <-> Cantonese toggle (injected) */
 (function(){
@@ -130,7 +131,12 @@ function makeBtn(){
   btn = document.createElement('button');
   btn.id = 'hkg-lang-toggle';
   btn.setAttribute('aria-label', 'Language / 語言');
-  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  /* Per-page vertical offset: a page whose own top bar / HUD would collide
+     with the pill can set window.HKG_TOGGLE_TOP (px) before this runtime
+     runs — inject.py emits that config line when given a top-offset arg.
+     Default 8px. (water-polo 68, classroom-chaos 56, victary-island 118) */
+  var topOff = (typeof window.HKG_TOGGLE_TOP === 'number' && window.HKG_TOGGLE_TOP >= 0) ? window.HKG_TOGGLE_TOP : 8;
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + ' + topOff + 'px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
   btn.addEventListener('click', function(ev){
     ev.stopPropagation(); ev.preventDefault();
     lang = (lang === 'en') ? 'zh' : 'en';
@@ -6295,7 +6301,7 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       '.hkg-howto-controls li{margin-bottom:7px;}' +
       '.hkg-howto-controls b{color:#fde68a;}' +
       '.hkg-howto-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:900;cursor:pointer;line-height:1;}' +
-      '.hkg-howto-close{display:block;width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(180deg,#facc15,#d97706);color:#1c1005;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #92400e;}' +
+      '.hkg-howto-close{position:sticky;bottom:0;display:block;width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(180deg,#facc15,#d97706);color:#1c1005;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #92400e;}' +
       '.hkg-howto-close:active{transform:translateY(2px);box-shadow:0 2px 0 #92400e;}' +
       '@media (max-width:480px){.hkg-howto-card{padding:16px 14px 12px;}.hkg-howto-title{font-size:17px;}.hkg-howto-goal,.hkg-howto-controls{font-size:13px;}}';
     document.head.appendChild(style);

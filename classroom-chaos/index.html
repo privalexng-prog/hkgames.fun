@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>window.HKG_TOGGLE_TOP=56;</script>
 <script>
 /* hkgames.fun EN <-> Cantonese toggle (injected) */
 (function(){
@@ -130,7 +131,12 @@ function makeBtn(){
   btn = document.createElement('button');
   btn.id = 'hkg-lang-toggle';
   btn.setAttribute('aria-label', 'Language / 語言');
-  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  /* Per-page vertical offset: a page whose own top bar / HUD would collide
+     with the pill can set window.HKG_TOGGLE_TOP (px) before this runtime
+     runs — inject.py emits that config line when given a top-offset arg.
+     Default 8px. (water-polo 68, classroom-chaos 56, victary-island 118) */
+  var topOff = (typeof window.HKG_TOGGLE_TOP === 'number' && window.HKG_TOGGLE_TOP >= 0) ? window.HKG_TOGGLE_TOP : 8;
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + ' + topOff + 'px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
   btn.addEventListener('click', function(ev){
     ev.stopPropagation(); ev.preventDefault();
     lang = (lang === 'en') ? 'zh' : 'en';

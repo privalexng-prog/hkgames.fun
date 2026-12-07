@@ -303,6 +303,15 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       flex-wrap: wrap;
     }
 
+    /* Keep the theme button clear of the fixed EN|繁中 language pill
+       (top-right) on landscape phones / narrow windows, where the topbar
+       sits on one row and the button would slide under the pill. */
+    @media (min-width: 600px) and (max-width: 940px) {
+      .hud-right {
+        margin-right: 96px;
+      }
+    }
+
     .brand-tag {
       font-family: 'Silkscreen', 'DotGothic16', monospace;
       font-size: 0.9rem;
