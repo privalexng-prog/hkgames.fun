@@ -1,6 +1,172 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>
+/* hkgames.fun EN <-> Cantonese toggle (injected) */
+(function(){
+"use strict";
+var DICT = [["16-BIT • 有得玩","16-BIT • READY TO PLAY"],["16-BIT 開放小島","16-BIT OPEN ISLAND"],["??? • COMING SOON","??? • 即將推出"],["BUN FESTIVAL","搶包山"],["CLASSROOM CHAOS","課室大亂鬥"],["CREATED BY","製作"],["CREDIT 01","CREDIT 01"],["Dev mode 只係本機外觀模式：解鎖狀態存喺呢部裝置嘅瀏覽器，唔會賦予任何伺服器權限。","Dev mode is a local cosmetic mode only: the unlock state lives in this device's browser and grants no server permissions."],["ENTER CODE","輸入代碼"],["ENTER ▸","進入 ▸"],["GAME","遊戲"],["LOGOUT","登出"],["NORTH POINT DASH","北角狂奔"],["PATH","路徑"],["SIZE","大小"],["START ▶","開始 ▶"],["VICTARY ISLAND","維他利島"],["WATER POLO RUMBLE","水球大亂鬥"],["[ 全部遊戲 ]","[ ALL GAMES ]"],["[ 即刻有得玩 ]","[ PLAY NOW ]"],["[ 香港日常地獄 ]","[ EVERYDAY HK HELL ]"],["hkgames.fun — 香港人專屬嘅騎呢 16-BIT 遊戲機舖","hkgames.fun — a quirky 16-BIT arcade made for Hongkongers"],["hkgames.fun • BUILT WITH 16-BIT PIXELS & PURE CHAOS","hkgames.fun • 用 16-BIT 像素同純粹混亂整出嚟"],["↻ LOAD BUILD INFO","↻ 載入版本資訊"],["☕ 請開發者飲杯 7-Café 鮮奶咖啡 (Alipay HK)","☕ Buy the dev a 7-Café fresh milk coffee (Alipay HK)"],["☕ 請開發者飲杯 7-Café 鮮奶咖啡 (PayMe)","☕ Buy the dev a 7-Café fresh milk coffee (PayMe)"],["⚠️ 只會清除呢部裝置瀏覽器入面嘅本地存檔（金幣、圖鑑、連勝、遊戲進度等），雲端排行榜唔受影響。清除後冇得復原。","⚠️ This only clears local saves in this device's browser (coins, albums, streaks, game progress, etc.). Cloud leaderboards are not affected. This cannot be undone."],["⚠️ 連線失敗，請再試一次","⚠️ Connection failed, please try again"],["【COMING SOON • 開發中】下一隻遊戲已經秘密製作中……主題係咩？唔話你知住，估中都冇獎，密切留意啦！","[COMING SOON • IN DEVELOPMENT] The next game is secretly in the works… What's the theme? Not telling yet — no prize for guessing, stay tuned!"],["代課老師行入嚟，課室即刻變成一個大戰場！用唔同道具，變身成為超級英雄，壓制住班房嘅混亂啦！","The substitute teacher walks in and the classroom instantly becomes a battlefield! Use different items, transform into a superhero, and bring the classroom chaos under control!"],["切換深淺色模式","Toggle light/dark mode"],["北角轉車","North Point Interchange"],["呢度寫消息標題","Headline goes here"],["呢度寫詳細更新內容...","Detailed update content goes here..."],["嘗試次數過多，請稍後再試。","Too many attempts, please try again later."],["夜市廣場大翻新！","Night Market Plaza — Big Makeover!"],["專整香港人日常惡夢、無聊小遊戲同埋各種騎呢 16-Bit 網頁實驗。","An arcade of Hongkongers' everyday nightmares, silly mini-games and all kinds of quirky 16-bit web experiments."],["島嶼向南擴建，多咗成條漁村！仲有 50 種魚圖鑑、維他利幣商店、包剪揼、天氣系統同煙花大會，快啲入嚟探索啦！","The island expands south with a whole new fishing village! Plus a 50-species fish album, Victary Coin shop, rock-paper-scissors, a weather system and fireworks shows — come explore!"],["島民泳池","Islanders' Pool"],["已登出 Dev Mode","Logged out of Dev Mode"],["廣場加咗燈串、大排檔枱凳同新檔口，檔口日頭落閘休息、夜晚先開市，成個畫面靚咗好多！","The plaza now has string lights, dai pai dong tables and new stalls — stalls rest with shutters down by day and open at night. The whole scene looks way better!"],["快啲成爲代課老師，用變身技能 KO 呢班百厭怪啦！","Become the substitute teacher and KO these little terrors with your transformation skills!"],["按下面個掣載入…","Press the button below to load…"],["新遊戲上架","New Game Launch"],["最新消息","Latest News"],["期間限定","Limited Time"],["校園混戰 • 全球排行榜","Campus Brawl • Global Leaderboard"],["歡迎登陸 16-Bit 港式虛擬小島「維他利島」！自由穿梭維他利碼頭、老虎山地鐵站、島民泳池同充滿懷舊氣息嘅龍灣唐樓，發掘島上隱藏彩蛋同街坊日常奇遇！","Welcome to Victary Island, a 16-bit Hong Kong-style virtual island! Wander between Victary Pier, Tiger Hill MTR Station, the Islanders' Pool and the nostalgic Lung Wan Tong Lau, and discover hidden Easter eggs and everyday neighbourhood adventures!"],["水球大亂鬥","Water Polo Rumble"],["港鐵轉車生存戰","MTR Transfer Survival"],["熄燈","Lights Off"],["熱血 16-Bit 街機水球對決！中線衝波搶攻、高吊傳射同蓄滿力發動「彈水必殺射門」，支援 7v7 奧運賽、4v4 沙灘大亂鬥同 1v1 好友連機！","Hot-blooded 16-bit arcade water polo! Charge from midfield, lob passes and shots, and charge up the 'Bouncy Water Killer Shot'. Supports 7v7 Olympic matches, 4v4 beach brawls and 1v1 online play with friends!"],["確定要清除呢隻遊戲喺呢部裝置嘅本地存檔？冇得復原㗎。","Are you sure you want to clear this game's local saves on this device? This cannot be undone."],["神秘新作 • 即將推出","Mysterious New Title • Coming Soon"],["立即進入維他利島","Enter Victary Island Now"],["維他利碼頭","Victary Pier"],["維多利島大擴建：漁村開張！","Victary Island Mega Expansion: Fishing Village Opens!"],["老虎山地鐵站","Tiger Hill MTR Station"],["老虎山站","Tiger Hill Station"],["聖誕老人嚟咗維多利島！","Santa Claus Has Come to Victary Island!"],["聖誕限定活動開跑！去中央公園聖誕樹旁邊搵聖誕老人接任務，限時內將禮物送到島民手上，每份 +15 維他利幣，睇吓你連續送到幾多份！活動只限 12 月，過咗就冇喇！","The Christmas event is on! Find Santa by the Christmas tree in Central Park and take on delivery missions — deliver gifts to islanders before time runs out, +15 Victary Coins per gift. How many can you deliver in a row? December only — miss it and it's gone!"],["街機攀爬 • 24米巨型包山","Arcade Climbing • 24m Giant Bun Tower"],["街機跑酷 • 5大轉車站","Arcade Parkour • 5 Interchange Stations"],["街機運動 • 單人 / 1v1連機","Arcade Sports • Solo / 1v1 Online"],["課室大亂鬥","Classroom Chaos"],["課室大亂鬥正式推出！","Classroom Chaos Is Officially Out!"],["請輸入 CODE","Please enter the CODE"],["進入維他利島","Enter Victary Island"],["遊戲更新","Game Update"],["長洲搶包山","Cheung Chau Bun Scramble"],["開燈","Lights On"],["限時 30 秒衝過北角站無盡長廊！閃避行得勁慢嘅路人、突然急停嘅低頭族同熱咖啡，撞親俾人鬧爆就 Game Over！","Dash through North Point Station's endless corridor in 30 seconds! Dodge slow-walking passers-by, phone zombies who stop suddenly, and hot coffee — bump into someone and get yelled at: Game Over!"],["限時 90 秒衝上 24 米竹棚搶平安包！背袋無限大任你搶，但要頂住長洲海風、濕滑青苔、遊客閃光燈同偷包海鷗，響鑼前雙腳落地先算贏！","Race up the 24-metre bamboo tower in 90 seconds to grab lucky buns! Your bag is bottomless, but you'll face Cheung Chau sea winds, slippery moss, tourist camera flashes and bun-stealing seagulls — both feet must touch the ground before the gong to win!"],["驗證中…","Verifying…"],["龍灣唐樓","Lung Wan Tong Lau"],["🎪 Bun Festival Showcase","🎪 搶包山展覽版"],["🎮 QUICK LINKS","🎮 快速連結"],["🏝️ Island 存檔","🏝️ Island Saves"],["🏝️ Victary Island","🏝️ 維他利島"],["🏝️ 進入維他利島","🏝️ Enter Victary Island"],["🏠 Homepage","🏠 主頁"],["🏫 Classroom Chaos","🏫 課室大亂鬥"],["🏫 Classroom 存檔","🏫 Classroom Saves"],["🐙 GitHub Repo","🐙 GitHub 倉庫"],["👻 Night School","👻 夜校"],["👻 Night School 存檔","👻 Night School Saves"],["👾 香港製造 16-BIT","👾 MADE IN HONG KONG 16-BIT"],["📢 機舖公告板","📢 Arcade Notice Board"],["📦 BUILD INFO（各遊戲頁面大小）","📦 BUILD INFO (page size of each game)"],["🔒 COMING SOON","🔒 即將推出"],["🔒 DEVELOPER LOGIN","🔒 開發者登入"],["🚇 MTR Transfer Survival","🚇 港鐵轉車生存戰"],["🚇 MTR 存檔","🚇 MTR Saves"],["🛠️ DEV PANEL","🛠️ 開發者面板"],["🟢 DEV MODE ACTIVE","🟢 開發者模式啟用中"],["🤽 Water Polo Rumble","🤽 水球大亂鬥"],["🤽 Water Polo 存檔","🤽 Water Polo Saves"],["🧗 Bun Festival","🧗 搶包山"],["🧗 Bun 存檔","🧗 Bun Festival Saves"],["🧹 CLEAR SAVES（只清呢部裝置）","🧹 CLEAR SAVES (this device only)"],["✅ 已清除 ${keys.length} 個存檔 key（其中 ${removed} 個原本有資料）。雲端排行榜唔受影響。","✅ Cleared ${keys.length} save keys (${removed} of them contained data). Cloud leaderboards are not affected."],["🔓 Dev mode 解鎖時間：${when}（令牌到期：${new Date(payload.exp).toLocaleString('zh-HK')}）","🔓 Dev mode unlocked at: ${when} (token expires: ${new Date(payload.exp).toLocaleString('zh-HK')})"]];
+var PATTERNS = [["^✅\\ 已清除\\ (.+?)\\ 個存檔\\ key（其中\\ (.+?)\\ 個原本有資料）。雲端排行榜唔受影響。$","","✅ 已清除 $1 個存檔 key（其中 $2 個原本有資料）。雲端排行榜唔受影響。","✅ Cleared $1 save keys ($2 of them contained data). Cloud leaderboards are not affected."],["^🔓\\ Dev\\ mode\\ 解鎖時間：(.+?)（令牌到期：(.+?)）$","","🔓 Dev mode 解鎖時間：$1（令牌到期：$2）","🔓 Dev mode unlocked at: $1 (token expires: $2)"]];
+var KEY = 'hkg_lang';
+var lang = 'en';
+try { lang = localStorage.getItem(KEY) || 'en'; } catch(e) {}
+if (lang !== 'zh' && lang !== 'en') lang = 'en';
+var toEn = {}, toZh = {};
+var CJK = /[\u4e00-\u9fff]/;
+DICT.forEach(function(p){
+  /* pairs may be written [zh,en] or [en,zh]; the side containing CJK is zh.
+     If both sides contain CJK, p[0] is zh. If neither, the pair is a no-op. */
+  var zh, en;
+  if (CJK.test(p[0])) { zh = p[0]; en = p[1]; }
+  else if (CJK.test(p[1])) { zh = p[1]; en = p[0]; }
+  else return;
+  toEn[zh] = en; toZh[en] = zh;
+});
+var patEn = [], patZh = [];
+PATTERNS.forEach(function(p){
+  patEn.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[3] });
+  patZh.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[2] });
+});
+function lookup(s, map, pats){
+  if (Object.prototype.hasOwnProperty.call(map, s)) return map[s];
+  for (var i = 0; i < pats.length; i++){
+    var m = pats[i].re.exec(s);
+    if (m){
+      var out = pats[i].tpl;
+      for (var j = 1; j < m.length; j++){
+        var cap = m[j] || '';
+        /* translate captured values that are themselves dictionary entries
+           (e.g. station / character names interpolated into a sentence) */
+        if (Object.prototype.hasOwnProperty.call(map, cap)) cap = map[cap];
+        out = out.split('$' + j).join(cap);
+      }
+      return out;
+    }
+  }
+  return null;
+}
+function tr(s){
+  if (typeof s !== 'string' || !s) return s;
+  var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  if (!m) return s;
+  var core = m[2];
+  if (!core) return s;
+  var r = (lang === 'en') ? lookup(core, toEn, patEn) : lookup(core, toZh, patZh);
+  return (r === null) ? s : m[1] + r + m[3];
+}
+/* ---- canvas text ---- */
+if (window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(fn){
+    var orig = CanvasRenderingContext2D.prototype[fn];
+    if (orig && !orig.__hkg){
+      var wrapped = function(t){ arguments[0] = tr(String(t)); return orig.apply(this, arguments); };
+      wrapped.__hkg = 1;
+      CanvasRenderingContext2D.prototype[fn] = wrapped;
+    }
+  });
+}
+/* ---- alert / confirm ---- */
+if (window.alert && !window.alert.__hkg){
+  var _a = window.alert;
+  var wa = function(m){ return _a.call(window, tr(String(m))); };
+  wa.__hkg = 1; window.alert = wa;
+}
+if (window.confirm && !window.confirm.__hkg){
+  var _c = window.confirm;
+  var wc = function(m){ return _c.call(window, tr(String(m))); };
+  wc.__hkg = 1; window.confirm = wc;
+}
+/* ---- DOM ---- */
+var ATTRS = ['title','placeholder','alt','aria-label'];
+var busy = false;
+function translateNode(node){
+  if (node.nodeType === 3){
+    var v = node.nodeValue, nv = tr(v);
+    if (nv !== v) node.nodeValue = nv;
+  } else if (node.nodeType === 1){
+    if (node.id === 'hkg-lang-toggle') return;
+    var tag = node.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
+    for (var i = 0; i < ATTRS.length; i++){
+      var a = node.getAttribute && node.getAttribute(ATTRS[i]);
+      if (a){ var na = tr(a); if (na !== a) node.setAttribute(ATTRS[i], na); }
+    }
+    if (tag === 'INPUT' && (node.type === 'button' || node.type === 'submit') && node.value){
+      var nv2 = tr(node.value); if (nv2 !== node.value) node.value = nv2;
+    }
+  }
+}
+function walk(root){
+  if (!root || busy) return;
+  busy = true;
+  try {
+    translateNode(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function(n){
+        if (n.nodeType === 1){
+          if (n.id === 'hkg-lang-toggle') return NodeFilter.FILTER_REJECT;
+          var t = n.tagName;
+          if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n; while ((n = w.nextNode())) translateNode(n);
+    if (document.title) { var nt = tr(document.title); if (nt !== document.title) document.title = nt; }
+  } catch(e) {}
+  busy = false;
+}
+function applyAll(){ walk(document.documentElement); refreshBtn(); }
+/* ---- toggle button ---- */
+var btn = null;
+function refreshBtn(){
+  if (!btn) return;
+  btn.innerHTML = (lang === 'en')
+    ? '<b style="color:#ffe95a">EN</b><span style="opacity:.55"> | 繁中</span>'
+    : '<span style="opacity:.55">EN | </span><b style="color:#ffe95a">繁中</b>';
+}
+function makeBtn(){
+  if (document.getElementById('hkg-lang-toggle')) { btn = document.getElementById('hkg-lang-toggle'); return; }
+  btn = document.createElement('button');
+  btn.id = 'hkg-lang-toggle';
+  btn.setAttribute('aria-label', 'Language / 語言');
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  btn.addEventListener('click', function(ev){
+    ev.stopPropagation(); ev.preventDefault();
+    lang = (lang === 'en') ? 'zh' : 'en';
+    try { localStorage.setItem(KEY, lang); } catch(e) {}
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+    applyAll();
+  });
+  (document.body || document.documentElement).appendChild(btn);
+  refreshBtn();
+}
+function init(){
+  document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+  makeBtn();
+  walk(document.documentElement);
+  var mo = new MutationObserver(function(muts){
+    if (busy) return;
+    for (var i = 0; i < muts.length; i++){
+      var mu = muts[i];
+      if (mu.type === 'childList'){
+        mu.addedNodes.forEach(function(n){ walk(n); });
+      } else if (mu.type === 'characterData'){
+        translateNode(mu.target);
+      } else if (mu.type === 'attributes'){
+        translateNode(mu.target);
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 'en' || l === 'zh'){ lang = l; try { localStorage.setItem(KEY, lang); } catch(e) {} applyAll(); } }, tr: tr };
+})();
+
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>hkgames.fun — 香港人專屬嘅騎呢 16-BIT 遊戲機舖</title>

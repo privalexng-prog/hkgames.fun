@@ -1,6 +1,172 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script>
+/* hkgames.fun EN <-> Cantonese toggle (injected) */
+(function(){
+"use strict";
+var DICT = [["${this.climber.bunsCollected} 個","${this.climber.bunsCollected} buns"],["+${bun.points} 平安包","+${bun.points} Lucky Bun"],["0 個","0 buns"],["30% 包同分","30% of buns & points"],["🏮 暫時未有挑戰紀錄，快啲敲鑼成為第一位包山王！","🏮 No challenge records yet — strike the gong and become the first Bun King!"],["DQ (0分)","DQ (0 pts)"],["Lv.1 平靜","Lv.1 Calm"],["Lv.1 微風平靜","Lv.1 Light Breeze"],["Lv.2 遊客閃光","Lv.2 Tourist Flashes"],["Lv.3 海鷗燈籠","Lv.3 Seagull Lanterns"],["Lv.4 蜜蜂鞭炮","Lv.4 Bees & Firecrackers"],["Lv.5 航拍群魔","Lv.5 Drone Mayhem"],["WASD/方向鍵攀爬橫跳，","Climb and leap with WASD / arrow keys,"],["← 返回 hkgames.fun","← Back to hkgames.fun"],["∞ 無限","∞ Unlimited"],["⏸ 已暫停 PAUSED","⏸ PAUSED"],["⏸ 暫停","⏸ Pause"],["▶ 繼續","▶ Resume"],["☁️ 已同步至 Cloudflare 全球榜","☁️ Synced to the Cloudflare global leaderboard"],["★ 暈眩 ★","★ STUNNED ★"],["⚠️ 最後 18 秒！高空準備極速滑降落地面！","⚠️ Final 18 seconds! Get ready to slide down to the ground at top speed!"],["⚠️ 未煞停滾地！暈眩 1.4s","⚠️ Didn't stop — rolling! Stunned 1.4s"],["⚠️ 離地 ${this.climber.altitude.toFixed(1)}m","⚠️ ${this.climber.altitude.toFixed(1)}m above ground"],["⚠️ 鬆手煞停！","⚠️ Let go to brake!"],["⚡ 極速滑降","⚡ Rapid Descent"],["✅ 地面安全","✅ Safely on the Ground"],["✅ 地面安全線","✅ Ground Safety Line"],["✊ 抓緊護袋","✊ Grip & Guard Bag"],["✨ 完美煞停！","✨ Perfect Stop!"],["✨金箔包王 +12! 無限體力!","✨Golden Bun King +12! Unlimited stamina!"],["❌ 超時取消資格 (DQ：0分)","❌ Time out — Disqualified (DQ: 0 pts)"],["⬇️ 失手下墜","⬇️ Slipped & Falling"],["今局未有搶到平安包落袋，下局再接再厲！","No lucky buns bagged this round — keep it up next round!"],["例如：長洲張保仔","e.g. Cheung Chau Cheung Po Tsai"],["倒數","Countdown"],["健兒花名（登上全球包山王榜）","Athlete nickname (for the global Bun King board)"],["全塔 24 米包山統一計分，背袋無限大，包山極速無限補包！","The whole 24m tower scores the same, your bag is bottomless, and buns refill at lightning speed!"],["全屏白光閃盲足足 5 秒，憑記憶盲爬！","A full-screen white flash blinds you for 5 whole seconds — climb blind from memory!"],["切換觸控按鈕","Toggle touch controls"],["加油！","Keep going!"],["包山王！","Bun King!"],["包袋分數","Bag Score"],["北帝廟","Pak Tai Temple"],["北帝廟前散步遊客","Tourists strolling in front of Pak Tai Temple"],["半空懸掛・響鑼 DQ 苦主","Hanging mid-air when the gong sounds • DQ victim"],["同步戰績中...","Syncing results..."],["向上爬","Climb Up"],["向下爬","Climb Down"],["向右橫跳","Leap Right"],["向左橫跳","Leap Left"],["吹風時按住「抓緊」防滑，避開垂掛青苔！","When the wind blows, hold GRIP to stop slipping, and avoid the hanging moss!"],["地面待命","Standing By on the Ground"],["太平清醮","Tai Ping Ching Chiu (Bun Festival)"],["好嘢！","Nice one!"],["左下方向掣 ＋ 右下「抓緊/搶包」與「極速滑降」。","Bottom-left direction pad + bottom-right GRIP/GRAB and RAPID DESCENT."],["巨型包山高 24 米 · 響鑼前必須雙腳踩返地面！","The giant bun tower is 24m tall · both feet must be back on the ground before the gong!"],["已同步成績","Results synced"],["平安","Ping An (Peace)"],["平安包","Lucky Bun"],["憑記憶繼續攀爬或按住穩住！","Keep climbing from memory, or hold [GRIP] to steady yourself!"],["成功喺響鑼前雙腳返抵地面安全線！","Both feet back across the ground safety line before the gong!"],["手機/iPad：","Phone / iPad:"],["抓力體力","Grip Stamina"],["抓緊/搶包","GRIP / GRAB"],["抓緊抗風/護袋，","Grip against the wind / guard your bag,"],["抓緊與搶包","Grip & Grab Buns"],["抗風防滑","Windproof Grip"],["按 P 鍵都可以繼續","You can also press P to resume"],["搶到平安包","Lucky buns grabbed"],["暫停 / 繼續 (P)","Pause / Resume (P)"],["最終得分","Final Score"],["最高危險度","Highest Danger Level"],["極速滑降","Rapid Descent"],["海鷗搶包、蜜蜂針手扣體力！","Seagulls snatch buns, bees sting your hands and drain stamina!"],["準備搶包山！響鑼即刻起跑！","Get ready for the Bun Scramble! Start the instant the gong sounds!"],["無名健兒","Nameless Athlete"],["無限容量與重生：","Unlimited capacity & respawns:"],["無限搶包、無限背袋容量！分數越高越多古靈精怪障礙，響鑼前必須雙腳落地！","Unlimited bun-grabbing, unlimited bag capacity! The higher your score, the more wacky obstacles — both feet must land before the gong!"],["狀態","Status"],["穩陣派搶包達人","Steady-Handed Bun Master"],["竹棚","Bamboo Tower"],["終極鐵則：","The Ultimate Iron Rule:"],["衝呀！","Charge!"],["計時器同包山都停晒，放心休息下先。","The timer and the tower are both paused — rest easy for a bit."],["越高分越多突發奇葩阻撓！","The higher your score, the more sudden wacky obstacles!"],["距離響鑼","Time Until the Gong"],["載入排行榜中...","Loading leaderboard..."],["近地鬆手","Release Near Ground"],["連擊倍率","Combo Multiplier"],["長洲包山王・太平清醮傳奇","Cheung Chau Bun King • Tai Ping Ching Chiu Legend"],["長洲太平清醮特別版","Cheung Chau Tai Ping Ching Chiu Special Edition"],["長洲平安包健兒","Cheung Chau Lucky Bun Athlete"],["長洲搶包山：極限攀登 | hkgames.fun 16-Bit Arcade","Cheung Chau Bun Scramble: Extreme Climb | hkgames.fun 16-Bit Arcade"],["長洲飛毛腿・平安大使","Cheung Chau Speedy Legs • Peace Ambassador"],["長洲餅店","Cheung Chau Bakery"],["音效開關","Sound On/Off"],["響鑼一刻仲掛喺 ${this.climber.altitude.toFixed(1)}m 半空，成袋 ${this.climber.bunsCollected} 個包全數作廢！","Still hanging ${this.climber.altitude.toFixed(1)}m in mid-air when the gong sounded — all ${this.climber.bunsCollected} buns in your bag are void!"],["響鑼時必須踩返地面，否則判","You must be back on the ground when the gong sounds, or it's"],["頂住！","Hold on!"],["！跌落安全網會跌散","! Falling into the safety net scatters"],["🌬️ 海風前兆 ${dirArrow} 準備按住！","🌬️ Sea wind incoming ${dirArrow} — get ready to hold [GRIP THE TOWER]!"],["🌿 踩中滑溜青苔！滑低 1.5m！","🌿 Stepped on slippery moss! Slid down 1.5m!"],["🍡麻糬包! 總分1.5x!","🍡Mochi Bun! Total score 1.5x!"],["🎒 無限袋","🎒 Bottomless Bag"],["🎮 觸控","🎮 Touch"],["🏆 全球包山王排行榜 (Top 5)","🏆 Global Bun King Leaderboard (Top 5)"],["🏆 最新包山王戰績榜","🏆 Latest Bun King Results"],["🏠 返回主頁","🏠 Back to Home"],["🏮 俾甩繩紅燈籠撞過隔離棚！","🏮 Knocked into the next tower by a loose red lantern!"],["🏮 太平清醮 🏮","🏮 Tai Ping Ching Chiu 🏮"],["🏮 甩繩燈籠 / 🛸 航拍機 / 🧨 鞭炮 / 🌫️ 香火煙：","🏮 Loose Lanterns / 🛸 Drones / 🧨 Firecrackers / 🌫️ Incense Smoke:"],["🏮 長洲搶包山：極限攀登 🏮","🏮 Cheung Chau Bun Scramble: Extreme Climb 🏮"],["🐝 蜜蜂群針手！體力急降！","🐝 Bee swarm stings your hands! Stamina dropping fast!"],["👑 破紀錄包山王結算","👑 Record-Breaking Bun King Results"],["💥 跌落地跌散 30% 包 (-${lostScore}分)！","💥 Hit the ground and scattered 30% of your buns (-${lostScore} pts)!"],["💥 跌落安全網！暈眩 1.2s","💥 Fell into the safety net! Stunned 1.2s"],["💦 體力耗盡手滑！","💦 Out of stamina — hands slipped!"],["💨 強陣風吹襲 ${dirArrow} 快按住！","💨 Strong gust ${dirArrow} — hold [GRIP THE TOWER] now!"],["💨 強風吹滑！快按抓緊！","💨 Strong wind — you're slipping! Hold GRIP!"],["💨 長洲海風 / 🌿 濕滑青苔：","💨 Cheung Chau Sea Wind / 🌿 Slippery Moss:"],["💨 長洲海風吹襲！按住！","💨 Cheung Chau sea wind is blasting! Hold [GRIP THE TOWER]!"],["💫 暈眩恢復","💫 Recovered from Stun"],["💾 已儲存至本機戰績榜","💾 Saved to this device's results board"],["📜 無限搶包鐵則與操作","📜 Unlimited Scramble: Iron Rules & Controls"],["📸 遊客閃光燈 (5秒)：","📸 Tourist Camera Flashes (5s):"],["📸 遊客閃光燈致盲中！剩餘 ${this.obstacles.flashBlindTimer.toFixed(1)}s","📸 Blinded by tourist flashes! ${this.obstacles.flashBlindTimer.toFixed(1)}s left"],["📸 遊客開閃光燈！盲足 5 秒！","📸 Tourist flashes! Blinded for 5 seconds!"],["🔄 再戰一局！","🔄 Play Again!"],["🔇 靜音","🔇 Muted"],["🔊 聲效","🔊 Sound"],["🔔 敲鑼開搶！","🔔 Strike the Gong & Scramble!"],["🔔 鑼聲響起！衝上 24 米巨型包山！","🔔 The gong sounds! Charge up the 24m giant bun tower!"],["🔔 響鑼結算完成","🔔 Gong Results Complete"],["🕊️ 海鷗偷包 / 🐝 偷食蜜蜂群：","🕊️ Bun-Stealing Seagulls / 🐝 Bun-Eating Bee Swarms:"],["🕊️ 衰雀偷走 ${stolenCount} 個平安包！","🕊️ A pesky bird stole ${stolenCount} lucky buns!"],["😈 九大古靈精怪障礙（越高分越多）","😈 Nine Wacky Obstacles (more as your score climbs)"],["🛡️ 抓緊竹棚避開航拍機！","🛡️ Grip the tower to dodge the drone!"],["🛡️ 抓緊護袋！趕走偷包海鷗！","🛡️ Grip and guard your bag! Shoo away the bun-stealing seagulls!"],["🛡️ 穩住竹棚！擋開甩繩燈籠！","🛡️ Steady the tower! Block the loose lantern!"],["🛸 撞中遊客航拍機！跌低兼跌包！","🛸 Hit a tourist drone! Fell and dropped buns!"],["🟡 單機街機模式（支援離線排行）","🟡 Single-player arcade mode (offline leaderboard supported)"],["🟢 Cloudflare Edge 已連線 · 今日 ${status.todayChallenges} 人挑戰","🟢 Cloudflare Edge connected · ${status.todayChallenges} challengers today"],["🟢 連線偵測中...","🟢 Checking connection..."],["🧗 攀爬搶包","🧗 Climb & Grab"],["🧨 鞭炮炸親！嚇到手滑跌低！","🧨 Firecracker blast! Startled — hands slipped and you fell!"],["🫘豆沙包 +40%體力!","🫘Red Bean Bun +40% stamina!"],["憑記憶繼續攀爬或按住【抓緊】穩住！","Keep climbing from memory, or hold 【GRIP】 to steady yourself!"],["極速滑降。","Rapid Descent."],["🌬️ 海風前兆 ${dirArrow} 準備按住【抓緊竹棚】！","🌬️ Sea wind incoming ${dirArrow} — get ready to hold 【GRIP THE TOWER】!"],["💨 強陣風吹襲 ${dirArrow} 快按住【抓緊竹棚】！","💨 Strong gust ${dirArrow} — hold 【GRIP THE TOWER】 now!"],["💨 長洲海風吹襲！按住【抓緊竹棚】！","💨 Cheung Chau sea wind is blasting! Hold 【GRIP THE TOWER】!"]];
+var PATTERNS = [["^🟢\\ Cloudflare\\ Edge\\ 已連線\\ ·\\ 今日\\ (.+?)\\ 人挑戰$","","🟢 Cloudflare Edge 已連線 · 今日 $1 人挑戰","🟢 Cloudflare Edge connected · $1 challengers today"],["^響鑼一刻仲掛喺\\ (.+?)m\\ 半空，成袋\\ (.+?)\\ 個包全數作廢！$","","響鑼一刻仲掛喺 $1m 半空，成袋 $2 個包全數作廢！","Still hanging $1m in mid-air when the gong sounded — all $2 buns in your bag are void!"],["^💥\\ 跌落地跌散\\ 30%\\ 包\\ \\(\\-(.+?)分\\)！$","","💥 跌落地跌散 30% 包 (-$1分)！","💥 Hit the ground and scattered 30% of your buns (-$1 pts)!"],["^🌬️\\ 海風前兆\\ (.+?)\\ 準備按住【抓緊竹棚】！$","","🌬️ 海風前兆 $1 準備按住【抓緊竹棚】！","🌬️ Sea wind incoming $1 — get ready to hold 【GRIP THE TOWER】!"],["^💨\\ 強陣風吹襲\\ (.+?)\\ 快按住【抓緊竹棚】！$","","💨 強陣風吹襲 $1 快按住【抓緊竹棚】！","💨 Strong gust $1 — hold 【GRIP THE TOWER】 now!"],["^🌬️\\ 海風前兆\\ (.+?)\\ 準備按住！$","","🌬️ 海風前兆 $1 準備按住！","🌬️ Sea wind incoming $1 — get ready to hold [GRIP THE TOWER]!"],["^📸\\ 遊客閃光燈致盲中！剩餘\\ (.+?)s$","","📸 遊客閃光燈致盲中！剩餘 $1s","📸 Blinded by tourist flashes! $1s left"],["^🕊️\\ 衰雀偷走\\ (.+?)\\ 個平安包！$","","🕊️ 衰雀偷走 $1 個平安包！","🕊️ A pesky bird stole $1 lucky buns!"],["^💨\\ 強陣風吹襲\\ (.+?)\\ 快按住！$","","💨 強陣風吹襲 $1 快按住！","💨 Strong gust $1 — hold [GRIP THE TOWER] now!"],["^⚠️\\ 離地\\ (.+?)m$","","⚠️ 離地 $1m","⚠️ $1m above ground"],["^\\+(.+?)\\ 平安包$","","+$1 平安包","+$1 Lucky Bun"],["^(.+?)\\ 個$","","$1 個","$1 buns"]];
+var KEY = 'hkg_lang';
+var lang = 'en';
+try { lang = localStorage.getItem(KEY) || 'en'; } catch(e) {}
+if (lang !== 'zh' && lang !== 'en') lang = 'en';
+var toEn = {}, toZh = {};
+var CJK = /[\u4e00-\u9fff]/;
+DICT.forEach(function(p){
+  /* pairs may be written [zh,en] or [en,zh]; the side containing CJK is zh.
+     If both sides contain CJK, p[0] is zh. If neither, the pair is a no-op. */
+  var zh, en;
+  if (CJK.test(p[0])) { zh = p[0]; en = p[1]; }
+  else if (CJK.test(p[1])) { zh = p[1]; en = p[0]; }
+  else return;
+  toEn[zh] = en; toZh[en] = zh;
+});
+var patEn = [], patZh = [];
+PATTERNS.forEach(function(p){
+  patEn.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[3] });
+  patZh.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[2] });
+});
+function lookup(s, map, pats){
+  if (Object.prototype.hasOwnProperty.call(map, s)) return map[s];
+  for (var i = 0; i < pats.length; i++){
+    var m = pats[i].re.exec(s);
+    if (m){
+      var out = pats[i].tpl;
+      for (var j = 1; j < m.length; j++){
+        var cap = m[j] || '';
+        /* translate captured values that are themselves dictionary entries
+           (e.g. station / character names interpolated into a sentence) */
+        if (Object.prototype.hasOwnProperty.call(map, cap)) cap = map[cap];
+        out = out.split('$' + j).join(cap);
+      }
+      return out;
+    }
+  }
+  return null;
+}
+function tr(s){
+  if (typeof s !== 'string' || !s) return s;
+  var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  if (!m) return s;
+  var core = m[2];
+  if (!core) return s;
+  var r = (lang === 'en') ? lookup(core, toEn, patEn) : lookup(core, toZh, patZh);
+  return (r === null) ? s : m[1] + r + m[3];
+}
+/* ---- canvas text ---- */
+if (window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(fn){
+    var orig = CanvasRenderingContext2D.prototype[fn];
+    if (orig && !orig.__hkg){
+      var wrapped = function(t){ arguments[0] = tr(String(t)); return orig.apply(this, arguments); };
+      wrapped.__hkg = 1;
+      CanvasRenderingContext2D.prototype[fn] = wrapped;
+    }
+  });
+}
+/* ---- alert / confirm ---- */
+if (window.alert && !window.alert.__hkg){
+  var _a = window.alert;
+  var wa = function(m){ return _a.call(window, tr(String(m))); };
+  wa.__hkg = 1; window.alert = wa;
+}
+if (window.confirm && !window.confirm.__hkg){
+  var _c = window.confirm;
+  var wc = function(m){ return _c.call(window, tr(String(m))); };
+  wc.__hkg = 1; window.confirm = wc;
+}
+/* ---- DOM ---- */
+var ATTRS = ['title','placeholder','alt','aria-label'];
+var busy = false;
+function translateNode(node){
+  if (node.nodeType === 3){
+    var v = node.nodeValue, nv = tr(v);
+    if (nv !== v) node.nodeValue = nv;
+  } else if (node.nodeType === 1){
+    if (node.id === 'hkg-lang-toggle') return;
+    var tag = node.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
+    for (var i = 0; i < ATTRS.length; i++){
+      var a = node.getAttribute && node.getAttribute(ATTRS[i]);
+      if (a){ var na = tr(a); if (na !== a) node.setAttribute(ATTRS[i], na); }
+    }
+    if (tag === 'INPUT' && (node.type === 'button' || node.type === 'submit') && node.value){
+      var nv2 = tr(node.value); if (nv2 !== node.value) node.value = nv2;
+    }
+  }
+}
+function walk(root){
+  if (!root || busy) return;
+  busy = true;
+  try {
+    translateNode(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function(n){
+        if (n.nodeType === 1){
+          if (n.id === 'hkg-lang-toggle') return NodeFilter.FILTER_REJECT;
+          var t = n.tagName;
+          if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n; while ((n = w.nextNode())) translateNode(n);
+    if (document.title) { var nt = tr(document.title); if (nt !== document.title) document.title = nt; }
+  } catch(e) {}
+  busy = false;
+}
+function applyAll(){ walk(document.documentElement); refreshBtn(); }
+/* ---- toggle button ---- */
+var btn = null;
+function refreshBtn(){
+  if (!btn) return;
+  btn.innerHTML = (lang === 'en')
+    ? '<b style="color:#ffe95a">EN</b><span style="opacity:.55"> | 繁中</span>'
+    : '<span style="opacity:.55">EN | </span><b style="color:#ffe95a">繁中</b>';
+}
+function makeBtn(){
+  if (document.getElementById('hkg-lang-toggle')) { btn = document.getElementById('hkg-lang-toggle'); return; }
+  btn = document.createElement('button');
+  btn.id = 'hkg-lang-toggle';
+  btn.setAttribute('aria-label', 'Language / 語言');
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  btn.addEventListener('click', function(ev){
+    ev.stopPropagation(); ev.preventDefault();
+    lang = (lang === 'en') ? 'zh' : 'en';
+    try { localStorage.setItem(KEY, lang); } catch(e) {}
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+    applyAll();
+  });
+  (document.body || document.documentElement).appendChild(btn);
+  refreshBtn();
+}
+function init(){
+  document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+  makeBtn();
+  walk(document.documentElement);
+  var mo = new MutationObserver(function(muts){
+    if (busy) return;
+    for (var i = 0; i < muts.length; i++){
+      var mu = muts[i];
+      if (mu.type === 'childList'){
+        mu.addedNodes.forEach(function(n){ walk(n); });
+      } else if (mu.type === 'characterData'){
+        translateNode(mu.target);
+      } else if (mu.type === 'attributes'){
+        translateNode(mu.target);
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 'en' || l === 'zh'){ lang = l; try { localStorage.setItem(KEY, lang); } catch(e) {} applyAll(); } }, tr: tr };
+})();
+
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -3333,5 +3499,249 @@
       requestAnimationFrame(gameLoop);
     };
   </script>
+<script>
+/* ==== hkg-howto: how-to-play pop-up (injected) ==== */
+(function () {
+  'use strict';
+  if (window.__hkgHowtoLoaded) return;
+  window.__hkgHowtoLoaded = true;
+  var CFG = {"key": "bun", "mode": "generic", "pause": "bun", "titleEn": "🏮 Cheung Chau Bun Festival — How to Play", "titleZh": "🏮 長洲搶包山 — 玩法", "goalEn": "<b>🎯 Goal:</b> Climb the <b>24-metre bun tower</b> and grab as many buns as you can in <b>90 seconds</b> — every bun scores, and your bag is bottomless! But remember the golden rule: when the gong sounds at <b>0.0s</b> you MUST be standing back on the <b>ground</b>, or you're <b>disqualified (0 points)</b>! Slip into the safety net and you'll lose <b>30%</b> of your buns. The higher your score, the wilder the obstacles!", "goalZh": "<b>🎯 目標：</b>喺 <b>90 秒</b>內爬上 <b>24 米包山</b>，搶得幾多包就幾多包——每個包都計分，背袋仲係無限大！但要記住終極鐵則：<b>0.0 秒</b>響鑼嗰陣必須雙腳踩返<b>地面</b>，否則 <b>DQ 0 分</b>！跌落安全網會跌散 <b>30%</b> 包。分數越高，障礙越古靈精怪！", "controlsEn": ["🧗 <b>Climb & hop sideways</b> — WASD or Arrow Keys", "🥯 <b>Grab buns</b> — climb past them in your lane; hold <b>Space (Brace)</b> for a bigger grab reach", "✊ <b>Brace</b> — hold Space to grip tight when the sea wind blows", "🛝 <b>Fast slide down</b> — hold Shift (get back to the ground before the gong!)", "✨ <b>Special buns:</b> gold = unlimited stamina, red-bean = +stamina, mochi = 1.5× score", "⏸ <b>Pause</b> — P", "📱 On mobile: D-pad bottom-left, Brace/Grab & Slide buttons bottom-right"], "controlsZh": ["🧗 <b>攀爬／橫跳</b> — WASD 或方向鍵", "🥯 <b>搶包</b> — 爬過同線嘅包就會入袋；按住 <b>Space（抓緊）</b>搶包範圍更大", "✊ <b>抓緊</b> — 按住 Space，海風吹都唔怕", "🛝 <b>極速滑降</b> — 按住 Shift（響鑼前要落返地面！）", "✨ <b>特殊包：</b>金箔包王＝無限體力、豆沙包＝補體力、麻糬包＝總分 1.5 倍", "⏸ <b>暫停</b> — P", "📱 手機：左下方向掣 ＋ 右下「抓緊/搶包」與「極速滑降」"], "closeEn": "🔔 Start Grabbing!", "closeZh": "🔔 知道喇，開搶！"};
+  var SEEN_KEY = 'hkg_howto_seen_' + CFG.key;
+
+  function curLang() {
+    try {
+      if (window.HKGLang && typeof window.HKGLang.get === 'function') {
+        var l = window.HKGLang.get();
+        if (l === 'en' || l === 'zh') return l;
+      }
+    } catch (e) {}
+    try {
+      var s = localStorage.getItem('hkg_lang');
+      if (s === 'en' || s === 'zh') return s;
+    } catch (e) {}
+    return 'zh';
+  }
+  function seen() {
+    try { return !!localStorage.getItem(SEEN_KEY); } catch (e) { return true; }
+  }
+  function markSeen() {
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  }
+  function clickEl(el) { if (el) el.click(); }
+
+  /* ---------------- Water Polo: reuse the game's own help modal ---------------- */
+  if (CFG.mode === 'wp') {
+    var wpPausedByUs = false;
+    function wpPauseBtn() { return document.getElementById('btn-pause'); }
+    function wpPauseHook() {
+      wpPausedByUs = false;
+      var b = wpPauseBtn();
+      if (b && !b.disabled && b.textContent.indexOf('⏸') >= 0) { b.click(); wpPausedByUs = true; }
+    }
+    function wpResumeHook() {
+      if (!wpPausedByUs) return;
+      wpPausedByUs = false;
+      var b = wpPauseBtn();
+      if (b && !b.disabled && b.textContent.indexOf('▶') >= 0) b.click();
+    }
+    function wpInit() {
+      var modal = document.getElementById('help-modal');
+      if (!modal) return;
+      var ul = modal.querySelector('ul');
+      var li = null;
+      if (ul) {
+        li = document.createElement('li');
+        li.id = 'hkg-howto-goal';
+        li.style.cssText = 'background:rgba(255,213,65,.10);border:1px solid rgba(255,213,65,.45);border-radius:8px;padding:7px 9px;margin-bottom:8px;list-style:none;';
+        ul.insertBefore(li, ul.firstChild);
+      }
+      function renderGoal() {
+        if (li) li.innerHTML = curLang() === 'en' ? CFG.goalEn : CFG.goalZh;
+      }
+      renderGoal();
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) setTimeout(renderGoal, 60);
+      }, true);
+      var hb = document.getElementById('btn-help');
+      if (hb) hb.addEventListener('click', wpPauseHook);
+      var cb = document.getElementById('btn-close-help');
+      if (cb) cb.addEventListener('click', wpResumeHook);
+      /* Floating help pill (same placement as the other games). The game's own
+         top-bar ❓ button stays, but this guarantees a reachable control:
+         it simply clicks the game's own button. */
+      var st = document.createElement('style');
+      st.id = 'hkg-howto-style';
+      st.textContent = '#hkg-howto-btn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:50%;transform:translateY(-50%);z-index:2147483000;background:rgba(10,14,30,.88);color:#fff;border:2px solid #ffd43b;border-radius:999px;padding:8px 12px;font:700 13px/1.25 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;min-height:44px;}#hkg-howto-btn:active{transform:translateY(-50%) scale(.94);}';
+      document.head.appendChild(st);
+      var fb = document.createElement('button');
+      fb.id = 'hkg-howto-btn';
+      fb.type = 'button';
+      fb.setAttribute('aria-label', 'How to play / 玩法');
+      fb.innerHTML = '❓ <span class="hkg-howto-btn-label">' + (curLang() === 'en' ? 'Help' : '玩法') + '</span>';
+      fb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var b = document.getElementById('btn-help');
+        if (b) b.click();
+      });
+      document.body.appendChild(fb);
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) {
+          setTimeout(function () {
+            var l = fb.querySelector('.hkg-howto-btn-label');
+            if (l) l.textContent = curLang() === 'en' ? 'Help' : '玩法';
+          }, 60);
+        }
+      }, true);
+      if (!seen()) {
+        markSeen();
+        setTimeout(function () { modal.classList.remove('hidden'); }, 900);
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wpInit);
+    else wpInit();
+    return;
+  }
+
+  /* ---------------- Generic pop-up (MTR / Island / Bun) ---------------- */
+  var overlay = null, btnEl = null, wePaused = false;
+
+  function pauseHook() {
+    wePaused = false;
+    if (CFG.pause === 'mtr') {
+      var b = document.getElementById('btnPauseGame');
+      var ic = document.getElementById('pauseBtnIcon');
+      if (b && ic && !b.classList.contains('hidden') && ic.textContent.indexOf('⏸') >= 0) { b.click(); wePaused = true; }
+    } else if (CFG.pause === 'island') {
+      var ov = document.getElementById('pause-overlay');
+      var b2 = document.getElementById('pause-toggle-btn');
+      if (b2 && !(ov && ov.classList.contains('open'))) { b2.click(); wePaused = true; }
+    } else if (CFG.pause === 'bun') {
+      var b3 = document.getElementById('btnPause');
+      var ps = document.getElementById('pauseScreen');
+      if (b3 && ps && ps.classList.contains('hidden') && b3.textContent.indexOf('⏸') >= 0) {
+        b3.click();
+        /* setPaused() only engages in PLAYING; during the pre-game COUNTDOWN
+           the click is a no-op and wePaused stays false (retry loop covers it) */
+        wePaused = !ps.classList.contains('hidden');
+      }
+    }
+  }
+  function resumeHook() {
+    if (!wePaused) return;
+    wePaused = false;
+    if (CFG.pause === 'mtr') {
+      var b = document.getElementById('btnPauseGame');
+      var ic = document.getElementById('pauseBtnIcon');
+      if (b && ic && ic.textContent.indexOf('▶') >= 0) b.click();
+    } else if (CFG.pause === 'island') {
+      var ov = document.getElementById('pause-overlay');
+      var b2 = document.getElementById('pause-toggle-btn');
+      if (b2 && ov && ov.classList.contains('open')) b2.click();
+    } else if (CFG.pause === 'bun') {
+      var b3 = document.getElementById('btnPause');
+      if (b3 && b3.textContent.indexOf('▶') >= 0) b3.click();
+    }
+  }
+
+  function render() {
+    if (!overlay) return;
+    var en = curLang() === 'en';
+    overlay.querySelector('.hkg-howto-title').innerHTML = en ? CFG.titleEn : CFG.titleZh;
+    overlay.querySelector('.hkg-howto-goal').innerHTML = en ? CFG.goalEn : CFG.goalZh;
+    overlay.querySelector('.hkg-howto-controls').innerHTML =
+      (en ? CFG.controlsEn : CFG.controlsZh).map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    overlay.querySelector('.hkg-howto-close').textContent = en ? CFG.closeEn : CFG.closeZh;
+    if (btnEl) btnEl.querySelector('.hkg-howto-btn-label').textContent = en ? 'Help' : '玩法';
+  }
+
+  var pauseRetry = null;
+  function openPop() {
+    render();
+    overlay.classList.add('open');
+    pauseHook();
+    /* MTR + Bun can only pause in PLAYING state; if the pop-up was opened
+       during their pre-game countdown, keep retrying so the run is paused
+       the moment play actually begins. */
+    if ((CFG.pause === 'mtr' || CFG.pause === 'bun') && !wePaused) {
+      clearInterval(pauseRetry);
+      pauseRetry = setInterval(function () {
+        if (!overlay.classList.contains('open') || wePaused) { clearInterval(pauseRetry); pauseRetry = null; return; }
+        pauseHook();
+      }, 400);
+    }
+  }
+  function closePop() {
+    if (!overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    if (pauseRetry) { clearInterval(pauseRetry); pauseRetry = null; }
+    resumeHook();
+  }
+
+  function init() {
+    var style = document.createElement('style');
+    style.id = 'hkg-howto-style';
+    style.textContent =
+      '#hkg-howto-btn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:50%;transform:translateY(-50%);z-index:2147483000;background:rgba(10,14,30,.88);color:#fff;border:2px solid #ffd43b;border-radius:999px;padding:8px 12px;font:700 13px/1.25 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;min-height:44px;}' +
+      '#hkg-howto-btn:active{transform:translateY(-50%) scale(.94);}' +
+      '#hkg-howto-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(2,6,18,.8);display:none;align-items:center;justify-content:center;padding:14px;}' +
+      '#hkg-howto-overlay.open{display:flex;}' +
+      '.hkg-howto-card{position:relative;background:#0c1425;border:3px solid #ffd43b;border-radius:14px;max-width:540px;width:100%;max-height:88dvh;overflow-y:auto;padding:20px 20px 16px;color:#f1f5f9;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);}' +
+      '.hkg-howto-title{margin:0 34px 12px 0;font-size:20px;line-height:1.3;color:#ffd43b;font-weight:900;}' +
+      '.hkg-howto-goal{background:rgba(255,212,59,.09);border:1px solid rgba(255,212,59,.4);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.65;margin:0 0 12px;}' +
+      '.hkg-howto-controls{margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.55;}' +
+      '.hkg-howto-controls li{margin-bottom:7px;}' +
+      '.hkg-howto-controls b{color:#fde68a;}' +
+      '.hkg-howto-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:900;cursor:pointer;line-height:1;}' +
+      '.hkg-howto-close{display:block;width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(180deg,#facc15,#d97706);color:#1c1005;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #92400e;}' +
+      '.hkg-howto-close:active{transform:translateY(2px);box-shadow:0 2px 0 #92400e;}' +
+      '@media (max-width:480px){.hkg-howto-card{padding:16px 14px 12px;}.hkg-howto-title{font-size:17px;}.hkg-howto-goal,.hkg-howto-controls{font-size:13px;}}';
+    document.head.appendChild(style);
+
+    btnEl = document.createElement('button');
+    btnEl.id = 'hkg-howto-btn';
+    btnEl.type = 'button';
+    btnEl.setAttribute('aria-label', 'How to play / 玩法');
+    btnEl.innerHTML = '❓ <span class="hkg-howto-btn-label">玩法</span>';
+    btnEl.addEventListener('click', function (e) { e.stopPropagation(); openPop(); });
+    document.body.appendChild(btnEl);
+
+    overlay = document.createElement('div');
+    overlay.id = 'hkg-howto-overlay';
+    overlay.innerHTML =
+      '<div class="hkg-howto-card" role="dialog" aria-modal="true">' +
+      '<button type="button" class="hkg-howto-x" aria-label="Close">✕</button>' +
+      '<h2 class="hkg-howto-title"></h2>' +
+      '<div class="hkg-howto-goal"></div>' +
+      '<ul class="hkg-howto-controls"></ul>' +
+      '<button type="button" class="hkg-howto-close"></button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closePop(); });
+    overlay.querySelector('.hkg-howto-x').addEventListener('click', closePop);
+    overlay.querySelector('.hkg-howto-close').addEventListener('click', closePop);
+
+    window.addEventListener('keydown', function (e) {
+      if (!overlay.classList.contains('open')) return;
+      if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); closePop(); return; }
+      e.stopPropagation();
+    }, true);
+
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) setTimeout(render, 60);
+    }, true);
+
+    render();
+    if (!seen()) {
+      markSeen();
+      setTimeout(openPop, 900);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+/* ==== /hkg-howto ==== */
+
+</script>
 </body>
 </html>

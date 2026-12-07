@@ -1,6 +1,172 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>
+/* hkgames.fun EN <-> Cantonese toggle (injected) */
+(function(){
+"use strict";
+var DICT = [["${this.fightsStopped} 次 / ${this.ballsConfiscated} 個","${this.fightsStopped} fights / ${this.ballsConfiscated} balls"],["${this.scoldedCount} 人","${this.scoldedCount} students"],["0 人","0 students"],["0 次 / 0 個","0 times / 0 items"],["3B班終結者","Class 3B Terminator"],["暫時未有老師登榜，快啲搶佔第 1 名寶座！","No teachers on the board yet — grab the No. 1 spot!"],["狂按!","MASH!"],["鬧人","SCOLD"],["⌨️ 已切換為鍵盤模式","⌨️ Switched to keyboard mode"],["⏰ 最後 10 秒！全班開始暴走！","⏰ Final 10 seconds! The whole class goes wild!"],["⏱️ 時間恢復流動！","⏱️ Time flows again!"],["⏳ 上傳中...","⏳ Uploading..."],["⏳ 時間懷錶","⏳ Time Pocket Watch"],["⏳ 時間暫停懷錶出現！","⏳ A time-stop pocket watch appears!"],["⏳ 時間暫停懷錶！(全班定格 5.5 秒)","⏳ Time-stop pocket watch! (Whole class frozen for 5.5s)"],["⏸️ 課堂暫停中 (PAUSED)","⏸️ Class Paused (PAUSED)"],["▶️ 繼續代課 (RESUME)","▶️ Resume Class (RESUME)"],["☕ 雙倍濃縮齋啡出現！","☕ A double-strength black coffee appears!"],["☕ 雙倍濃縮齋啡！(8秒移速狂飆＋連擊不滅)","☕ Double-strength black coffee! (8s speed surge + unbreakable combo)"],["☕ 雙倍齋啡","☕ Double Black Coffee"],["⚠️ 腳步聲...訓導主任行緊過嚟！","⚠️ Footsteps... the discipline master is coming!"],["⚠️ 請輸入 1~12 個字的代課老師大名！","⚠️ Please enter a substitute teacher name of 1–12 characters!"],["⚡ 吾之右手封印解除！","⚡ The seal on my right hand is released!"],["⚡ 連坐波及! +${gainedScore}","⚡ Chain scolding! +${gainedScore}"],["⚡ 閃電俠化身：2.25倍極速＋撞到即鬧！","⚡ Flash form: 2.25x speed + scold on contact!"],["⚡ 閃電俠戰衣","⚡ Flash Suit"],["⚡ 閃電俠戰衣出現！","⚡ The Flash suit appears!"],["⚡ 閃電俠模式：極速巡邏！","⚡ Flash Mode: lightning patrol!"],["⚽ 沒收足球! +${pts}","⚽ Football confiscated! +${pts}"],["⚽ 踩中足球仆親！","⚽ Tripped over a football!"],["✅ 已登本機榜","✅ On the local board"],["✅ 已登榮譽榜","✅ On the honour board"],["✅ 確認改名","✅ Confirm Rename"],["✈️ 大佬出招！","✈️ The boss makes his move!"],["✏️ 先改名再登榜","✏️ Rename before joining the board"],["✏️ 改名","✏️ Rename"],["✖️ 關閉","✖️ Close"],["✨ 道具出現！","✨ An item appears!"],["✨ 黃金粉筆","✨ Golden Chalk"],["✨ 黃金粉筆盒出現！","✨ A golden chalk box appears!"],["✨ 黃金粉筆盒！(9秒無限連射)","✨ Golden chalk box! (9s unlimited rapid fire)"],["(${teacherName}) 我喺60秒代課入面成功訓話 ${this.scoldedCount} 名曳學生，獲得 ${Math.round(this.score).toLocaleString()} 分（最高 ${this.maxCombo}x Combo），評級：！快啲嚟 hkgames.fun 挑戰！","[Classroom Chaos] (${teacherName}) In 60 seconds of substitute teaching I scolded ${this.scoldedCount} naughty students and scored ${Math.round(this.score).toLocaleString()} points (best ${this.maxCombo}x Combo), rated [${rank.letter} - ${rank.title}]! Come challenge at hkgames.fun!"],["移動 ｜ 鬧人/英雄絕招 ｜ 飛粉筆 ｜ 拍枱獅子吼","[Arrow Keys/WASD] Move | [SPACE/Z] Scold/Hero Move | [X] Throw Chalk | [C] Desk-Slam Roar"],["中二爆氣","Chuunibyou Outburst"],["人 ｜","students |"],["代課中場休息","Substitute Half-Time Break"],["代課成績評估報告","Substitute Teaching Report Card"],["代課界傳說","Substitute Teaching Legend"],["代課總積分","Total Substitute Score"],["代課老師","Substitute Teacher"],["代課風雲：課室保衛戰","Classroom Chaos: Substitute Teacher"],["代課風雲：課室保衛戰 | Substitute Teacher: Classroom Chaos - hkgames.fun","Classroom Chaos | Substitute Teacher: Classroom Chaos - hkgames.fun"],["代課：自修（保持安靜）","Cover lesson: self-study (keep quiet)"],["企好！","Stand up straight!"],["值日生：陳大文 李小美","On duty: Chan Tai Man Lee Siu Mei"],["偷打機","Secretly gaming"],["偷食杯麵","Secretly eating cup noodles"],["全班即刻收聲溫書，海撈積分！","The whole class shuts up and studies — points galore!"],["全班學生見到你都即刻坐直，訓導主任表示非常滿意！","Every student sits up straight the moment they see you — the discipline master is very pleased!"],["全班定格 5.5 秒！趁機橫掃訓話！","Whole class frozen for 5.5s! Scold everyone while you can!"],["全範圍聲波震懾，全班即刻肅靜！","A full-range sonic blast — the whole class falls silent at once!"],["冷氣機開關","Air-Con Switch"],["冷面李Miss","Stone-Faced Miss Lee"],["分","pts"],["分貝","Noise Level"],["切換虛擬手把","Toggle virtual controls"],["制止打交 / 沒收足球","Stopped fights / confiscated footballs"],["剩餘時間","Time Left"],["創世教育界神話","God-Tier Education Myth"],["功夫大師 KUNG FU！","Kung Fu Master KUNG FU!"],["化身⚡閃電俠、🕷️蜘蛛俠、💚綠巨人、🤖鐵甲奇俠、🔨雷神索爾、🥋功夫大師，更可飲齋啡、搶廣播咪！","Transform into ⚡Flash, 🕷️Spider-Man, 💚Hulk, 🤖Iron Man, 🔨Thor and 🥋Kung Fu Master — plus drink black coffee and grab the PA mic!"],["化身閃電俠、蜘蛛俠、綠巨人、鐵甲奇俠、雷神、功夫大師清場！","Transform into Flash, Spider-Man, Hulk, Iron Man, Thor or Kung Fu Master and clear the room!"],["取消返回","Cancel & Back"],["右下大紅掣","the big red button at bottom-right"],["吊扇總掣","Ceiling Fan Main Switch"],["咆哮王張Sir","Roaring King Mr Cheung"],["唔准曳！","No misbehaving!"],["坐低！","Sit down!"],["大聲傾計","Chatting loudly"],["威嚴值未滿！","Authority not full yet!"],["威嚴滿格拍枱獅子吼","Full-authority Desk-Slam Lion Roar"],["宇宙級傳奇教皇","Cosmic Legendary Pope of Teaching"],["射紙飛機","Throwing paper planes"],["射網!","Web shot!"],["巡堂路線精準、賞罰分明，全班學生服服貼貼完成自修！","Precise patrol routes and fair rewards and punishments — the whole class finished self-study obediently!"],["巡樓鐵面人","Iron-Faced Patroller"],["巡視 5×6 座位捉拿曳學生！連擊最高 99x 並啟動，鄰座曳學生會觸發連鎖訓話！","Patrol the 5×6 seats and catch naughty students! Combos up to 99x trigger [Super Fever Multiplier], and naughty neighbours trigger [Chain Scolding]!"],["巡視座位捉曳學生！最高99x連擊倍分，鄰座觸發連鎖訓話！","Patrol the seats and catch naughty students! Up to 99x combo multiplier, neighbours trigger [Chain Scolding]!"],["巡視走廊","Patrol the corridor"],["左下虛擬搖桿","the bottom-left virtual joystick"],["已複製戰績到剪貼簿！","Results copied to clipboard!"],["已鬧","Scolded"],["已鬧學生","Students Scolded"],["徒手拍死虎頭蜂、開啟神秘黃金書包、沒收足球、擦黑板或派突擊測驗卷均可爆出海量加分！","Smack hornets bare-handed, open the mysterious golden schoolbag, confiscate footballs, wipe the blackboard or hand out surprise quizzes for massive bonus points!"],["忍術封印!","Ninjutsu seal!"],["成功控制課室秩序，雖然中途有少少混亂，但總算順利捱到落堂！","You kept the classroom in order — a little chaos midway, but you made it to the bell!"],["成功訓話學生","Students Successfully Scolded"],["戒尺戰神陳Sir","Ruler God of War Mr Chan"],["戰績已準備好，請手動截圖分享！","Your results are ready — take a screenshot to share!"],["打交！","Fighting!"],["扣操行！","Conduct points deducted!"],["拍枱吼","Desk-Slam Roar"],["拍枱獅子吼","Desk-Slam Lion Roar"],["拍枱獅子吼！！","Desk-Slam Lion Roar!!"],["拍虎頭蜂、開黃金書包、沒收足球或派突擊測驗卷爆出海量高分！","Smack hornets, open the golden schoolbag, confiscate footballs or hand out surprise quizzes for huge points!"],["按返回課室，或按返回主頁改名","Press [Resume Class] to return to the classroom, or [Leave] to go home and rename"],["按召喚五道天神落雷自動懲戒！","Press [Scold] to call down five heavenly lightning strikes!"],["按施展「我要打十個」寸勁震飛全場！","Press [Scold] to unleash 'I can take ten' inch-force and blast the whole room!"],["按發動震地衝擊波橫掃全場！","Press [Scold] to unleash a ground-shaking shockwave across the room!"],["按發射三向蜘蛛網遠距離束縛！","Press [Scold] to fire three-way webs that bind from afar!"],["按發射貫通全課室掌心雷射炮！","Press [Scold] to fire a palm laser cannon through the whole classroom!"],["捉到打交、忍者或中二爆氣時，狂按連打蓋印處決！","When you catch fighting, a ninja or a chuunibyou outburst, mash [Scold] for a combo-stamp execution!"],["捉到打交、課室忍者、中二爆氣或紙箱高達時，狂按連打處決，重擊蓋印橫掃全場！","When you catch fighting, a classroom ninja, a chuunibyou outburst or the cardboard Gundam, mash [Scold] for a combo execution — heavy stamps sweep the room!"],["搞公物","Damaging school property"],["收聲！","Quiet!"],["時間暫停 THE WORLD！","Time Stop — THE WORLD!"],["暫停遊戲 (P / ESC)","Pause Game (P / ESC)"],["最高連擊 (MAX COMBO)","Max Combo (MAX COMBO)"],["未改名","Not renamed"],["未改名（改名先可登榜）","Not renamed (rename to join the board)"],["極速神速力巡邏，衝過即自動秒殺！","Speed-Force patrol — rush past to auto-scold!"],["正在讀取 Cloudflare KV 榮譽榜...","Loading the Cloudflare KV honour board..."],["正在連線至 Cloudflare KV (best-teacher)...","Connecting to Cloudflare KV (best-teacher)..."],["氣場如山！學生連呼吸都要先舉手申請，堪稱代課界天花板！","An aura like a mountain! Students must raise a hand even to breathe — the ceiling of substitute teaching!"],["無名代課","Nameless Substitute"],["無故尖叫","Screaming for no reason"],["獎分 +${bonus.toLocaleString()}，仲掉咗件道具！","Bonus +${bonus.toLocaleString()}, and an item dropped!"],["班霸大佬","Class Bully Boss"],["班霸大佬現身！","The Class Bully Boss appears!"],["班霸大佬被收服！","The Class Bully Boss is subdued!"],["目前積分","Current Score"],["稱職代課老師","Competent Substitute Teacher"],["積分","Score"],["突擊測驗卷派發！","Surprise quiz papers handed out!"],["突破五百萬分傳說！全校連校長都要向你敬禮，你的眼神已足以令全校鴉雀無聲！","Breaking the five-million legend! Even the principal salutes you — your glare alone silences the whole school!"],["粉筆冷卻中...","Chalk on cooldown..."],["粉筆神射手","Chalk Sharpshooter"],["紙箱高達","Cardboard Gundam"],["綠巨人 HULK 變身！","HULK transformation!"],["綠色黑板","Green Blackboard"],["職責：維持課室秩序・制止學生發癲","Duty: keep classroom order · stop students going wild"],["英雄變身時間結束！","Hero transformation time is over!"],["落雷!","Lightning strike!"],["蜘蛛俠 SPIDER-MAN！","Spider-Man SPIDER-MAN!"],["被學生玩殘的菜鳥","Rookie Wrecked by Students"],["見家長！","See your parents!"],["記大過!","Major demerit!"],["設定代課老師大名","Set Substitute Teacher Name"],["課室差點變咗動物園！下次記得執超級英雄戰衣同連打處決！","The classroom nearly became a zoo! Next time, grab a superhero suit and use combo executions!"],["課室忍者","Classroom Ninja"],["超級英雄戰衣與連坐絕招發揮到極致，全港中學界無人能及！","Superhero suits and chain moves used to perfection — unmatched in all Hong Kong schools!"],["距離 A 級還差：${Math.max(0, 600000 - pts).toLocaleString()} 分","To Grade A: ${Math.max(0, 600000 - pts).toLocaleString()} pts to go"],["距離 B 級還差：${Math.max(0, 240000 - pts).toLocaleString()} 分","To Grade B: ${Math.max(0, 240000 - pts).toLocaleString()} pts to go"],["距離 S 級還差：${(1300000 - pts).toLocaleString()} 分","To Grade S: ${(1300000 - pts).toLocaleString()} pts to go"],["距離 S+ 還差：${(2400000 - pts).toLocaleString()} 分","To Grade S+: ${(2400000 - pts).toLocaleString()} pts to go"],["距離下一級還差：0 分","To the next grade: 0 pts to go"],["距離最高神話 SSS 還差：${(5000000 - pts).toLocaleString()} 分","To the mythical SSS: ${(5000000 - pts).toLocaleString()} pts to go"],["輸入 1~12 字老師大名（例如：陳Sir）","Enter a teacher name of 1–12 characters (e.g. Mr Chan)"],["返回 hkgames.fun 主頁","Back to the hkgames.fun home page"],["連環拳!","Chain punches!"],["連鬧 8 次先收服到佢，小心佢啲紙飛機！","Scold him 8 times to subdue him — watch out for his paper planes!"],["鐵甲奇俠 IRON MAN！","Iron Man IRON MAN!"],["鐵血鎮場王","Iron-Blooded Room Keeper"],["閃電俠 FLASH 覺醒！","The Flash FLASH awakens!"],["離位踢波","Out of seat kicking a ball"],["離開","Leave"],["離開返回遊戲主頁（可改名）","Leave back to the game home (rename available)"],["雷射!","Laser!"],["雷神索爾 THOR 降臨！","Thor THOR descends!"],["雷霆黃Sir","Thunder Mr Wong"],["震地!","Ground slam!"],["靜音 / 開啟音效","Mute / Unmute Sound"],["風紀總隊長","Head Prefect Captain"],["飛粉筆","Throw Chalk"],["飛粉筆遠射","Long-Range Chalk Shot"],["香港中學・臨時代課教員證","Hong Kong Secondary School · Temporary Substitute Teacher Pass"],["鬧人","Scold"],["鬧人 / 連打 / 英雄絕招","Scold / Combo Mash / Hero Move"],["魔鬼訓導主任","Demon Discipline Master"],["魔鬼訓導級代課","Demon Discipline-Level Substitute"],["黑板擦大師","Blackboard Eraser Master"],["點名簿殺手","Register Killer"],["：威嚴滿格全場肅靜",": full authority silences the whole room"],["：控制老師巡視走廊與執起英雄戰衣",": move the teacher to patrol and pick up hero suits"],["：訓話 / 狂按連打處決 / 施放英雄絕招 ｜ 🖍️",": scold / mash for combo execution / unleash hero move | 🖍️"],["🌐 雲端榮譽榜連線成功（共 ${entries.length} 位上榜老師）","🌐 Cloud honour board connected (${entries.length} teachers on the board)"],["🌟 主任讚賞：管理有方！+5人 +1,800分","🌟 Head's praise: well managed! +5 students +1,800 pts"],["🍌 佈下整蠱香蕉皮陷阱！","🍌 A prank banana-peel trap is set!"],["🍌 整蠱香蕉皮出現！","🍌 A prank banana peel appears!"],["🍌 踩中香蕉皮仆親！笑死全班！","🍌 Slipped on a banana peel! The whole class cracks up!"],["🍌 香蕉皮","🍌 Banana Peel"],["🍜 偷食香辣杯麵！","🍜 Secretly eating spicy cup noodles!"],["🎁 大佬掉落道具！","🎁 The boss dropped an item!"],["🎁 神秘書包","🎁 Mysterious Schoolbag"],["🎁 神秘黃金書包降臨！行埋去打開！","🎁 The mysterious golden schoolbag descends! Walk up and open it!"],["🎁 黃金書包大獎：COMBO 暴升 +10x & +1,200分！","🎁 Golden schoolbag jackpot: COMBO rockets +10x & +1,200 pts!"],["🎁 黃金書包大獎：威嚴值瞬間 100% 滿格！","🎁 Golden schoolbag jackpot: authority instantly at 100%!"],["🎁 黃金書包大獎：校長嘉許信 +1,800 分！","🎁 Golden schoolbag jackpot: principal's commendation letter +1,800 pts!"],["🎙️ 校長室廣播咪出現！","🎙️ The principal's PA mic appears!"],["🎙️ 校長室廣播咪！(7秒全班自動訓話)","🎙️ Principal's PA mic! (7s auto-scold for the whole class)"],["🎙️ 校長廣播咪","🎙️ Principal's PA Mic"],["🎮 已開啟虛擬觸控手把","🎮 Virtual touch controls enabled"],["🎮 操作教學 (CONTROLS)","🎮 Controls (CONTROLS)"],["🎯 60秒代課任務 (240萬分 S+ ｜ 500萬分 SSS！)","🎯 60s substitute mission (2.4M pts = S+ | 5M pts = SSS!)"],["🎯 60秒任務 (240萬 S+ ｜ 500萬 SSS)","🎯 60s mission (2.4M S+ | 5M SSS)"],["🎲 隨機花名","🎲 Random Nickname"],["🏆 ${playerName} 已成功登上雲端榮譽榜！","🏆 ${playerName} has made it onto the cloud honour board!"],["🏆 全球代課榮譽榜 TOP 20","🏆 Global Substitute Honour Board TOP 20"],["🏆 最高：已鬧","🏆 Best: scolded"],["🏆 查看榮譽榜","🏆 View Honour Board"],["🏠 已返回遊戲主頁，可隨時按「✏️ 改名」設定大名！","🏠 Back at the game home — press '✏️ Rename' any time to set your name!"],["🏠 返回 hkgames.fun","🏠 Back to hkgames.fun"],["🐝 徒手拍死虎頭蜂！+${pts} (威嚴全滿!)","🐝 Hornet smacked bare-handed! +${pts} (authority full!)"],["🐝 拍死+500!","🐝 Smacked +500!"],["🐝 拍虎頭蜂 ＆ 🎁 開神秘黃金書包","🐝 Smack hornets & 🎁 open the golden schoolbag"],["🐝 拍虎頭蜂 ＆ 🎁 黃金書包","🐝 Smack hornets & 🎁 golden schoolbag"],["🐝 警告！巨型虎頭蜂飛入課室！(按鬧人拍死爆分)","🐝 Warning! A giant hornet flew into the classroom! (Scold to smack it for big points)"],["👇 呢度有人曳!","👇 Someone's misbehaving here!"],["👑 已達成全遊戲最高神話評級 SSS！","👑 You've achieved the game's highest mythical rating SSS!"],["👓 訓導主任窗外觀察中 (5秒)！","👓 The discipline master is watching through the window (5s)!"],["👹 大佬仲頂得住！(仲差 ${st.bossHp} 擊) +${hitPts}","👹 The boss is still standing! (${st.bossHp} hits to go) +${hitPts}"],["👹 大佬唔怕小測！","👹 The boss isn't scared of quizzes!"],["👹 班霸大佬現身！","👹 The Class Bully Boss appears!"],["👹 班霸大佬被收服！獎分 +${bonus.toLocaleString()}","👹 The Class Bully Boss is subdued! Bonus +${bonus.toLocaleString()}"],["💖 親切勉勵！鄰座乖晒","💖 A kind word of encouragement! The neighbours behave"],["💚 HULK SMASH！！全場震飛！","💚 HULK SMASH!! The whole room is blasted!"],["💚 綠巨人化身：按【鬧人鍵】HULK SMASH 震地清場！","💚 Hulk form: press [Scold] for a HULK SMASH ground-clearing slam!"],["💚 綠巨人血清","💚 Hulk Serum"],["💚 綠巨人血清出現！","💚 Hulk serum appears!"],["💢 主任皺眉：課室太嘈！-250分","💢 The head frowns: the classroom is too noisy! -250 pts"],["💣 巨型粉筆擦炸彈出現！","💣 A giant eraser bomb appears!"],["💣 放下粉筆擦定時炸彈！(1.8秒後爆粉塵)","💣 An eraser time bomb is planted! (Chalk-dust blast in 1.8s)"],["💣 粉筆灰大爆炸！！嗆到全班投降！","💣 Chalk-dust mega explosion!! The whole class chokes and surrenders!"],["💣 粉筆灰炸彈","💣 Chalk-Dust Bomb"],["💥 制止打交! +2人 (+${gainedScore})","💥 Fight stopped! +2 students (+${gainedScore})"],["💥 哎呀！被紙飛機射中眼！","💥 Ouch! A paper plane hit your eye!"],["💥 大佬紙飛機射中！暈咗！","💥 The boss's paper plane hits! You're dizzy!"],["💥 有人打交！！","💥 Someone's fighting!!"],["💥 狂按鬧人鍵！(${qte.taps}/${qte.requiredTaps})","💥 Mash the Scold button! (${qte.taps}/${qte.requiredTaps})"],["💥 處決成功! +${gainedScore}${feverTag}","💥 Execution successful! +${gainedScore}${feverTag}"],["💥 連打訓話 ＆ 蓋「記大過」印章","💥 Combo scolding & stamp a 'Major Demerit'"],["💥 連打訓話 ＆ 記大過印章","💥 Combo scolding & major-demerit stamp"],["💨 俾佢掙脫咗！再捉！","💨 He broke free! Catch him again!"],["💨 影分身！真身喺另一邊！","💨 Shadow clone! The real one is on the other side!"],["💨 粉筆打中影分身！","💨 Your chalk hit a shadow clone!"],["💾 已記錄至本機榮譽榜（連接 Worker 後自動同步雲端）","💾 Saved to the local honour board (auto-syncs to the cloud once the Worker is connected)"],["💾 本機離線榮譽榜（部署 worker.js 後即自動同步全球 KV）","💾 Local offline honour board (auto-syncs to global KV once worker.js is deployed)"],["📊 榮譽榜","📊 Honour Board"],["📋 已複製戰績，快啲分享畀朋友！","📋 Results copied — share them with your friends!"],["📋 複製戰績分享","📋 Copy Results to Share"],["📏 拍戒尺點名！全班安靜少少！","📏 Slap the ruler for roll call! The class quiets down a bit!"],["📝 突擊小測驗！！全班即刻收聲溫書！","📝 Surprise quiz!! The whole class shuts up and studies!"],["📝 突擊測驗!","📝 Surprise quiz!"],["📢 大聲公","📢 Loudhailer"],["📢 大聲公：全部同我坐低！！","📢 Loudhailer: EVERYONE SIT DOWN!!"],["📢 訓導大聲公出現！","📢 The discipline loudhailer appears!"],["📢 訓導大聲公！(9秒範圍擴音訓話)","📢 Discipline loudhailer! (9s area-amplified scolding)"],["📤 登入榮譽榜","📤 Join the Honour Board"],["🔄 再代一堂 (PLAY AGAIN)","🔄 Teach Another Class (PLAY AGAIN)"],["🔄 重新整理","🔄 Refresh"],["🔄 重新開始本局","🔄 Restart This Round"],["🔔 14:30 落堂鐘聲響起！","🔔 The 14:30 dismissal bell rings!"],["🔔 開始代課 (START CLASS)","🔔 Start Class (START CLASS)"],["🔥${this.combo}x(${feverMult}倍)","🔥${this.combo}x (${feverMult}x fever)"],["🔧 修復冷氣風扇總掣! +${pts}","🔧 Fixed the air-con/fan main switch! +${pts}"],["🔨 天神落雷審判！！","🔨 Heavenly lightning judgement!!"],["🔨 雷神之錘","🔨 Thor's Hammer"],["🔨 雷神索爾之錘出現！","🔨 Thor's hammer appears!"],["🔨 雷神索爾化身：按【鬧人鍵】召喚五道天神落雷！","🔨 Thor form: press [Scold] to summon five heavenly lightning strikes!"],["🕷️ 蜘蛛俠化身：按【鬧人鍵】發射三向蜘蛛網！","🕷️ Spider-Man form: press [Scold] to fire three-way webs!"],["🕷️ 蜘蛛俠戰衣","🕷️ Spider-Man Suit"],["🕷️ 蜘蛛俠戰衣出現！","🕷️ The Spider-Man suit appears!"],["🕹️ 左下搖桿移動 ｜ 🗣️ 右下大紅掣鬧人/連打/放絕招 ｜ 🖍️ 飛粉筆 ｜ 🦁 拍枱吼","🕹️ Bottom-left joystick to move | 🗣️ Big red button bottom-right: scold/combo/special | 🖍️ Throw chalk | 🦁 Desk-slam roar"],["🗣️ 乖乖坐好! +${gainedScore}${feverTag}","🗣️ Sit nicely! +${gainedScore}${feverTag}"],["🚪 離開返回遊戲主頁（可改名）","🚪 Leave back to the game home (rename available)"],["🤖 掌心雷射炮發射！！","🤖 Palm laser cannon fired!!"],["🤖 紙箱高達出擊！","🤖 The Cardboard Gundam attacks!"],["🤖 鐵甲奇俠化身：按【鬧人鍵】發射貫通掌心雷射炮！","🤖 Iron Man form: press [Scold] to fire the piercing palm laser cannon!"],["🤖 鐵甲奇俠裝","🤖 Iron Man Armour"],["🤖 鐵甲奇俠裝甲出現！","🤖 The Iron Man armour appears!"],["🤤 好香杯麵味！","🤤 That cup-noodle smell!"],["🤫 打小報告：嗰邊有人曳！","🤫 Snitching: someone's misbehaving over there!"],["🥋 功夫大師化身：按【鬧人鍵】我要打十個連環拳！","🥋 Kung Fu Master form: press [Scold] for the 'I can take ten' chain punches!"],["🥋 功夫大師戰衣出現！","🥋 The Kung Fu Master outfit appears!"],["🥋 功夫大師裝","🥋 Kung Fu Master Outfit"],["🥋 我要打十個！！寸勁連環拳！","🥋 I CAN TAKE TEN!! Inch-force chain punches!"],["🥷 忍法・影分身之術！","🥷 Ninjutsu: Shadow Clone Technique!"],["🦁 拍枱獅子吼！！全場肅靜！","🦁 Desk-Slam Lion Roar!! The whole room falls silent!"],["🦸 六大英雄戰衣 ＆ 奇葩神裝","🦸 Six Hero Suits & Wacky Gear"],["🧽 抹乾淨黑板塗鴉! +${pts}","🧽 Wiped the blackboard graffiti clean! +${pts}"],["🪪 教師證已簽發：${saved}","🪪 Teacher pass issued: ${saved}"],["🪪 教師證：","🪪 Teacher Pass:"],["🪪 登榜大名：","🪪 Board name:"],["🪪 臨時教師證登記處","🪪 Temporary Teacher Pass Registry"],["[${feverMult}x狂熱!]","[${feverMult}x FEVER!]"],["WASD / 方向鍵","WASD / Arrow Keys"],["【代課風雲：課室保衛戰】(${teacherName}) 我喺60秒代課入面成功訓話 ${this.scoldedCount} 名曳學生，獲得 ${Math.round(this.score).toLocaleString()} 分（最高 ${this.maxCombo}x Combo），評級：【${rank.letter} - ${rank.title}】！快啲嚟 hkgames.fun 挑戰！","[Classroom Chaos] (${teacherName}) In 60 seconds of substitute teaching I scolded ${this.scoldedCount} naughty students and scored ${Math.round(this.score).toLocaleString()} points (best ${this.maxCombo}x Combo), rated [${rank.letter} - ${rank.title}]! Come challenge at hkgames.fun!"],["【方向鍵/WASD】移動 ｜ 【SPACE/Z】鬧人/英雄絕招 ｜ 【X】飛粉筆 ｜ 【C】拍枱獅子吼","[Arrow Keys/WASD] Move | [SPACE/Z] Scold/Hero Move | [X] Throw Chalk | [C] Desk-Slam Roar"],["值日生：陳大文  李小美","On duty: Chan Tai Man  Lee Siu Mei"],["巡視 5×6 座位捉拿曳學生！連擊最高 99x 並啟動【超級狂熱倍分】，鄰座曳學生會觸發【連坐法】連鎖訓話！","Patrol the 5x6 seats and catch naughty students! Combos up to 99x trigger [Super Fever Multiplier], and naughty neighbours trigger [Chain Scolding]!"],["巡視座位捉曳學生！最高99x連擊倍分，鄰座觸發【連坐法】連鎖訓話！","Patrol the seats and catch naughty students! Up to 99x combo multiplier, neighbours trigger [Chain Scolding]!"],["按【繼續代課】返回課室，或按【離開】返回主頁改名","Press [Resume Class] to return to the classroom, or [Leave] to go home and rename"],["按【鬧人鍵】召喚五道天神落雷自動懲戒！","Press [Scold] to call down five heavenly lightning strikes!"],["按【鬧人鍵】施展「我要打十個」寸勁震飛全場！","Press [Scold] to unleash 'I can take ten' inch-force and blast the whole room!"],["按【鬧人鍵】發動震地衝擊波橫掃全場！","Press [Scold] to unleash a ground-shaking shockwave across the room!"],["按【鬧人鍵】發射三向蜘蛛網遠距離束縛！","Press [Scold] to fire three-way webs that bind from afar!"],["按【鬧人鍵】發射貫通全課室掌心雷射炮！","Press [Scold] to fire a palm laser cannon through the whole classroom!"],["捉到打交、忍者或中二爆氣時，狂按【鬧人鍵】連打蓋印處決！","When you catch fighting, a ninja or a chuunibyou outburst, mash [Scold] for a combo-stamp execution!"],["捉到打交、課室忍者、中二爆氣或紙箱高達時，狂按【鬧人鍵】連打處決，重擊蓋印橫掃全場！","When you catch fighting, a classroom ninja, a chuunibyou outburst or the cardboard Gundam, mash [Scold] for a combo execution - heavy stamps sweep the room!"],["⚡中二爆氣","⚡Chuunibyou Outburst"],["🍜偷食杯麵","🍜Secretly eating cup noodles"],["💬大聲傾計","💬Chatting loudly"],["✈️射紙飛機","✈️Throwing paper planes"],["😱無故尖叫","😱Screaming for no reason"],["👹班霸大佬","👹Class Bully Boss"],["🤖紙箱高達","🤖Cardboard Gundam"],["🥷課室忍者","🥷Classroom Ninja"],["⚽離位踢波","⚽Out of seat kicking a ball"],["🎮偷打機","🎮Secretly gaming"],["💥打交！","💥Fighting!"],["🔌搞公物","🔌Damaging school property"],["👉 ⚡中二爆氣","👉 ⚡Chuunibyou Outburst"],["👉 🍜偷食杯麵","👉 🍜Secretly eating cup noodles"],["👉 💬大聲傾計","👉 💬Chatting loudly"],["👉 ✈️射紙飛機","👉 ✈️Throwing paper planes"],["👉 😱無故尖叫","👉 😱Screaming for no reason"],["👉 👹班霸大佬","👉 👹Class Bully Boss"],["👉 🤖紙箱高達","👉 🤖Cardboard Gundam"],["👉 🥷課室忍者","👉 🥷Classroom Ninja"],["👉 ⚽離位踢波","👉 ⚽Out of seat kicking a ball"],["👉 🎮偷打機","👉 🎮Secretly gaming"],["👉 💥打交！","👉 💥Fighting!"],["👉 🔌搞公物","👉 🔌Damaging school property"]];
+var PATTERNS = [["^【代課風雲：課室保衛戰】\\((.+?)\\)\\ 我喺60秒代課入面成功訓話\\ (.+?)\\ 名曳學生，獲得\\ (.+?)\\ 分（最高\\ (.+?)x\\ Combo），評級：【(.+?)\\ \\-\\ (.+?)】！快啲嚟\\ hkgames\\.fun\\ 挑戰！$","","【代課風雲：課室保衛戰】($1) 我喺60秒代課入面成功訓話 $2 名曳學生，獲得 $3 分（最高 $4x Combo），評級：【$5 - $6】！快啲嚟 hkgames.fun 挑戰！","[Classroom Chaos] ($1) In 60 seconds of substitute teaching I scolded $2 naughty students and scored $3 points (best $4x Combo), rated [$5 - $6]! Come challenge at hkgames.fun!"],["^\\((.+?)\\)\\ 我喺60秒代課入面成功訓話\\ (.+?)\\ 名曳學生，獲得\\ (.+?)\\ 分（最高\\ (.+?)x\\ Combo），評級：！快啲嚟\\ hkgames\\.fun\\ 挑戰！$","","($1) 我喺60秒代課入面成功訓話 $2 名曳學生，獲得 $3 分（最高 $4x Combo），評級：！快啲嚟 hkgames.fun 挑戰！","[Classroom Chaos] ($1) In 60 seconds of substitute teaching I scolded $2 naughty students and scored $3 points (best $4x Combo), rated [$5 - $6]! Come challenge at hkgames.fun!"],["^👹\\ 大佬仲頂得住！\\(仲差\\ (.+?)\\ 擊\\)\\ \\+(.+?)$","","👹 大佬仲頂得住！(仲差 $1 擊) +$2","👹 The boss is still standing! ($1 hits to go) +$2"],["^🌐\\ 雲端榮譽榜連線成功（共\\ (.+?)\\ 位上榜老師）$","","🌐 雲端榮譽榜連線成功（共 $1 位上榜老師）","🌐 Cloud honour board connected ($1 teachers on the board)"],["^🐝\\ 徒手拍死虎頭蜂！\\+(.+?)\\ \\(威嚴全滿!\\)$","","🐝 徒手拍死虎頭蜂！+$1 (威嚴全滿!)","🐝 Hornet smacked bare-handed! +$1 (authority full!)"],["^💥\\ 制止打交!\\ \\+2人\\ \\(\\+(.+?)\\)$","","💥 制止打交! +2人 (+$1)","💥 Fight stopped! +2 students (+$1)"],["^距離最高神話\\ SSS\\ 還差：(.+?)\\ 分$","","距離最高神話 SSS 還差：$1 分","To the mythical SSS: $1 pts to go"],["^💥\\ 狂按鬧人鍵！\\((.+?)/(.+?)\\)$","","💥 狂按鬧人鍵！($1/$2)","💥 Mash the Scold button! ($1/$2)"],["^🗣️\\ 乖乖坐好!\\ \\+(.+?)(.+?)$","","🗣️ 乖乖坐好! +$1$2","🗣️ Sit nicely! +$1$2"],["^👹\\ 班霸大佬被收服！獎分\\ \\+(.+?)$","","👹 班霸大佬被收服！獎分 +$1","👹 The Class Bully Boss is subdued! Bonus +$1"],["^💥\\ 處決成功!\\ \\+(.+?)(.+?)$","","💥 處決成功! +$1$2","💥 Execution successful! +$1$2"],["^(.+?)\\ 次\\ /\\ (.+?)\\ 個$","","$1 次 / $2 個","$1 fights / $2 balls"],["^🏆\\ (.+?)\\ 已成功登上雲端榮譽榜！$","","🏆 $1 已成功登上雲端榮譽榜！","🏆 $1 has made it onto the cloud honour board!"],["^🔧\\ 修復冷氣風扇總掣!\\ \\+(.+?)$","","🔧 修復冷氣風扇總掣! +$1","🔧 Fixed the air-con/fan main switch! +$1"],["^距離\\ S\\+\\ 還差：(.+?)\\ 分$","","距離 S+ 還差：$1 分","To Grade S+: $1 pts to go"],["^🧽\\ 抹乾淨黑板塗鴉!\\ \\+(.+?)$","","🧽 抹乾淨黑板塗鴉! +$1","🧽 Wiped the blackboard graffiti clean! +$1"],["^獎分\\ \\+(.+?)，仲掉咗件道具！$","","獎分 +$1，仲掉咗件道具！","Bonus +$1, and an item dropped!"],["^距離\\ A\\ 級還差：(.+?)\\ 分$","","距離 A 級還差：$1 分","To Grade A: $1 pts to go"],["^距離\\ B\\ 級還差：(.+?)\\ 分$","","距離 B 級還差：$1 分","To Grade B: $1 pts to go"],["^距離\\ S\\ 級還差：(.+?)\\ 分$","","距離 S 級還差：$1 分","To Grade S: $1 pts to go"],["^⚡\\ 連坐波及!\\ \\+(.+?)$","","⚡ 連坐波及! +$1","⚡ Chain scolding! +$1"],["^⚽\\ 沒收足球!\\ \\+(.+?)$","","⚽ 沒收足球! +$1","⚽ Football confiscated! +$1"],["^🔥(.+?)x\\((.+?)倍\\)$","","🔥$1x($2倍)","🔥$1x ($2x fever)"],["^🪪\\ 教師證已簽發：(.+?)$","","🪪 教師證已簽發：$1","🪪 Teacher pass issued: $1"],["^\\[(.+?)x狂熱!\\]$","","[$1x狂熱!]","[$1x FEVER!]"],["^(.+?)\\ 人$","","$1 人","$1 students"]];
+var KEY = 'hkg_lang';
+var lang = 'en';
+try { lang = localStorage.getItem(KEY) || 'en'; } catch(e) {}
+if (lang !== 'zh' && lang !== 'en') lang = 'en';
+var toEn = {}, toZh = {};
+var CJK = /[\u4e00-\u9fff]/;
+DICT.forEach(function(p){
+  /* pairs may be written [zh,en] or [en,zh]; the side containing CJK is zh.
+     If both sides contain CJK, p[0] is zh. If neither, the pair is a no-op. */
+  var zh, en;
+  if (CJK.test(p[0])) { zh = p[0]; en = p[1]; }
+  else if (CJK.test(p[1])) { zh = p[1]; en = p[0]; }
+  else return;
+  toEn[zh] = en; toZh[en] = zh;
+});
+var patEn = [], patZh = [];
+PATTERNS.forEach(function(p){
+  patEn.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[3] });
+  patZh.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[2] });
+});
+function lookup(s, map, pats){
+  if (Object.prototype.hasOwnProperty.call(map, s)) return map[s];
+  for (var i = 0; i < pats.length; i++){
+    var m = pats[i].re.exec(s);
+    if (m){
+      var out = pats[i].tpl;
+      for (var j = 1; j < m.length; j++){
+        var cap = m[j] || '';
+        /* translate captured values that are themselves dictionary entries
+           (e.g. station / character names interpolated into a sentence) */
+        if (Object.prototype.hasOwnProperty.call(map, cap)) cap = map[cap];
+        out = out.split('$' + j).join(cap);
+      }
+      return out;
+    }
+  }
+  return null;
+}
+function tr(s){
+  if (typeof s !== 'string' || !s) return s;
+  var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  if (!m) return s;
+  var core = m[2];
+  if (!core) return s;
+  var r = (lang === 'en') ? lookup(core, toEn, patEn) : lookup(core, toZh, patZh);
+  return (r === null) ? s : m[1] + r + m[3];
+}
+/* ---- canvas text ---- */
+if (window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(fn){
+    var orig = CanvasRenderingContext2D.prototype[fn];
+    if (orig && !orig.__hkg){
+      var wrapped = function(t){ arguments[0] = tr(String(t)); return orig.apply(this, arguments); };
+      wrapped.__hkg = 1;
+      CanvasRenderingContext2D.prototype[fn] = wrapped;
+    }
+  });
+}
+/* ---- alert / confirm ---- */
+if (window.alert && !window.alert.__hkg){
+  var _a = window.alert;
+  var wa = function(m){ return _a.call(window, tr(String(m))); };
+  wa.__hkg = 1; window.alert = wa;
+}
+if (window.confirm && !window.confirm.__hkg){
+  var _c = window.confirm;
+  var wc = function(m){ return _c.call(window, tr(String(m))); };
+  wc.__hkg = 1; window.confirm = wc;
+}
+/* ---- DOM ---- */
+var ATTRS = ['title','placeholder','alt','aria-label'];
+var busy = false;
+function translateNode(node){
+  if (node.nodeType === 3){
+    var v = node.nodeValue, nv = tr(v);
+    if (nv !== v) node.nodeValue = nv;
+  } else if (node.nodeType === 1){
+    if (node.id === 'hkg-lang-toggle') return;
+    var tag = node.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
+    for (var i = 0; i < ATTRS.length; i++){
+      var a = node.getAttribute && node.getAttribute(ATTRS[i]);
+      if (a){ var na = tr(a); if (na !== a) node.setAttribute(ATTRS[i], na); }
+    }
+    if (tag === 'INPUT' && (node.type === 'button' || node.type === 'submit') && node.value){
+      var nv2 = tr(node.value); if (nv2 !== node.value) node.value = nv2;
+    }
+  }
+}
+function walk(root){
+  if (!root || busy) return;
+  busy = true;
+  try {
+    translateNode(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function(n){
+        if (n.nodeType === 1){
+          if (n.id === 'hkg-lang-toggle') return NodeFilter.FILTER_REJECT;
+          var t = n.tagName;
+          if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n; while ((n = w.nextNode())) translateNode(n);
+    if (document.title) { var nt = tr(document.title); if (nt !== document.title) document.title = nt; }
+  } catch(e) {}
+  busy = false;
+}
+function applyAll(){ walk(document.documentElement); refreshBtn(); }
+/* ---- toggle button ---- */
+var btn = null;
+function refreshBtn(){
+  if (!btn) return;
+  btn.innerHTML = (lang === 'en')
+    ? '<b style="color:#ffe95a">EN</b><span style="opacity:.55"> | 繁中</span>'
+    : '<span style="opacity:.55">EN | </span><b style="color:#ffe95a">繁中</b>';
+}
+function makeBtn(){
+  if (document.getElementById('hkg-lang-toggle')) { btn = document.getElementById('hkg-lang-toggle'); return; }
+  btn = document.createElement('button');
+  btn.id = 'hkg-lang-toggle';
+  btn.setAttribute('aria-label', 'Language / 語言');
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  btn.addEventListener('click', function(ev){
+    ev.stopPropagation(); ev.preventDefault();
+    lang = (lang === 'en') ? 'zh' : 'en';
+    try { localStorage.setItem(KEY, lang); } catch(e) {}
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+    applyAll();
+  });
+  (document.body || document.documentElement).appendChild(btn);
+  refreshBtn();
+}
+function init(){
+  document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+  makeBtn();
+  walk(document.documentElement);
+  var mo = new MutationObserver(function(muts){
+    if (busy) return;
+    for (var i = 0; i < muts.length; i++){
+      var mu = muts[i];
+      if (mu.type === 'childList'){
+        mu.addedNodes.forEach(function(n){ walk(n); });
+      } else if (mu.type === 'characterData'){
+        translateNode(mu.target);
+      } else if (mu.type === 'attributes'){
+        translateNode(mu.target);
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 'en' || l === 'zh'){ lang = l; try { localStorage.setItem(KEY, lang); } catch(e) {} applyAll(); } }, tr: tr };
+})();
+
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>代課風雲：課室保衛戰 | Substitute Teacher: Classroom Chaos - hkgames.fun</title>

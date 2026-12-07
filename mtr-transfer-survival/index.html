@@ -1,6 +1,172 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>
+/* hkgames.fun EN <-> Cantonese toggle (injected) */
+(function(){
+"use strict";
+var DICT = [["${diffLabel}·${stName}人間兵器","${diffLabel} · ${stName} Human Weapon"],["${diffLabel}·${stName}零碰撞傳說","${diffLabel} · ${stName} Zero-Collision Legend"],["${holderTag}簽發日期：${today} ｜ @hkgames.fun","${holderTag}Issue date: ${today} | @hkgames.fun"],["${s.coffeeSpilled} 杯","${s.coffeeSpilled} cups"],["${s.dodged} 位乘客","${s.dodged} passengers"],["${s.endlessScore} 分（生存 ${world.timeElapsed.toFixed(1)} 秒）","${s.endlessScore} pts (survived ${world.timeElapsed.toFixed(1)}s)"],["${s.scoldedCount} 人","${s.scoldedCount} people"],["${stName}人潮受害者","${stName} Crowd Victim"],["${stName}人肉推土機","${stName} Human Bulldozer"],["${stName}極速轉車達人","${stName} Speed Transfer Master"],["2點精神+雨漬","2 spirit + puddle"],["3D立體大圓柱迷宮","3D Giant Pillar Maze"],["3D立體大圓柱體","3D Giant Pillars"],["5點精神值","5 spirit points"],["8:45遲到地獄","8:45 Late-for-Work Hell"],["⏳ 正在讀取${lbFilter.daily? '今日挑戰榜': '雲端榜'}...","⏳ Loading [${STATIONS[lbFilter.station].name} | ${DIFFICULTIES[lbFilter.difficulty].shortLabel}] ${lbFilter.daily? 'Daily Challenge Board': 'Cloud Board'}..."],["Default 標準直路","Default — Standard Straight Corridor"],["Default 標準直路長廊","Default — Standard Straight Corridor"],["Dolly Swimming Pool · 水球賽","Dolly Swimming Pool · Water Polo Match"],["ℹ️ 未輸入 Username，本次無盡模式成績未上傳至雲端排行榜（返回選單輸入名稱即可永久上榜）","ℹ️ No username entered — this Endless Mode score was not uploaded to the cloud leaderboard (enter a name in the menu to get on the board permanently)"],["⏱️ ${world.timeLeft.toFixed(1)}s | 🚆 進度 ${pct}%","⏱️ ${world.timeLeft.toFixed(1)}s | 🚆 Progress ${pct}%"],["⏱️ 選擇遊戲模式 (GAME MODE)","⏱️ Select Game Mode (GAME MODE)"],["⏳ 技能冷卻 ${p.skillCooldown.toFixed(1)}s","⏳ Skill cooldown ${p.skillCooldown.toFixed(1)}s"],["⏳ 正在計算今日挑戰...","⏳ Calculating today's challenge..."],["⏳ 正在連線至 Cloudflare 雲端排行榜...","⏳ Connecting to the Cloudflare cloud leaderboard..."],["⏳ 準備起跑！","⏳ Get ready!"],["⏳ 讀取中...","⏳ Loading..."],["⏸ 已暫停 PAUSED","⏸ PAUSED"],["▲ 上行：行左面加速","▲ Up: walk on the left to speed up"],["▶ 拍八達通入閘！","▶ Tap your Octopus and go through!"],["▼ 下行：行左面加速","▼ Down: walk on the left to speed up"],["◆ 繁忙時間街機版","◆ Rush Hour Arcade Edition"],["☁️ 「${world.username}」在的雲端最高紀錄為 ${res.bestScore} 分（已保留最佳成績）","☁️ '${world.username}'s cloud best on [${world.station.name} | ${world.diff.shortLabel}] is ${res.bestScore} pts (best score kept)"],["☁️ 支援雲端排行榜","☁️ Cloud leaderboard supported"],["☁️ 正在將「${world.username}」的成績上傳至雲端排行榜...","☁️ Uploading '${world.username}'s score on [${world.station.name} | ${world.diff.shortLabel}] to the cloud leaderboard..."],["☁️ 雲端同步（共 ${entries.length} 人）","☁️ Cloud synced (${entries.length} players)"],["☁️ 📅 「${world.username}」在今日挑戰榜的最高紀錄為 ${res.bestScore} 分（已保留最佳成績）","☁️ 📅 '${world.username}'s best on today's challenge board is ${res.bestScore} pts (best score kept)"],["★ 官方認證 ★","★ Officially Certified ★"],["★咖啡高踭鞋OL","★Coffee High-Heels Office Lady"],["★港鐵職員","★MTR Staff"],["☕ 撞跌外賣咖啡","☕ Knocked over takeaway coffee"],["☕ 維多利茶餐廳","☕ Victary Cha Chaan Teng"],["♾️ 無盡地獄挑戰","♾️ Endless Hell Challenge"],["⚠️ 雲端連線異常（已暫存於本機快取，請確認 Cloudflare /api/leaderboard 已綁定 KV）","⚠️ Cloud connection error (cached locally for now — check that Cloudflare /api/leaderboard has KV bound)"],["⚠️阿叔!","⚠️Uncle!"],["⚡ 扶手電梯行左面加速！","⚡ Walk on the left of the escalator to speed up!"],["⚡ 極速衝刺中！","⚡ Sprinting at top speed!"],["⚡ 衝線通關結果","⚡ Finish-Line Results"],["⛴ 維多利碼頭 · 往長洲","⛴ Victary Pier · to Cheung Chau"],["✅ 今日已挑戰 · 聽日再嚟","✅ Challenged today · come back tomorrow"],["✅ 已永久記錄於雲端榜！(${world.timeElapsed.toFixed(1)}s ｜ 撞倒 ${world.stats.scoldedCount} 人 ｜ ${SKIN_NAMES[world.skin]})","✅ Permanently recorded on the [${world.station.name} | ${world.diff.shortLabel}] cloud board! (${world.timeElapsed.toFixed(1)}s | knocked down ${world.stats.scoldedCount} people | ${SKIN_NAMES[world.skin]})"],["✅ 已複製港鐵生存戰績文字到剪貼簿！","✅ MTR Survival results copied to clipboard!"],["✅ 無盡模式將永久記入雲端榜","✅ Endless Mode scores are permanently recorded on the cloud board"],["✅ 📅 今日挑戰完成！已記錄於今日挑戰榜！(${world.timeElapsed.toFixed(1)}s ｜ 撞倒 ${world.stats.scoldedCount} 人 ｜ ${SKIN_NAMES[world.skin]})","✅ 📅 Daily challenge complete! Recorded on the [${world.station.name} | ${world.diff.shortLabel}] daily challenge board! (${world.timeElapsed.toFixed(1)}s | knocked down ${world.stats.scoldedCount} people | ${SKIN_NAMES[world.skin]})"],["✍️ 維多利公園遊客簽名板","✍️ Victary Park Visitor Signature Board"],["✕ 選單","✕ Menu"],["✕ 關閉","✕ Close"],["✨ 職員技能就緒 [按E]","✨ Staff skill ready [Press E]"],["❗睇緊手機","❗On the phone"],["「你嘅走位快過東鐵綫頭等車廂搶位阿叔，全港轉車站任你橫行！」","'Your footwork is faster than the uncles fighting for first-class seats on the East Rail Line — every interchange station in Hong Kong is yours to roam!'"],["「眼白白睇住車門喺面前關上，老細個 WhatsApp 已經響緊……」","'You watched the doors close right in front of you, and your boss's WhatsApp is already buzzing…'"],["「絲滑切線零碰撞衝上月台，連站務員都想頒張感謝狀俾你！」","'Silky lane changes and zero collisions all the way to the platform — even the station staff want to give you a certificate of thanks!'"],["「行兩步就被低頭族同拖喼客夾擊，建議早兩個鐘出門口。」","'Pincered by phone zombies and suitcase-draggers every two steps — leave home two hours earlier.'"],["「返工時間成功喺人海殺出一條血路，準時打卡無難度！」","'You carved a bloody path through the rush-hour sea of people — clocking in on time is no problem!'"],["「雖然沿途俾人鬧咗幾句，但最終成功趕上尾班轉車門！」","'You got scolded a few times on the way, but you made the last transfer door in the end!'"],["上落扶手電梯修羅場","Escalator Battlefield"],["上落扶手電梯陣","Escalator Formation"],["中學生阿軒","Student Ah Hin"],["中環站","Central Station"],["中等模式","Normal Mode"],["主動技能 [E]：3秒 3米內無人可靠近（路人彈飛）","Active skill [E]: for 3s nobody can come within 3 metres (passers-by bounce off)"],["乘天星渡輪 · 搶包山大作戰","Ride the Star Ferry · Bun Scramble Battle"],["九龍城豪華餅店","Kowloon City Luxury Bakery"],["九龍塘站","Kowloon Tong Station"],["九龍站","Kowloon Station"],["九龍站上蓋商場人流如鯽！轉車長廊同北角一樣係標準直路，拖喼客同掃貨客交錯，高速切線先衝到去機場快綫月台！","The mall above Kowloon Station is packed like sardines! The transfer corridor is a standard straight like North Point, with suitcase-draggers and shoppers weaving through — change lanes at high speed to reach the Airport Express platform!"],["企右面 (勿阻) ▶","Stand on the right (don't block) ▶"],["企右面、行左面","Stand right, walk left"],["何文田山上轉車站！長廊採用北角式標準直路設計，街坊學生人潮不斷，純粹直路無機關，高速切線直達屯馬綫月台！","Ho Man Tin, the hillside interchange! The corridor uses the North Point-style standard straight design, with endless streams of neighbours and students — pure straight road, no gimmicks, high-speed lane changes straight to the Tuen Ma Line platform!"],["何文田站","Ho Man Tin Station"],["俾人鬧到狗血淋頭嘅${stName}路障","The much-scolded ${stName} roadblock"],["借過借過！","Excuse me, coming through!"],["借過唔該！+1","Excuse me please! +1"],["假日閒逛","Holiday Stroll"],["全港最旺轉車站！旺角長廊人山人海，採用北角式標準直路設計，波鞋街同女人街人潮夾擊，高速穿梭先唔會遲到！","Hong Kong's busiest interchange! Mong Kok's corridor is a sea of people with the North Point-style standard straight design — crowds from Sneakers Street and Ladies' Market close in from both sides; weave through at high speed or you'll be late!"],["全螢幕畫面 ＋ 左下虛擬搖桿移動 ｜ 右下跳躍／衝刺／技能掣","Fullscreen + bottom-left virtual joystick to move | bottom-right jump/sprint/skill buttons"],["八達通自動增值","Octopus Auto Reload"],["公園東北角 · 留低到此一遊","NE corner of the park · leave a 'I was here'"],["出前一丁 麻油味","Demae Iccho — Sesame Oil Flavour"],["切線與基礎跑速 +12%","Lane-change & base run speed +12%"],["切線與跑速最快","Fastest lane changes & run speed"],["創作者：@hkgames.fun","Creator: @hkgames.fun"],["北角站","North Point Station"],["北角站（Default 標準直路）：","North Point Station (Default — Standard Straight Corridor):"],["南大道分站 · 香滑軟雪糕","South Avenue Branch · Silky Soft Serve"],["南昌站","Nam Cheong Station"],["南昌站深水埗人潮湧動！轉車長廊採用北角式標準直路設計，黃金電腦商場掃貨客夾擊，高速切線先衝到月台！","Nam Cheong, where Sham Shui Po crowds surge! The transfer corridor uses the North Point-style standard straight design, with Golden Computer Arcade shoppers closing in — change lanes at high speed to reach the platform!"],["去迪士尼必經嘅夢幻轉車站！拖住小朋友同米奇行李嘅遊客滿場，長廊採用北角式標準直路，開心人潮中高速切線！","The dreamy interchange on the way to Disneyland! Tourists dragging kids and Mickey luggage fill the hall, the corridor is a North Point-style standard straight — change lanes at high speed through the happy crowds!"],["各項能力均衡","Balanced in every stat"],["唔識排隊定唔識睇路？","Can't you queue, or can't you watch where you're going?"],["喂！盲㗎你？！","Hey! Are you blind?!"],["單車人＋排球人＋招牌","Cyclists + volleyball players + signs"],["單車少女 Kay","Cyclist Girl Kay"],["單車手阿豪","Cyclist Ah Ho"],["嘟一聲 輕鬆轉車","One beep — easy transfer"],["四線超級轉車站！專屬雙向「▲ 上行 / ▼ 下行扶手電梯」登場，記緊「企右面，行左面」搶位加速！","A four-line super interchange! Exclusive two-way '▲ Up / ▼ Down escalators' — remember 'stand right, walk left' to grab a spot and speed up!"],["困難地獄","Hard Hell"],["外籍傭工姐姐","Domestic Helper"],["外賣單車仔細B","Delivery Cyclist Sai B"],["大圍係屯馬綫關鍵轉車站！踩單車返嚟嘅街坊同東鐵人潮交匯，長廊沿用北角式標準直路，純粹鬥快鬥反應！","Tai Wai is the key Tuen Ma Line interchange! Neighbours cycling home meet the East Rail crowds; the corridor keeps the North Point-style standard straight — a pure contest of speed and reflexes!"],["大圍站","Tai Wai Station"],["太子站","Prince Edward Station"],["太子站係老牌雙線轉車站！長廊採用北角式標準直路設計，花墟同金魚街人潮湧入，純粹直路鬥反應，唔好撞親人哋盆花！","Prince Edward is a classic two-line interchange! The corridor uses the North Point-style standard straight design, with Flower Market and Goldfish Street crowds pouring in — pure straight-road reflexes; don't knock over anyone's flowers!"],["學生妹阿晴","Schoolgirl Ah Ching"],["密集S型跨欄陣","Dense S-Curve Hurdle Formation"],["小心熱咖啡！","Watch out for hot coffee!"],["尖沙咀站","Tsim Sha Tsui Station"],["尖沙咀轉尖東嘅傳說級長廊！遊客拖喼海港城掃貨，長廊沿用北角式標準直路設計，行到腳軟都要保持高速切線！","The legendary Tsim Sha Tsui to East Tsim Sha Tsui corridor! Tourists drag suitcases to Harbour City; the corridor keeps the North Point-style standard straight design — keep changing lanes at high speed even when your legs give out!"],["已選：${st.name}（${st.subtitle}）","Selected: ${st.name} (${st.subtitle})"],["已選：北角站（Default 標準直路）","Selected: North Point Station (Default — Standard Straight Corridor)"],["平日返工","Weekday Commute"],["往東涌綫 / 屯馬綫 ▶▶","To Tung Chung Line / Tuen Ma Line ▶▶"],["往東涌綫 / 機場快綫 ▶▶","To Tung Chung Line / Airport Express ▶▶"],["往東涌綫 / 迪士尼綫 ▶▶","To Tung Chung Line / Disneyland Resort Line ▶▶"],["往東鐵綫 / 南港島綫 ▶▶","To East Rail Line / South Island Line ▶▶"],["往東鐵綫 / 屯馬綫 ▶▶","To East Rail Line / Tuen Ma Line ▶▶"],["往東鐵綫 / 觀塘綫 ▶▶","To East Rail Line / Kwun Tong Line ▶▶"],["往港島綫 / 將軍澳綫 ▶▶","To Island Line / Tseung Kwan O Line ▶▶"],["往港島綫 / 荃灣綫 ▶▶","To Island Line / Tsuen Wan Line ▶▶"],["往港島綫 Island Line ▶▶","To Island Line ▶▶"],["往維他利島 Victary Island (老虎山 Tiger Hill) ▶▶","To Victary Island (Tiger Hill) ▶▶"],["往荃灣綫 / 屯馬綫 ▶▶","To Tsuen Wan Line / Tuen Ma Line ▶▶"],["往荃灣綫 / 屯馬綫（尖東） ▶▶","To Tsuen Wan Line / Tuen Ma Line (East Tsim Sha Tsui) ▶▶"],["往荃灣綫 / 東涌綫 ▶▶","To Tsuen Wan Line / Tung Chung Line ▶▶"],["往荃灣綫 / 觀塘綫 ▶▶","To Tsuen Wan Line / Kwun Tong Line ▶▶"],["往觀塘綫 / 將軍澳綫 ▶▶","To Kwun Tong Line / Tseung Kwan O Line ▶▶"],["往觀塘綫 / 屯馬綫 ▶▶","To Kwun Tong Line / Tuen Ma Line ▶▶"],["往觀塘綫 / 荃灣綫 ▶▶","To Kwun Tong Line / Tsuen Wan Line ▶▶"],["往金鐘 1分鐘","To Admiralty — 1 min"],["急乜鬼啫你！","What's the rush?!"],["成功登車 (${world.timeElapsed.toFixed(1)} 秒)","Boarded successfully (${world.timeElapsed.toFixed(1)}s)"],["成杯熱咖啡倒晒落我度！","You spilled a whole cup of hot coffee on me!"],["技能","Skill"],["技能:3秒3m彈走","Skill: 3s 3m knockback field"],["持證人：${world.username} ｜","Holder: ${world.username} |"],["排球妹小琳","Volleyball Girl Siu Lam"],["揹大書包中學生","Student with a Huge Schoolbag"],["撞爛我部 iPhone 你賠呀？","You broke my iPhone — are you paying for it?"],["撳 ▶ 繼續掣 或 P 鍵繼續","Press the ▶ Resume button or the P key to continue"],["操作：","Controls:"],["新鮮出爐 · 酥皮蛋撻西餅","Fresh from the oven · flaky egg tarts & pastries"],["新鮮出爐酥皮蛋撻","Freshly baked flaky egg tarts"],["方向鍵 / WASD 移動 ｜ 空白鍵 跳躍 ｜ Shift 衝刺 ｜ E 鍵發動職員技能","Arrow keys / WASD to move | Space to jump | Shift to sprint | E for staff skill"],["早鳥優惠 75折","Early Bird 25% Off"],["旺角站","Mong Kok Station"],["晨運陳伯","Morning-Exercise Uncle Chan"],["暫停","Pause"],["暫停 / 繼續 (P)","Pause / Resume (P)"],["朝早7:15-8:15出閘","Exiting 7:15–8:15 in the morning"],["未輸入（不計入排行榜）","Not entered (not counted on the leaderboard)"],["未輸入（不計入雲端榜）","Not entered (not counted on the cloud board)"],["東涌屯馬雙線轉車長廊","Tung Chung–Tuen Ma Two-Line Transfer Corridor"],["東涌機場快綫轉車長廊","Tung Chung–Airport Express Transfer Corridor"],["東涌迪士尼轉車長廊","Tung Chung–Disneyland Transfer Corridor"],["東鐵屯馬雙線轉車長廊","East Rail–Tuen Ma Two-Line Transfer Corridor"],["東鐵觀塘大直路轉線大堂！廣闊直路擠滿趕車學生、拖喼掃貨客與擔遮途人，考驗極限高速穿梭！","The East Rail–Kwun Tong big-straight transfer hall! The wide straight is packed with rushing students, suitcase shoppers and umbrella-carriers — the ultimate high-speed weaving test!"],["東鐵轉線大直路","East Rail Transfer Big Straight"],["柱體盲點伏擊","Pillar Blind-Spot Ambush"],["榮獲稱號：","Title awarded: [${rankTitle}]"],["標準平衡型","Standard Balanced Type"],["橘貓「波子」","Orange Cat 'Bozi'"],["機場快綫總站大堂！拖住行李箱趕飛機嘅旅客滿場飛，長廊沿用北角式標準直路，純粹鬥快鬥反應，唔好撞冧人哋個喼！","The Airport Express terminus hall! Travellers dragging suitcases to catch flights zoom everywhere; the corridor keeps the North Point-style standard straight — pure speed and reflexes; don't topple anyone's suitcase!"],["欣澳站","Sunny Bay Station"],["每個車站 × 每個難度獨立計算","Counted separately for each station × each difficulty"],["油塘站","Yau Tong Station"],["油塘站係將軍澳綫入市區嘅門戶！長廊沿用北角式標準直路，返工人潮高速流動，純粹鬥快，唔好俾人潮沖散！","Yau Tong is the Tseung Kwan O Line's gateway to the city! The corridor keeps the North Point-style standard straight, with commuter crowds flowing fast — pure speed; don't get swept away by the crowd!"],["油麻地站","Yau Ma Tei Station"],["油麻地老街坊轉車站！廟街同果欄人潮湧入長廊，北角式標準直路無額外機關，純粹考驗你喺人縫之間嘅切線反應！","Yau Ma Tei, the old-neighbourhood interchange! Temple Street and fruit-market crowds pour into the corridor; the North Point-style standard straight has no extra gimmicks — a pure test of your lane-changing reflexes in the gaps between people!"],["波子","Bozi"],["波牛阿傑","Volleyball Bro Ah Kit"],["海濱海球賽 · 熱血殺球對決","Seaside Volleyball · Fiery Spike Showdown"],["海濱排球賽 · 熱血殺球對決","Seaside Volleyball · Fiery Spike Showdown"],["港島將軍澳雙線轉車長廊","Island–Tseung Kwan O Two-Line Transfer Corridor"],["港島心臟地帶超級轉車站！中環長廊採用北角式標準直路設計，純粹直路無額外路障，西裝友人潮湧動，考驗反應與高速連續切線！","The super interchange at the heart of Hong Kong Island! Central's corridor uses the North Point-style standard straight design — pure straight road, no extra obstacles, with suited crowds surging; a test of reflexes and rapid lane changes!"],["港島荃灣雙線轉車長廊","Island–Tsuen Wan Two-Line Transfer Corridor"],["港鐵生存委員會","MTR Survival Committee"],["港鐵站務員阿明","MTR Station Staff Ah Ming"],["港鐵維修員","MTR Maintenance Worker"],["港鐵轉車生存戰","MTR Transfer Survival"],["港鐵轉車生存戰 | MTR Transfer Survival (16-Bit Edition)","MTR Transfer Survival | MTR Transfer Survival (16-Bit Edition)"],["澀得起 就係我","Shibuya-kei, that's me"],["炭火臘味煲仔飯 · 鑊氣十足","Charcoal Claypot Rice with Cured Meats · Full of Wok Hei"],["無限精神值","Unlimited Spirit"],["現代黑白大堂！場內豎立多根立體「3D 巨大圓柱體」，柱後隨時走出低頭族與擔遮客，考驗預判！","A modern black-and-white hall! Giant 3D pillars stand around the hall, and phone zombies and umbrella-carriers can step out from behind them at any time — test your anticipation!"],["白領小姐 Coco","Office Lady Coco"],["睇路啦後生仔！","Watch where you're going, youngster!"],["簡單模式","Easy Mode"],["精神值：${fullHearts}${emptyHearts}","Spirit: ${fullHearts}${emptyHearts}"],["精神值：∞ 無限命","Spirit: ∞ Unlimited Lives"],["紅磡大站東鐵屯馬交匯！過海人潮同理工學生夾擊，長廊採用北角式標準直路，純粹直路鬥反應，趕頭班車就靠呢段！","Hung Hom, the big East Rail–Tuen Ma hub! Cross-harbour crowds and PolyU students close in; the corridor uses the North Point-style standard straight — pure reflexes; catching the first train depends on this stretch!"],["紅磡站","Hung Hom Station"],["純粹高速切線","Pure high-speed lane changes"],["細佬樂樂","Little Brother Lok Lok"],["經典港島綫／將軍澳綫轉車長廊（Default 模式），純粹直路無額外路障，考驗反應與高速連續切線！","The classic Island Line / Tseung Kwan O Line transfer corridor (Default mode) — pure straight road, no extra obstacles; a test of reflexes and rapid high-speed lane changes!"],["經典港島綫／將軍澳綫轉車長廊，無額外機關干擾，考驗純粹反應與高速連續切線！","The classic Island Line / Tseung Kwan O Line transfer corridor, with no extra gimmicks — a test of pure reflexes and rapid high-speed lane changes!"],["維他利島 · 懷舊零食汽水","Victary Island · Nostalgic Snacks & Soda"],["維他利島地標地鐵站！站內掛滿茶餐廳、雪糕車、碼頭與龍灣唐樓建築廣告，更有單車人、排球人及島民街坊穿梭月台！","Victary Island's landmark MTR station! The station is covered in ads for cha chaan tengs, ice-cream trucks, the pier and Lung Wan Tong Lau, with cyclists, volleyball players and island neighbours crossing the platforms!"],["維他利島聯動地鐵站","Victary Island Crossover MTR Station"],["維他利島聯動大堂","Victary Island Crossover Hall"],["維他檸檬茶","Vita Lemon Tea"],["維修","Maintenance"],["維修圍欄大幅增加","Much more maintenance fencing"],["維修圍欄密集陣","Dense Maintenance Fence Formation"],["繼續","Continue"],["美孚站","Mei Foo Station"],["美孚長途轉車通道！沿途維修圍欄大幅增加，黃黑圍欄交錯封路，必須頻密 S 型切線或跨欄跳躍！","Mei Foo's long-distance transfer passage! Maintenance fencing increases sharply along the way, with yellow-and-black fences criss-crossing the path — you'll need frequent S-curve lane changes or hurdle jumps!"],["老虎山站","Tiger Hill Station"],["荃灣東涌雙線轉車長廊","Tsuen Wan–Tung Chung Two-Line Transfer Corridor"],["荃灣綫轉尖東長廊","Tsuen Wan Line to East Tsim Sha Tsui Corridor"],["荃灣觀塘雙線轉車長廊","Tsuen Wan–Kwun Tong Two-Line Transfer Corridor"],["荔景山上轉車站！長廊採用北角式標準直路設計，葵涌街坊人潮不斷，純粹直路無機關，考驗高速連續切線！","Lai King, the hillside interchange! The corridor uses the North Point-style standard straight design, with a constant stream of Kwai Chung neighbours — pure straight road, no gimmicks; a test of rapid high-speed lane changes!"],["荔景站","Lai King Station"],["行快兩步啦阻住晒！","Walk faster — you're blocking everyone!"],["衝入最右邊終點車廂","Dash into the rightmost end carriage"],["衝刺","Sprint"],["衝線失敗 (車門已關)","Missed the train (doors closed)"],["被動:路人主動迴避","Passive: passers-by dodge you"],["觀塘將軍澳雙線轉車長廊","Kwun Tong–Tseung Kwan O Two-Line Transfer Corridor"],["觀塘屯馬雙線轉車長廊","Kwun Tong–Tuen Ma Two-Line Transfer Corridor"],["觀塘荃灣雙線轉車長廊","Kwun Tong–Tsuen Wan Two-Line Transfer Corridor"],["調景嶺站","Tiu Keng Leng Station"],["調景嶺雙線轉車站！將軍澳新市鎮人潮湧動，長廊採用北角式標準直路設計，純粹直路鬥反應，學生人潮考驗切線！","Tiu Keng Leng, the two-line interchange! Tseung Kwan O new-town crowds surge; the corridor uses the North Point-style standard straight design — pure reflexes, with student crowds testing your lane changes!"],["買餸芬姐","Grocery-Shopping Sister Fan"],["趕去投胎呀？！","Rushing to be reincarnated?!"],["趕返工西裝友","Suit Guy Rushing to Work"],["趕返工陳生","Mr Chan Rushing to Work"],["跨線人潮＋擔遮客","Cross-line crowds + umbrella-carriers"],["跳躍","Jump"],["跳躍滯空時間 +18%","Jump airtime +18%"],["跳躍滯空更長","Longer jump airtime"],["載入中...","Loading..."],["輸入 Username 永久記分 (唔入都玩得)","Enter a username for permanent scores (optional)"],["返回","Back"],["返回 hkgames.fun 主頁","Back to the hkgames.fun home page"],["返回選單","Back to Menu"],["返工前醫肚首選","Top pre-work breakfast pick"],["金鐘站","Admiralty Station"],["鑽石山站","Diamond Hill Station"],["長按或點擊下方按鈕下載高畫質證書，分享至 Threads / IG 比拼！","Long-press or tap the button below to download the HD certificate and share it on Threads / IG to compete!"],["閃避 ${world.stats.dodged} 人","Dodged ${world.stats.dodged} people"],["開局自帶 1 次免費防撞護盾","Starts with 1 free anti-collision shield"],["開局自帶1護盾","Starts with 1 shield"],["開關 8-bit 音效","Toggle 8-bit sound"],["青衣站","Tsing Yi Station"],["青衣站機場快綫不停站但人潮照樣勁！長廊沿用北角式標準直路，青衣城掃貨客同機場員工交錯，高速穿梭鬥反應！","The Airport Express doesn't stop at Tsing Yi, but the crowds are just as fierce! The corridor keeps the North Point-style standard straight, with Maritime Square shoppers and airport staff weaving through — weave at high speed and test your reflexes!"],["靜音","Mute"],["音效開","Sound On"],["預備起跑！閃避低頭族與咖啡客，全速衝向目標！","On your marks! Dodge phone zombies and coffee-carriers and sprint to the goal at full speed!"],["顯示/隱藏虛擬搖桿","Show/hide virtual joystick"],["香港地鐵生存能力檢定證書","Hong Kong Metro Survival Ability Certificate"],["香港站","Hong Kong Station"],["高踭鞋嚟喇讓開！","High heels coming through — move!"],["高踭鞋＋熱咖啡：路人高機率主動迴避讓路","High heels + hot coffee: passers-by very likely dodge out of your way"],["鰂魚涌站","Quarry Bay Station"],["鰂魚涌轉車長廊出名長到懷疑人生！同北角一樣係標準直路設計，太古坊西裝人潮湧動，長直路最考驗耐力同反應！","Quarry Bay's transfer corridor is famously long enough to make you question life! Same standard straight design as North Point, with Taikoo Place suited crowds surging — the long straight is the ultimate test of stamina and reflexes!"],["龍灣唐樓 · 絲襪奶茶菠蘿油","Lung Wan Tong Lau · Milk Tea & Pineapple Bun with Butter"],["龍灣商店街 · 招牌酸辣米線","Lung Wan Shopping Street · Signature Hot & Sour Rice Noodles"],["🍜 龍灣米線風雲","🍜 Lung Wan Rice Noodle Saga"],["🍦 富豪雪糕車","🍦 Mister Softee Truck"],["🍲 廟街煲仔飯","🍲 Temple Street Claypot Rice"],["🎒 差啲趕唔切尾班車！","🎒 Nearly missed the last train!"],["🎓 書包好重呀！","🎓 My schoolbag is so heavy!"],["🎧 AirPods降噪！免疫一次鬧交","🎧 AirPods noise cancelling! Immune to one scolding"],["🏃 成功閃避路人","🏃 Dodged a passer-by"],["🏃 背心跑友加速！","🏃 Vest runner speeds up!"],["🏆 ${world.stats.endlessScore}分  |  ⏱️ ${world.timeElapsed.toFixed(1)}s  |  💥 撞${world.stats.scoldedCount}人","🏆 ${world.stats.endlessScore} pts  |  ⏱️ ${world.timeElapsed.toFixed(1)}s  |  💥 knocked ${world.stats.scoldedCount} people"],["🏆 今日挑戰榜","🏆 Daily Challenge Board"],["🏆 排行榜","🏆 Leaderboard"],["🏆 查看本關雲端榜","🏆 View this level's cloud board"],["🏆 無盡地獄挑戰 — 雲端排行榜","🏆 Endless Hell Challenge — Cloud Leaderboard"],["🏆 無盡模式總分","🏆 Endless Mode Total Score"],["🏊 多利游泳池","🏊 Dolly Swimming Pool"],["🏐 唔會跌地！","🏐 It won't hit the floor!"],["🏐 好波！接住呀！","🏐 Great ball! Catch it!"],["🏐 維多利海濱排球場","🏐 Victary Seaside Volleyball Court"],["🏝️ 維他利島 VICTARY ISLAND 廣告","🏝️ Victary Island VICTARY ISLAND Ad"],["🏮 龍灣士多辦館","🏮 Lung Wan Store & Grocery"],["🐈 喵嗚～","🐈 Meow~"],["🐯 老虎山","🐯 Tiger Hill"],["🐯 老虎山 Tiger Hill","🐯 Tiger Hill"],["👜 嘟！八達通餘額充足！","👜 Beep! Octopus balance sufficient!"],["👤 出戰角色 / 難度","👤 Character / Difficulty"],["👤 選擇轉車角色 (CHARACTER)","👤 Select Transfer Character (CHARACTER)"],["👮 3m開路力場 ${p.skillTimer.toFixed(1)}s","👮 3m path-clearing field ${p.skillTimer.toFixed(1)}s"],["👮 站務員開路！3米內請勿靠近！(3s)","👮 Staff clearing the way! Keep 3 metres clear! (3s)"],["👴 公園簽名板簽咗未？","👴 Signed the park signature board yet?"],["💥 撞倒途人次數","💥 Passers-by Knocked Down"],["💥 睇我殺波！","💥 Watch my spike!"],["💦 踩中水漬打滑！","💦 Slipped on a puddle!"],["💼 仲有30秒就遲到啦！","💼 Only 30 seconds from being late!"],["💾 本機快取模式（共 ${entries.length} 人）","💾 Local cache mode (${entries.length} players)"],["📅 今日挑戰 (DAILY LINE CHALLENGE)","📅 Daily Challenge (DAILY LINE CHALLENGE)"],["📅 今日挑戰榜：【${stObj.name} ｜ ${diffObj.shortLabel}】（${lbFilter.daily}）","📅 Daily Challenge Board: [${stObj.name} | ${diffObj.shortLabel}] (${lbFilter.daily})"],["📅 開始今日挑戰（無盡模式）","📅 Start Today's Challenge (Endless Mode)"],["📋 複製戰績戰報","📋 Copy Results Report"],["📍 挑戰轉車站","📍 Challenge Interchange Station"],["📍 目前檢視：【${stObj.name} ｜ ${diffObj.shortLabel}】無盡地獄排行榜","📍 Now viewing: [${stObj.name} | ${diffObj.shortLabel}] Endless Hell Leaderboard"],["📍 目前檢視：【北角站 ｜ 中等模式】無盡排行榜","📍 Now viewing: [North Point Station | Normal Mode] Endless Leaderboard"],["📜 港鐵生存委員會 · 官方檢定結果","📜 MTR Survival Committee · Official Assessment Result"],["📥 下載證書圖片 (PNG)","📥 Download Certificate Image (PNG)"],["📹 CAM-02｜成功上車！","📹 CAM-02 | Boarded successfully!"],["📹 CAM-02｜月台車門關閉","📹 CAM-02 | Platform doors closing"],["🔄 再跑一轉！","🔄 Run It Again!"],["🔄 刷新","🔄 Refresh"],["🔔 鈴鈴！借借唔該！","🔔 Ring ring! Excuse me, coming through!"],["🔥 尚未開始連續挑戰","🔥 Challenge streak not started yet"],["🔥 連續挑戰 ${streak} 日","🔥 ${streak}-day challenge streak"],["🔥 連續挑戰 0 日","🔥 0-day challenge streak"],["🔥 選擇繁忙程度 (DIFFICULTY)","🔥 Select Crowdedness (DIFFICULTY)"],["🔴 困難","🔴 Hard"],["🔴 困難（8:45 AM 遲到地獄）","🔴 Hard (8:45 AM Late-for-Work Hell)"],["🔴 困難（遲到地獄）","🔴 Hard (Late-for-Work Hell)"],["🕹️ 搖桿","🕹️ Joystick"],["🗺️ 更換車站/難度","🗺️ Change Station/Difficulty"],["🚆 30秒極速衝上列車","🚆 30s lightning dash onto the train"],["🚆 成功衝入車廂！車門關上，準時出發！","🚆 You made it into the carriage! Doors close, departing on time!"],["🚆 衝入列車車門！","🚆 Dashed through the train doors!"],["🚆 衝呀！！GO!","🚆 Charge!! GO!"],["🚇 ${world.station.name}（${world.diff.shortLabel}）準備開始！","🚇 ${world.station.name} (${world.diff.shortLabel}) — get ready!"],["🚇 選擇轉車站 (SELECT STATION)","🚇 Select Interchange Station (SELECT STATION)"],["🚨 請勿靠近車門！快按衝刺 (⚡ / Shift)！","🚨 Please stand back from the doors! Hit Sprint (⚡ / Shift)!"],["🚪 嘟……嘟……請勿靠近車門！（遲咗一步！）","🚪 Beep… beep… please stand back from the doors! (One step too late!)"],["🚪 被人潮擠退！(-1.5s)","🚪 Pushed back by the crowd! (-1.5s)"],["🚴 單車徑借過！","🚴 Cycle track — coming through!"],["🛍️ 買完餸返龍灣唐樓！","🛍️ Groceries done — back to Lung Wan Tong Lau!"],["🛡️ 無敵減速 ${p.invulnTimer.toFixed(1)}s","🛡️ Invincible slow-down ${p.invulnTimer.toFixed(1)}s"],["🛡️ 護盾 x${p.shield}","🛡️ Shield x${p.shield}"],["🛡️ 護盾擋下一次衝撞！","🛡️ The shield blocked a collision!"],["🛵 外賣送到！讓一讓！","🛵 Delivery's here! Make way!"],["🟡 中等","🟡 Normal"],["🟡 中等（平日正常返工）","🟡 Normal (regular weekday commute)"],["🟡 中等（平日返工）","🟡 Normal (weekday commute)"],["🟢 簡單","🟢 Easy"],["🟢 簡單（假日閒逛）","🟢 Easy (holiday stroll)"],["🥖 皇后餅店西餅","🥖 Queen's Bakery Pastries"],["🥧 熱辣蛋撻！時間 +3秒","🥧 Hot egg tart! Time +3s"],["🥧 熱辣蛋撻！精神 +1","🥧 Hot egg tart! Spirit +1"],["🥧 酥皮蛋撻！+3分","🥧 Flaky egg tart! +3 pts"],["🦺 MTR反光背心！無敵開路 3.5s","🦺 MTR reflective vest! Invincible path-clearing 3.5s"],["🦺 無敵開路 ${p.vestTimer.toFixed(1)}s","🦺 Invincible path-clearing ${p.vestTimer.toFixed(1)}s"],["🦺 請企喺黃線後面！","🦺 Please stand behind the yellow line!"],["🪪 乘客名牌:","🪪 Passenger Name Tag:"],["⚪ 鑽石山","⚪ Diamond Hill"],["⚪ 鑽石山站","⚪ Diamond Hill Station"],["🔵 金鐘站","🔵 Admiralty Station"],["🟠 北角站","🟠 North Point Station"],["🟢 美孚站","🟢 Mei Foo Station"],["🩵 九龍塘","🩵 Kowloon Tong"],["🩵 九龍塘站","🩵 Kowloon Tong Station"],["⏱️ ${world.timeLeft.toFixed(1)}s  |  🚆 進度 ${pct}%","⏱️ ${world.timeLeft.toFixed(1)}s  |  🚆 Progress ${pct}%"],["☁️ 「${world.username}」在【${world.station.name}｜${world.diff.shortLabel}】的雲端最高紀錄為 ${res.bestScore} 分（已保留最佳成績）","☁️ '${world.username}'s cloud best on [${world.station.name} | ${world.diff.shortLabel}] is ${res.bestScore} pts (best score kept)"],["☁️ 正在將「${world.username}」的【${world.station.name}｜${world.diff.shortLabel}】成績上傳至雲端排行榜...","☁️ Uploading '${world.username}'s score on [${world.station.name} | ${world.diff.shortLabel}] to the cloud leaderboard..."],["✅ 已永久記錄於【${world.station.name}｜${world.diff.shortLabel}】雲端榜！(${world.timeElapsed.toFixed(1)}s ｜ 撞倒 ${world.stats.scoldedCount} 人 ｜ ${SKIN_NAMES[world.skin]})","✅ Permanently recorded on the [${world.station.name} | ${world.diff.shortLabel}] cloud board! (${world.timeElapsed.toFixed(1)}s | knocked down ${world.stats.scoldedCount} people | ${SKIN_NAMES[world.skin]})"],["✅ 📅 今日挑戰完成！已記錄於【${world.station.name}｜${world.diff.shortLabel}】今日挑戰榜！(${world.timeElapsed.toFixed(1)}s ｜ 撞倒 ${world.stats.scoldedCount} 人 ｜ ${SKIN_NAMES[world.skin]})","✅ 📅 Daily challenge complete! Recorded on the [${world.station.name} | ${world.diff.shortLabel}] daily challenge board! (${world.timeElapsed.toFixed(1)}s | knocked down ${world.stats.scoldedCount} people | ${SKIN_NAMES[world.skin]})"],["往東涌綫 / 屯馬綫  ▶▶","To Tung Chung Line / Tuen Ma Line  ▶▶"],["往東涌綫 / 機場快綫  ▶▶","To Tung Chung Line / Airport Express  ▶▶"],["往東涌綫 / 迪士尼綫  ▶▶","To Tung Chung Line / Disneyland Resort Line  ▶▶"],["往東鐵綫 / 南港島綫  ▶▶","To East Rail Line / South Island Line  ▶▶"],["往東鐵綫 / 屯馬綫  ▶▶","To East Rail Line / Tuen Ma Line  ▶▶"],["往東鐵綫 / 觀塘綫  ▶▶","To East Rail Line / Kwun Tong Line  ▶▶"],["往港島綫 / 將軍澳綫  ▶▶","To Island Line / Tseung Kwan O Line  ▶▶"],["往港島綫 / 荃灣綫  ▶▶","To Island Line / Tsuen Wan Line  ▶▶"],["往港島綫 Island Line  ▶▶","To Island Line  ▶▶"],["往維他利島 Victary Island (老虎山 Tiger Hill)  ▶▶","To Victary Island (Tiger Hill)  ▶▶"],["往荃灣綫 / 屯馬綫  ▶▶","To Tsuen Wan Line / Tuen Ma Line  ▶▶"],["往荃灣綫 / 屯馬綫（尖東）  ▶▶","To Tsuen Wan Line / Tuen Ma Line (East Tsim Sha Tsui)  ▶▶"],["往荃灣綫 / 東涌綫  ▶▶","To Tsuen Wan Line / Tung Chung Line  ▶▶"],["往荃灣綫 / 觀塘綫  ▶▶","To Tsuen Wan Line / Kwun Tong Line  ▶▶"],["往觀塘綫 / 將軍澳綫  ▶▶","To Kwun Tong Line / Tseung Kwan O Line  ▶▶"],["往觀塘綫 / 屯馬綫  ▶▶","To Kwun Tong Line / Tuen Ma Line  ▶▶"],["往觀塘綫 / 荃灣綫  ▶▶","To Kwun Tong Line / Tsuen Wan Line  ▶▶"],["榮獲稱號：【${rankTitle}】","Title awarded: [${rankTitle}]"],["無盡模式計分，成績上「📅 今日挑戰榜」；每部裝置每日只可完成一次，每日 00:00 (HKT) 自動換下一站。","Endless Mode scoring — results go on the '📅 Daily Challenge Board'; each device can complete it once per day, and the next station unlocks automatically at 00:00 (HKT) daily."],["日挑戰：今日已記錄就唔開新局，刷新面板提示聽日再嚟。","Daily challenge: if today is already recorded, no new run starts — the panel will prompt you to come back tomorrow."],["喺主選單輸入 Username 並選擇「♾️ 無盡地獄挑戰」，即刻搶佔全港第一名！","Enter a username in the main menu and pick '♾️ Endless Hell Challenge' to grab Hong Kong's No. 1 spot!"],["返主選單撳「📅 開始今日挑戰」，完成挑戰即刻搶佔今日第一名！","Back in the main menu, press '📅 Start Today's Challenge' — finish it to grab today's No. 1 spot!"]];
+var PATTERNS = [["^✅\\ 📅\\ 今日挑戰完成！已記錄於【(.+?)｜(.+?)】今日挑戰榜！\\((.+?)s\\ ｜\\ 撞倒\\ (.+?)\\ 人\\ ｜\\ (.+?)\\)$","","✅ 📅 今日挑戰完成！已記錄於【$1｜$2】今日挑戰榜！($3s ｜ 撞倒 $4 人 ｜ $5)","✅ 📅 Daily challenge complete! Recorded on the [$1 | $2] daily challenge board! ($3s | knocked down $4 people | $5)"],["^✅\\ 已永久記錄於【(.+?)｜(.+?)】雲端榜！\\((.+?)s\\ ｜\\ 撞倒\\ (.+?)\\ 人\\ ｜\\ (.+?)\\)$","","✅ 已永久記錄於【$1｜$2】雲端榜！($3s ｜ 撞倒 $4 人 ｜ $5)","✅ Permanently recorded on the [$1 | $2] cloud board! ($3s | knocked down $4 people | $5)"],["^✅\\ 📅\\ 今日挑戰完成！已記錄於今日挑戰榜！\\((.+?)s\\ ｜\\ 撞倒\\ (.+?)\\ 人\\ ｜\\ (.+?)\\)$","","✅ 📅 今日挑戰完成！已記錄於今日挑戰榜！($1s ｜ 撞倒 $2 人 ｜ $3)","✅ 📅 Daily challenge complete! Recorded on the [$1 | $2] daily challenge board! ($3s | knocked down $4 people | $5)"],["^🚇《港鐵轉車生存戰》無盡模式生存 (.+?)s，獲得 (.+?) 分（使用：(.+?)、撞倒 (.+?) 人）！$","","🚇《港鐵轉車生存戰》無盡模式生存 $3s，獲得 $4 分（使用：$5、撞倒 $6 人）！","🚇 MTR Transfer Survival [$1 | $2] Endless Mode — survived $3s and scored $4 pts (using: $5, knocked down $6 people)!"],["^☁️\\ 「(.+?)」在【(.+?)｜(.+?)】的雲端最高紀錄為\\ (.+?)\\ 分（已保留最佳成績）$","","☁️ 「$1」在【$2｜$3】的雲端最高紀錄為 $4 分（已保留最佳成績）","☁️ '$1's cloud best on [$2 | $3] is $4 pts (best score kept)"],["^✅\\ 已永久記錄於雲端榜！\\((.+?)s\\ ｜\\ 撞倒\\ (.+?)\\ 人\\ ｜\\ (.+?)\\)$","","✅ 已永久記錄於雲端榜！($1s ｜ 撞倒 $2 人 ｜ $3)","✅ Permanently recorded on the [$1 | $2] cloud board! ($3s | knocked down $4 people | $5)"],["^🚇《港鐵轉車生存戰》成功登車 \\((.+?)s\\)（閃避 (.+?) 人、撞倒 (.+?) 人）！$","","🚇《港鐵轉車生存戰》成功登車 ($3s)（閃避 $4 人、撞倒 $5 人）！","🚇 MTR Transfer Survival [$1 | $2] Boarded successfully ($3s) (dodged $4 people, knocked down $5 people)!"],["^🏆\\ (.+?)分\\ \\ \\|\\ \\ ⏱️\\ (.+?)s\\ \\ \\|\\ \\ 💥\\ 撞(.+?)人$","","🏆 $1分  |  ⏱️ $2s  |  💥 撞$3人","🏆 $1 pts  |  ⏱️ $2s  |  💥 knocked $3 people"],["^☁️\\ 📅\\ 「(.+?)」在今日挑戰榜的最高紀錄為\\ (.+?)\\ 分（已保留最佳成績）$","","☁️ 📅 「$1」在今日挑戰榜的最高紀錄為 $2 分（已保留最佳成績）","☁️ 📅 '$1's best on today's challenge board is $2 pts (best score kept)"],["^☁️\\ 正在將「(.+?)」的【(.+?)｜(.+?)】成績上傳至雲端排行榜\\.\\.\\.$","","☁️ 正在將「$1」的【$2｜$3】成績上傳至雲端排行榜...","☁️ Uploading '$1's score on [$2 | $3] to the cloud leaderboard..."],["^☁️\\ 「(.+?)」在的雲端最高紀錄為\\ (.+?)\\ 分（已保留最佳成績）$","","☁️ 「$1」在的雲端最高紀錄為 $2 分（已保留最佳成績）","☁️ '$1's cloud best on [$2 | $3] is $4 pts (best score kept)"],["^🚇《港鐵轉車生存戰》衝線失敗（閃避 (.+?) 人、撞倒 (.+?) 人）！$","","🚇《港鐵轉車生存戰》衝線失敗（閃避 $3 人、撞倒 $4 人）！","🚇 MTR Transfer Survival [$1 | $2] Missed the train (dodged $3 people, knocked down $4 people)!"],["^([\\u4e00-\\u9fff]+站)（([A-Za-z ]+)）$","","$1（$2）","$1 ($2)"],["^(.+?)簽發日期：(.+?)\\ ｜\\ @hkgames\\.fun$","","$1簽發日期：$2 ｜ @hkgames.fun","$1Issue date: $2 | @hkgames.fun"],["^📅\\ 今日挑戰榜：【(.+?)\\ ｜\\ (.+?)】（(.+?)）$","","📅 今日挑戰榜：【$1 ｜ $2】（$3）","📅 Daily Challenge Board: [$1 | $2] ($3)"],["^⏱️\\ (.+?)s\\ \\ \\|\\ \\ 🚆\\ 進度\\ (.+?)%$","","⏱️ $1s  |  🚆 進度 $2%","⏱️ $1s  |  🚆 Progress $2%"],["^📍\\ 目前檢視：【(.+?)\\ ｜\\ (.+?)】無盡地獄排行榜$","","📍 目前檢視：【$1 ｜ $2】無盡地獄排行榜","📍 Now viewing: [$1 | $2] Endless Hell Leaderboard"],["^☁️\\ 正在將「(.+?)」的成績上傳至雲端排行榜\\.\\.\\.$","","☁️ 正在將「$1」的成績上傳至雲端排行榜...","☁️ Uploading '$1's score on [$2 | $3] to the cloud leaderboard..."],["^⏱️\\ (.+?)s\\ \\|\\ 🚆\\ 進度\\ (.+?)%$","","⏱️ $1s | 🚆 進度 $2%","⏱️ $1s | 🚆 Progress $2%"],["^【(.+?) ｜ (.+?)】今日挑戰榜暫時未有紀錄！$","","【$1 ｜ $2】今日挑戰榜暫時未有紀錄！","[$1 | $2] No daily challenge records yet!"],["^【(.+?) ｜ (.+?)】暫時未有上榜紀錄！$","","【$1 ｜ $2】暫時未有上榜紀錄！","[$1 | $2] No leaderboard records yet!"],["^(.+?)\\ 分（生存\\ (.+?)\\ 秒）$","","$1 分（生存 $2 秒）","$1 pts (survived $2s)"],["^💾\\ 本機快取模式（共\\ (.+?)\\ 人）$","","💾 本機快取模式（共 $1 人）","💾 Local cache mode ($1 players)"],["^☁️\\ 雲端同步（共\\ (.+?)\\ 人）$","","☁️ 雲端同步（共 $1 人）","☁️ Cloud synced ($1 players)"],["^🚇\\ (.+?)（(.+?)）準備開始！$","","🚇 $1（$2）準備開始！","🚇 $1 ($2) — get ready!"],["^⏳\\ 正在讀取(.+?)\\.\\.\\.$","","⏳ 正在讀取$1...","⏳ Loading [$1 | $2] $3..."],["^成功登車\\ \\((.+?)\\ 秒\\)$","","成功登車 ($1 秒)","Boarded successfully ($1s)"],["^第 (.+?) / 17 日挑戰：$","","第 $1 / 17 日挑戰：","Day $1 / 17 Challenge:"],["^👮\\ 3m開路力場\\ (.+?)s$","","👮 3m開路力場 $1s","👮 3m path-clearing field $1s"],["^🔥\\ 連續挑戰\\ (.+?)\\ 日$","","🔥 連續挑戰 $1 日","🔥 $1-day challenge streak"],["^(.+?)·(.+?)零碰撞傳說$","","$1·$2零碰撞傳說","$1 · $2 Zero-Collision Legend"],["^俾人鬧到狗血淋頭嘅(.+?)路障$","","俾人鬧到狗血淋頭嘅$1路障","The much-scolded $1 roadblock"],["^🛡️\\ 無敵減速\\ (.+?)s$","","🛡️ 無敵減速 $1s","🛡️ Invincible slow-down $1s"],["^(.+?)·(.+?)人間兵器$","","$1·$2人間兵器","$1 · $2 Human Weapon"],["^⏳\\ 技能冷卻\\ (.+?)s$","","⏳ 技能冷卻 $1s","⏳ Skill cooldown $1s"],["^已選：(.+?)（(.+?)）$","","已選：$1（$2）","Selected: $1 ($2)"],["^🦺\\ 無敵開路\\ (.+?)s$","","🦺 無敵開路 $1s","🦺 Invincible path-clearing $1s"],["^精神值：(.+?)(.+?)$","","精神值：$1$2","Spirit: $1$2"],["^🛡️\\ 護盾\\ x(.+?)$","","🛡️ 護盾 x$1","🛡️ Shield x$1"],["^(.+?)（(.+?)）：$","","$1（$2）：","$1 ($2):"],["^持證人：(.+?)\\ ｜$","","持證人：$1 ｜","Holder: $1 |"],["^閃避\\ (.+?)\\ 人$","","閃避 $1 人","Dodged $1 people"],["^榮獲稱號：【(.+?)】$","","榮獲稱號：【$1】","Title awarded: [$1]"],["^(.+?)極速轉車達人$","","$1極速轉車達人","$1 Speed Transfer Master"],["^(.+?)\\ 位乘客$","","$1 位乘客","$1 passengers"],["^(.+?)人潮受害者$","","$1人潮受害者","$1 Crowd Victim"],["^(.+?)人肉推土機$","","$1人肉推土機","$1 Human Bulldozer"],["^(.+?)\\ 杯$","","$1 杯","$1 cups"],["^(.+?)\\ 人$","","$1 人","$1 people"],["^榮獲稱號：$","","榮獲稱號：","Title awarded: [$1]"]];
+var KEY = 'hkg_lang';
+var lang = 'en';
+try { lang = localStorage.getItem(KEY) || 'en'; } catch(e) {}
+if (lang !== 'zh' && lang !== 'en') lang = 'en';
+var toEn = {}, toZh = {};
+var CJK = /[\u4e00-\u9fff]/;
+DICT.forEach(function(p){
+  /* pairs may be written [zh,en] or [en,zh]; the side containing CJK is zh.
+     If both sides contain CJK, p[0] is zh. If neither, the pair is a no-op. */
+  var zh, en;
+  if (CJK.test(p[0])) { zh = p[0]; en = p[1]; }
+  else if (CJK.test(p[1])) { zh = p[1]; en = p[0]; }
+  else return;
+  toEn[zh] = en; toZh[en] = zh;
+});
+var patEn = [], patZh = [];
+PATTERNS.forEach(function(p){
+  patEn.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[3] });
+  patZh.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[2] });
+});
+function lookup(s, map, pats){
+  if (Object.prototype.hasOwnProperty.call(map, s)) return map[s];
+  for (var i = 0; i < pats.length; i++){
+    var m = pats[i].re.exec(s);
+    if (m){
+      var out = pats[i].tpl;
+      for (var j = 1; j < m.length; j++){
+        var cap = m[j] || '';
+        /* translate captured values that are themselves dictionary entries
+           (e.g. station / character names interpolated into a sentence) */
+        if (Object.prototype.hasOwnProperty.call(map, cap)) cap = map[cap];
+        out = out.split('$' + j).join(cap);
+      }
+      return out;
+    }
+  }
+  return null;
+}
+function tr(s){
+  if (typeof s !== 'string' || !s) return s;
+  var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  if (!m) return s;
+  var core = m[2];
+  if (!core) return s;
+  var r = (lang === 'en') ? lookup(core, toEn, patEn) : lookup(core, toZh, patZh);
+  return (r === null) ? s : m[1] + r + m[3];
+}
+/* ---- canvas text ---- */
+if (window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(fn){
+    var orig = CanvasRenderingContext2D.prototype[fn];
+    if (orig && !orig.__hkg){
+      var wrapped = function(t){ arguments[0] = tr(String(t)); return orig.apply(this, arguments); };
+      wrapped.__hkg = 1;
+      CanvasRenderingContext2D.prototype[fn] = wrapped;
+    }
+  });
+}
+/* ---- alert / confirm ---- */
+if (window.alert && !window.alert.__hkg){
+  var _a = window.alert;
+  var wa = function(m){ return _a.call(window, tr(String(m))); };
+  wa.__hkg = 1; window.alert = wa;
+}
+if (window.confirm && !window.confirm.__hkg){
+  var _c = window.confirm;
+  var wc = function(m){ return _c.call(window, tr(String(m))); };
+  wc.__hkg = 1; window.confirm = wc;
+}
+/* ---- DOM ---- */
+var ATTRS = ['title','placeholder','alt','aria-label'];
+var busy = false;
+function translateNode(node){
+  if (node.nodeType === 3){
+    var v = node.nodeValue, nv = tr(v);
+    if (nv !== v) node.nodeValue = nv;
+  } else if (node.nodeType === 1){
+    if (node.id === 'hkg-lang-toggle') return;
+    var tag = node.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
+    for (var i = 0; i < ATTRS.length; i++){
+      var a = node.getAttribute && node.getAttribute(ATTRS[i]);
+      if (a){ var na = tr(a); if (na !== a) node.setAttribute(ATTRS[i], na); }
+    }
+    if (tag === 'INPUT' && (node.type === 'button' || node.type === 'submit') && node.value){
+      var nv2 = tr(node.value); if (nv2 !== node.value) node.value = nv2;
+    }
+  }
+}
+function walk(root){
+  if (!root || busy) return;
+  busy = true;
+  try {
+    translateNode(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function(n){
+        if (n.nodeType === 1){
+          if (n.id === 'hkg-lang-toggle') return NodeFilter.FILTER_REJECT;
+          var t = n.tagName;
+          if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n; while ((n = w.nextNode())) translateNode(n);
+    if (document.title) { var nt = tr(document.title); if (nt !== document.title) document.title = nt; }
+  } catch(e) {}
+  busy = false;
+}
+function applyAll(){ walk(document.documentElement); refreshBtn(); }
+/* ---- toggle button ---- */
+var btn = null;
+function refreshBtn(){
+  if (!btn) return;
+  btn.innerHTML = (lang === 'en')
+    ? '<b style="color:#ffe95a">EN</b><span style="opacity:.55"> | 繁中</span>'
+    : '<span style="opacity:.55">EN | </span><b style="color:#ffe95a">繁中</b>';
+}
+function makeBtn(){
+  if (document.getElementById('hkg-lang-toggle')) { btn = document.getElementById('hkg-lang-toggle'); return; }
+  btn = document.createElement('button');
+  btn.id = 'hkg-lang-toggle';
+  btn.setAttribute('aria-label', 'Language / 語言');
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  btn.addEventListener('click', function(ev){
+    ev.stopPropagation(); ev.preventDefault();
+    lang = (lang === 'en') ? 'zh' : 'en';
+    try { localStorage.setItem(KEY, lang); } catch(e) {}
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+    applyAll();
+  });
+  (document.body || document.documentElement).appendChild(btn);
+  refreshBtn();
+}
+function init(){
+  document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+  makeBtn();
+  walk(document.documentElement);
+  var mo = new MutationObserver(function(muts){
+    if (busy) return;
+    for (var i = 0; i < muts.length; i++){
+      var mu = muts[i];
+      if (mu.type === 'childList'){
+        mu.addedNodes.forEach(function(n){ walk(n); });
+      } else if (mu.type === 'characterData'){
+        translateNode(mu.target);
+      } else if (mu.type === 'attributes'){
+        translateNode(mu.target);
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 'en' || l === 'zh'){ lang = l; try { localStorage.setItem(KEY, lang); } catch(e) {} applyAll(); } }, tr: tr };
+})();
+
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>港鐵轉車生存戰 | MTR Transfer Survival (16-Bit Edition)</title>
@@ -6185,5 +6351,249 @@
     // Start Main Render Loop
     requestAnimationFrame(gameLoop);
   </script>
+<script>
+/* ==== hkg-howto: how-to-play pop-up (injected) ==== */
+(function () {
+  'use strict';
+  if (window.__hkgHowtoLoaded) return;
+  window.__hkgHowtoLoaded = true;
+  var CFG = {"key": "mtr", "mode": "generic", "pause": "mtr", "titleEn": "🚇 MTR Transfer Survival — How to Play", "titleZh": "🚇 港鐵轉車生存戰 — 玩法", "goalEn": "<b>🎯 Goal:</b> Race through the interchange corridor to the far platform! In <b>Time Attack</b> you have <b>30 seconds</b> — every passenger you bump into costs you <b>1.5s</b>. In <b>Endless</b>, go for the highest score you can. There's also a <b>Daily Challenge</b> station that changes every day — one completed run per day per device!", "goalZh": "<b>🎯 目標：</b>穿過轉車長廊，衝到對面月台！<b>計時模式</b>得 <b>30 秒</b>——撞到乘客會扣 <b>1.5 秒</b>；<b>無盡模式</b>就鬥高分。仲有<b>每日挑戰</b>站，每日換一個車站，每部裝置每日只可完成一次！", "controlsEn": ["🏃 <b>Move / switch lanes</b> — WASD or Arrow Keys", "🦘 <b>Jump</b> — Space", "⚡ <b>Sprint</b> — Shift", "✨ <b>Character skill</b> — E or F", "🥧 Grab <b>egg tarts</b> for +HP / +3s; a <b>hi-vis vest</b> gives 3.5s of invincible crowd-clearing", "🚇 On escalators, keep <b>LEFT</b> to speed up", "⏸ <b>Pause</b> — P", "📱 On mobile: virtual joystick + on-screen buttons"], "controlsZh": ["🏃 <b>移動／切線</b> — WASD 或方向鍵", "🦘 <b>跳躍</b> — Space", "⚡ <b>衝刺</b> — Shift", "✨ <b>角色技能</b> — E 或 F", "🥧 執<b>蛋撻</b>補血／+3 秒；執<b>反光背心</b>有 3.5 秒無敵開路", "🚇 扶手電梯行<b>左面</b>會加速", "⏸ <b>暫停</b> — P", "📱 手機：虛擬搖桿 ＋ 螢幕按鈕"], "closeEn": "🚀 Start Playing!", "closeZh": "🚀 知道喇，開波！"};
+  var SEEN_KEY = 'hkg_howto_seen_' + CFG.key;
+
+  function curLang() {
+    try {
+      if (window.HKGLang && typeof window.HKGLang.get === 'function') {
+        var l = window.HKGLang.get();
+        if (l === 'en' || l === 'zh') return l;
+      }
+    } catch (e) {}
+    try {
+      var s = localStorage.getItem('hkg_lang');
+      if (s === 'en' || s === 'zh') return s;
+    } catch (e) {}
+    return 'zh';
+  }
+  function seen() {
+    try { return !!localStorage.getItem(SEEN_KEY); } catch (e) { return true; }
+  }
+  function markSeen() {
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  }
+  function clickEl(el) { if (el) el.click(); }
+
+  /* ---------------- Water Polo: reuse the game's own help modal ---------------- */
+  if (CFG.mode === 'wp') {
+    var wpPausedByUs = false;
+    function wpPauseBtn() { return document.getElementById('btn-pause'); }
+    function wpPauseHook() {
+      wpPausedByUs = false;
+      var b = wpPauseBtn();
+      if (b && !b.disabled && b.textContent.indexOf('⏸') >= 0) { b.click(); wpPausedByUs = true; }
+    }
+    function wpResumeHook() {
+      if (!wpPausedByUs) return;
+      wpPausedByUs = false;
+      var b = wpPauseBtn();
+      if (b && !b.disabled && b.textContent.indexOf('▶') >= 0) b.click();
+    }
+    function wpInit() {
+      var modal = document.getElementById('help-modal');
+      if (!modal) return;
+      var ul = modal.querySelector('ul');
+      var li = null;
+      if (ul) {
+        li = document.createElement('li');
+        li.id = 'hkg-howto-goal';
+        li.style.cssText = 'background:rgba(255,213,65,.10);border:1px solid rgba(255,213,65,.45);border-radius:8px;padding:7px 9px;margin-bottom:8px;list-style:none;';
+        ul.insertBefore(li, ul.firstChild);
+      }
+      function renderGoal() {
+        if (li) li.innerHTML = curLang() === 'en' ? CFG.goalEn : CFG.goalZh;
+      }
+      renderGoal();
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) setTimeout(renderGoal, 60);
+      }, true);
+      var hb = document.getElementById('btn-help');
+      if (hb) hb.addEventListener('click', wpPauseHook);
+      var cb = document.getElementById('btn-close-help');
+      if (cb) cb.addEventListener('click', wpResumeHook);
+      /* Floating help pill (same placement as the other games). The game's own
+         top-bar ❓ button stays, but this guarantees a reachable control:
+         it simply clicks the game's own button. */
+      var st = document.createElement('style');
+      st.id = 'hkg-howto-style';
+      st.textContent = '#hkg-howto-btn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:50%;transform:translateY(-50%);z-index:2147483000;background:rgba(10,14,30,.88);color:#fff;border:2px solid #ffd43b;border-radius:999px;padding:8px 12px;font:700 13px/1.25 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;min-height:44px;}#hkg-howto-btn:active{transform:translateY(-50%) scale(.94);}';
+      document.head.appendChild(st);
+      var fb = document.createElement('button');
+      fb.id = 'hkg-howto-btn';
+      fb.type = 'button';
+      fb.setAttribute('aria-label', 'How to play / 玩法');
+      fb.innerHTML = '❓ <span class="hkg-howto-btn-label">' + (curLang() === 'en' ? 'Help' : '玩法') + '</span>';
+      fb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var b = document.getElementById('btn-help');
+        if (b) b.click();
+      });
+      document.body.appendChild(fb);
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) {
+          setTimeout(function () {
+            var l = fb.querySelector('.hkg-howto-btn-label');
+            if (l) l.textContent = curLang() === 'en' ? 'Help' : '玩法';
+          }, 60);
+        }
+      }, true);
+      if (!seen()) {
+        markSeen();
+        setTimeout(function () { modal.classList.remove('hidden'); }, 900);
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wpInit);
+    else wpInit();
+    return;
+  }
+
+  /* ---------------- Generic pop-up (MTR / Island / Bun) ---------------- */
+  var overlay = null, btnEl = null, wePaused = false;
+
+  function pauseHook() {
+    wePaused = false;
+    if (CFG.pause === 'mtr') {
+      var b = document.getElementById('btnPauseGame');
+      var ic = document.getElementById('pauseBtnIcon');
+      if (b && ic && !b.classList.contains('hidden') && ic.textContent.indexOf('⏸') >= 0) { b.click(); wePaused = true; }
+    } else if (CFG.pause === 'island') {
+      var ov = document.getElementById('pause-overlay');
+      var b2 = document.getElementById('pause-toggle-btn');
+      if (b2 && !(ov && ov.classList.contains('open'))) { b2.click(); wePaused = true; }
+    } else if (CFG.pause === 'bun') {
+      var b3 = document.getElementById('btnPause');
+      var ps = document.getElementById('pauseScreen');
+      if (b3 && ps && ps.classList.contains('hidden') && b3.textContent.indexOf('⏸') >= 0) {
+        b3.click();
+        /* setPaused() only engages in PLAYING; during the pre-game COUNTDOWN
+           the click is a no-op and wePaused stays false (retry loop covers it) */
+        wePaused = !ps.classList.contains('hidden');
+      }
+    }
+  }
+  function resumeHook() {
+    if (!wePaused) return;
+    wePaused = false;
+    if (CFG.pause === 'mtr') {
+      var b = document.getElementById('btnPauseGame');
+      var ic = document.getElementById('pauseBtnIcon');
+      if (b && ic && ic.textContent.indexOf('▶') >= 0) b.click();
+    } else if (CFG.pause === 'island') {
+      var ov = document.getElementById('pause-overlay');
+      var b2 = document.getElementById('pause-toggle-btn');
+      if (b2 && ov && ov.classList.contains('open')) b2.click();
+    } else if (CFG.pause === 'bun') {
+      var b3 = document.getElementById('btnPause');
+      if (b3 && b3.textContent.indexOf('▶') >= 0) b3.click();
+    }
+  }
+
+  function render() {
+    if (!overlay) return;
+    var en = curLang() === 'en';
+    overlay.querySelector('.hkg-howto-title').innerHTML = en ? CFG.titleEn : CFG.titleZh;
+    overlay.querySelector('.hkg-howto-goal').innerHTML = en ? CFG.goalEn : CFG.goalZh;
+    overlay.querySelector('.hkg-howto-controls').innerHTML =
+      (en ? CFG.controlsEn : CFG.controlsZh).map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    overlay.querySelector('.hkg-howto-close').textContent = en ? CFG.closeEn : CFG.closeZh;
+    if (btnEl) btnEl.querySelector('.hkg-howto-btn-label').textContent = en ? 'Help' : '玩法';
+  }
+
+  var pauseRetry = null;
+  function openPop() {
+    render();
+    overlay.classList.add('open');
+    pauseHook();
+    /* MTR + Bun can only pause in PLAYING state; if the pop-up was opened
+       during their pre-game countdown, keep retrying so the run is paused
+       the moment play actually begins. */
+    if ((CFG.pause === 'mtr' || CFG.pause === 'bun') && !wePaused) {
+      clearInterval(pauseRetry);
+      pauseRetry = setInterval(function () {
+        if (!overlay.classList.contains('open') || wePaused) { clearInterval(pauseRetry); pauseRetry = null; return; }
+        pauseHook();
+      }, 400);
+    }
+  }
+  function closePop() {
+    if (!overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    if (pauseRetry) { clearInterval(pauseRetry); pauseRetry = null; }
+    resumeHook();
+  }
+
+  function init() {
+    var style = document.createElement('style');
+    style.id = 'hkg-howto-style';
+    style.textContent =
+      '#hkg-howto-btn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:50%;transform:translateY(-50%);z-index:2147483000;background:rgba(10,14,30,.88);color:#fff;border:2px solid #ffd43b;border-radius:999px;padding:8px 12px;font:700 13px/1.25 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;min-height:44px;}' +
+      '#hkg-howto-btn:active{transform:translateY(-50%) scale(.94);}' +
+      '#hkg-howto-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(2,6,18,.8);display:none;align-items:center;justify-content:center;padding:14px;}' +
+      '#hkg-howto-overlay.open{display:flex;}' +
+      '.hkg-howto-card{position:relative;background:#0c1425;border:3px solid #ffd43b;border-radius:14px;max-width:540px;width:100%;max-height:88dvh;overflow-y:auto;padding:20px 20px 16px;color:#f1f5f9;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);}' +
+      '.hkg-howto-title{margin:0 34px 12px 0;font-size:20px;line-height:1.3;color:#ffd43b;font-weight:900;}' +
+      '.hkg-howto-goal{background:rgba(255,212,59,.09);border:1px solid rgba(255,212,59,.4);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.65;margin:0 0 12px;}' +
+      '.hkg-howto-controls{margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.55;}' +
+      '.hkg-howto-controls li{margin-bottom:7px;}' +
+      '.hkg-howto-controls b{color:#fde68a;}' +
+      '.hkg-howto-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:900;cursor:pointer;line-height:1;}' +
+      '.hkg-howto-close{display:block;width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(180deg,#facc15,#d97706);color:#1c1005;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #92400e;}' +
+      '.hkg-howto-close:active{transform:translateY(2px);box-shadow:0 2px 0 #92400e;}' +
+      '@media (max-width:480px){.hkg-howto-card{padding:16px 14px 12px;}.hkg-howto-title{font-size:17px;}.hkg-howto-goal,.hkg-howto-controls{font-size:13px;}}';
+    document.head.appendChild(style);
+
+    btnEl = document.createElement('button');
+    btnEl.id = 'hkg-howto-btn';
+    btnEl.type = 'button';
+    btnEl.setAttribute('aria-label', 'How to play / 玩法');
+    btnEl.innerHTML = '❓ <span class="hkg-howto-btn-label">玩法</span>';
+    btnEl.addEventListener('click', function (e) { e.stopPropagation(); openPop(); });
+    document.body.appendChild(btnEl);
+
+    overlay = document.createElement('div');
+    overlay.id = 'hkg-howto-overlay';
+    overlay.innerHTML =
+      '<div class="hkg-howto-card" role="dialog" aria-modal="true">' +
+      '<button type="button" class="hkg-howto-x" aria-label="Close">✕</button>' +
+      '<h2 class="hkg-howto-title"></h2>' +
+      '<div class="hkg-howto-goal"></div>' +
+      '<ul class="hkg-howto-controls"></ul>' +
+      '<button type="button" class="hkg-howto-close"></button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closePop(); });
+    overlay.querySelector('.hkg-howto-x').addEventListener('click', closePop);
+    overlay.querySelector('.hkg-howto-close').addEventListener('click', closePop);
+
+    window.addEventListener('keydown', function (e) {
+      if (!overlay.classList.contains('open')) return;
+      if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); closePop(); return; }
+      e.stopPropagation();
+    }, true);
+
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) setTimeout(render, 60);
+    }, true);
+
+    render();
+    if (!seen()) {
+      markSeen();
+      setTimeout(openPop, 900);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+/* ==== /hkg-howto ==== */
+
+</script>
 </body>
 </html>

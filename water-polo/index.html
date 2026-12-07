@@ -1,6 +1,172 @@
 <!DOCTYPE html>
 <html lang="zh-HK">
 <head>
+<script>
+/* hkgames.fun EN <-> Cantonese toggle (injected) */
+(function(){
+"use strict";
+var DICT = [["${scorer.name} 入波啦！！GOAL！","${scorer.name} scores!! GOAL!"],["(${so.blueGoals}) 藍隊","(${so.blueGoals}) Blue Team"],["(滿力彈水射) ｜ 衝刺:","(full-power skip shot) | Sprint:"],["(長按高吊) ｜ 射波/封手:","(hold for lob) | Shoot/Block:"],["1 對 1 五米點球大戰","1-on-1 Five-Metre Penalty Shootout"],["15 秒","15 seconds"],["1v1 好友房間對戰","1v1 Friend Room Match"],["1v1 連線","1v1 Online"],["4v4 狂熱","4v4 Fever"],["4名場上球員 + 1名守門員｜30秒進攻時限｜走位空間更開闊、節奏爽快，打和進入互射五碼決勝！","4 field players + 1 goalkeeper | 30s shot clock | More open space and a snappier pace — a draw goes to a five-metre shootout!"],["5v5 經典","5v5 Classic"],["6名場上球員 + 1名守門員｜30秒進攻時限｜節間休息5秒、中線衝波、紅旗趕出場15秒及打和互射五碼！","6 field players + 1 goalkeeper | 30s shot clock | 5s breaks between periods, swim-off starts, red-flag exclusions for 15s, and a five-metre shootout if drawn!"],["7v7 奧運","7v7 Olympic"],["CN仔","CN Boy"],["D朗","D-Long"],["PING: --","PING: --"],["TROPICAL ISLAND WATER POLO ARCADE • 熱血奧運 × 沙灘大亂鬥","TROPICAL ISLAND WATER POLO ARCADE • Olympic Passion × Beach Brawl"],["WebSocket 連線失敗：${err && err.message? err.message: '網址格式錯誤'}","WebSocket connection failed: ${err && err.message? err.message: 'Invalid URL format'}"],["wss://waterpolo-mp.你的帳號.workers.dev","wss://waterpolo-mp.your-account.workers.dev"],["• 任何模式若法定時間結束打和，立即進入","• In any mode, if the score is tied at full time, it goes straight to"],["• 按","• Press"],["⏱️ 主射超時！射失！","⏱️ Shooter timed out! Missed!"],["⏱️ 進攻超時！換邊發球","⏱️ Shot clock expired! Turnover"],["⏳ 已通知房主！等待房主發起再戰一場...","⏳ Host notified! Waiting for the host to start a rematch..."],["⏳ 已連線房主！等待房主按「立即開波」...","⏳ Connected to the host! Waiting for the host to press 'Start Match'..."],["⏸ 已暫停 PAUSED","⏸ PAUSED"],["⏸ 暫停","⏸ Pause"],["⏸️ 第一節結束 · 節間休息恢復體力！","⏸️ End of Period 1 · Rest break — stamina recovering!"],["▶ 繼續","▶ Resume"],["◀ hkgames.fun","◀ hkgames.fun"],["⚖️ 互射五碼 第${so.round}/5輪","⚖️ Shootout Round ${so.round}/5"],["⚖️ 打和！進入互射五碼決勝負！","⚖️ It's a draw! Into the five-metre shootout!"],["⚖️ 法定時間激戰打和！","⚖️ Deadlocked after a fierce full time!"],["⚙️ Cloudflare Worker 伺服器網址設定（進階）","⚙️ Cloudflare Worker Server URL Settings (Advanced)"],["⚠️ 2米越位區！","⚠️ 2-Metre Offside Zone!"],["⚠️ 對手已斷線！","⚠️ Your opponent has disconnected!"],["⚠️ 對手已離開房間 #${mp.roomCode}","⚠️ Your opponent has left room #${mp.roomCode}"],["⚠️ 請輸入 4 位數字或英文字母房間編號！","⚠️ Please enter a 4-character room code (digits or letters)!"],["⚠️ 賽制由房主決定，請等待房主選擇！","⚠️ The host picks the match format — please wait for the host to choose!"],["⚡ ${p.name} 衝波成功！","⚡ ${p.name} wins the swim-off!"],["⚡ 5v5 經典","⚡ 5v5 Classic"],["⚡ 5v5 經典模式","⚡ 5v5 Classic Mode"],["⚡ 中線衝波！SWIM-OFF！","⚡ Centre Swim-Off! SWIM-OFF!"],["⚡ 彈水射門！SKIP SHOT！","⚡ Skip Shot! SKIP SHOT!"],["⚡ 彈水必殺！","⚡ Skip Shot Special!"],["⚡ 渦輪全滿！","⚡ Turbo fully charged!"],["⚡ 經典街機賽：5v5 快速對決","⚡ Classic arcade match: 5v5 quick battle"],["⚽ 五碼破網！！GOAL！","⚽ Five-metre goal!! GOAL!"],["✅ 對手已連線！(${getSubModeLabel(mp.subMode)})","✅ Opponent [${mp.opponentProfile.name}] has connected! (${getSubModeLabel(mp.subMode)})"],["✅ 已配對房主(${getSubModeLabel(mp.subMode)})！等待開波...","✅ Matched with host [${mp.opponentProfile.name}] (${getSubModeLabel(mp.subMode)})! Waiting for kick-off..."],["✋ 漂亮封手！BLOCK！","✋ Great block! BLOCK!"],["✕ 關閉","✕ Close"],["❓ 玩法","❓ How to Play"],["⭐ 本場 MVP：${mvp.name}（${mvp.goals} 入球 · ${mvp.blocks} 封手 · ${mvp.steals} 搶斷）","⭐ Match MVP: ${mvp.name} (${mvp.goals} goals · ${mvp.blocks} blocks · ${mvp.steals} steals)"],["⭐ 本場 MVP：香港飛魚（3 入球 · 2 封手）","⭐ Match MVP: HK Flying Fish (3 goals · 2 blocks)"],["「封手」","'Block'"],["「彈水射門 (Skip Shot)」","'Skip Shot'"],["互射五碼大戰","Five-Metre Shootout"],["五碼比數：紅隊 ${so.redGoals} - ${so.blueGoals} 藍隊","Shootout score: Red ${so.redGoals} - ${so.blueGoals} Blue"],["五米極刑罰球","Five-Metre Penalty"],["例如: 8824","e.g. 8824"],["個人入球","Personal Goals"],["傳波","Pass"],["入波啦！！GOAL！","It's a goal!! GOAL!"],["入球後重新開波準備！","Get ready for the restart after the goal!"],["冠軍皇冠帽","Champion Crown Cap"],["切換","Switch"],["切換控制最接近球的隊友；按","Switch to the teammate closest to the ball; press"],["切換虛擬按鍵","Toggle virtual buttons"],["加入房間","Join Room"],["加速","Boost"],["動感馬尾","Dynamic Ponytail"],["古銅健康","Healthy Bronze"],["咖喱仔","Curry Boy"],["嚴重犯規（紅旗趕出場）","Major foul (red-flag exclusion)"],["夏威夷花褲","Hawaiian Floral Trunks"],["大石頭","Big Rock"],["大笨象","Big Elephant"],["封手","Block"],["射波","Shoot"],["將 4 位房間編號傳給好友，好友輸入後即可開波！","Send the 4-character room code to your friend — once they enter it, the match can start!"],["專業泳鏡","Pro Goggles"],["小麥自然","Natural Wheat"],["尚未連線房間","Not connected to a room yet"],["已進入房間 #${mp.roomCode}！等待房主開波...","Joined room #${mp.roomCode}! Waiting for the host to start..."],["幻影紫","Phantom Purple"],["懷斯","Wise"],["成功封手","Successful Blocks"],["或左下虛擬搖桿游水；按","or swim with the bottom-left virtual joystick; press"],["房間 #${mp.roomCode} 已切換為 ${getSubModeLabel(mp.subMode)}","Room #${mp.roomCode} switched to ${getSubModeLabel(mp.subMode)}"],["房間 #${mp.roomCode} 已建立（${getSubModeLabel(mp.subMode)}）！等待好友加入...","Room #${mp.roomCode} created (${getSubModeLabel(mp.subMode)})! Waiting for a friend to join..."],["房間 #${mp.roomCode} 連線已中斷","Room #${mp.roomCode} connection lost"],["打和互射五碼（5m Shootout）","Draw goes to a shootout (5m Shootout)"],["按 P 鍵或「▶ 繼續」按鈕恢復比賽","Press P or the '▶ Resume' button to continue the match"],["搶斷成功！","Steal successful!"],["搶斷抄截","Steals"],["方向鍵","Arrow Keys"],["旺財","Lucky"],["明白！返去球場","Got it! Back to the pool"],["普通犯規","Ordinary Foul"],["普通犯規！自由球","Ordinary foul! Free throw"],["暫停 / 繼續 (P)","Pause / Resume (P)"],["最高連勝","Best Win Streak"],["最高連勝紀錄","Best Win Streak Record"],["本機檔案模式請在下方輸入 Cloudflare Worker 網址 (wss://...)","In local-file mode, enter the Cloudflare Worker URL below (wss://...)"],["正在連接房間 #${mp.roomCode}...","Connecting to room #${mp.roomCode}..."],["水球大亂鬥 WATER POLO RUMBLE | hkgames.fun","Water Polo Rumble WATER POLO RUMBLE | hkgames.fun"],["泳帽款式","Cap Style"],["泳帽顏色","Cap Colour"],["泳褲花紋","Trunks Pattern"],["海上充氣浮台球場｜15秒極速進攻｜海浪推力、加速渦輪、巨型沙灘波及「烈焰彈水必殺射門」！","An inflatable floating pool at sea | 15s lightning attacks | Wave pushes, boost turbos, a giant beach ball and the 'Flaming Skip Shot Special'!"],["海盜頭巾","Pirate Bandana"],["海藍龐克","Ocean Blue Punk"],["深邃巧克力","Deep Chocolate"],["游水與體力","Swimming & Stamina"],["潛水鏡呼吸管","Mask & Snorkel"],["潮流髮型","Trendy Hairstyle"],["烈日橙","Blazing Orange"],["無法連上 Cloudflare Worker（請檢查網址或 Durable Objects 綁定）","Cannot reach the Cloudflare Worker (check the URL or the Durable Objects binding)"],["無配件","No Accessory"],["熱血刺蝟頭","Fiery Spiky Hair"],["熱血曬紅","Sunburnt Red"],["熱血紅","Fiery Red"],["爆炸捲毛","Explosive Curls"],["爆發衝刺（消耗體力條，慢游自動回復）。","Burst sprint (drains stamina, which refills while swimming slowly)."],["猛虎斑紋","Tiger Stripes"],["球員大名（頭頂及入波顯示）：","Player name (shown overhead and on goals):"],["生涯累計入球","Career Total Goals"],["生涯總入球","Career Goals"],["產生房號","Generate Room Code"],["留空會自動嘗試連接同網域","Leave blank to auto-connect to the same domain"],["發動大力抽射；","unleash a powerful drive;"],["發動越過防守的「高吊傳球 (Lob)」。","play a 'Lob Pass' over the defence."],["目前比數：紅隊 ${game.scoreRed} - ${game.scoreBlue} 藍隊","Current score: Red ${game.scoreRed} - ${game.scoreBlue} Blue"],["眼部配件","Eye Accessory"],["短按","Tap"],["移動:","Move:"],["第 ${game.period} 節開波準備 — 中線衝波！","Period ${game.period} ready — centre swim-off!"],["第 ${game.period}/${game.maxPeriods} 節 ${timeStr}","Period ${game.period}/${game.maxPeriods} ${timeStr}"],["第二節將於 ${sec} 秒後展開中線衝波！","Period 2 swim-off starts in ${sec} seconds!"],["紅隊 ${game.scoreRed} - ${game.scoreBlue} 藍隊","Red ${game.scoreRed} - ${game.scoreBlue} Blue"],["紅隊 (${so.redGoals})","Red (${so.redGoals})"],["紅隊 (你)","Red (You)"],["紅隊 5 - 3 藍隊","Red 5 - 3 Blue"],["紅隊 主場","Red — Home"],["紅隊房主","Red Host"],["紅隊罰時區","Red Sin-Bin Zone"],["紅隊（主場） ${game.scoreRed} - ${game.scoreBlue} 藍隊（客隊）${shootoutSuffix}","Red (Home) ${game.scoreRed} - ${game.scoreBlue} Blue (Away)${shootoutSuffix}"],["經典純黑","Classic Pure Black"],["經典護耳帽","Classic Ear-Guard Cap"],["總勝場數","Total Wins"],["翡翠綠","Jade Green"],["肥康","Fat Hong"],["般奴雲度斯","Bruno Wendos"],["蓄滿力（金色閃光）","fully charged (golden flash)"],["藍隊 (你)","Blue (You)"],["藍隊 客隊","Blue — Away"],["藍隊 對手","Blue — Opponent"],["藍隊挑戰者","Blue Challenger"],["藍隊罰時區","Blue Sin-Bin Zone"],["複製","Copy"],["觸發水球絕技","Trigger water polo special moves"],["費高奧懷利","Figo O'Reilly"],["賽道直紋","Lane Stripes"],["躍起高舉雙手","Leap up with both hands raised"],["輸入 4 位房間編號與好友即時連線對決！支援 7v7 / 5v5 / 4v4 賽制及打和互射五碼，房主控紅隊、加入者控藍隊！","Enter a 4-character room code to battle a friend live! Supports 7v7 / 5v5 / 4v4 formats and shootouts on a draw — the host plays Red, the guest plays Blue!"],["輸入球員名字...","Enter player name..."],["返回 hkgames.fun","Back to hkgames.fun"],["連機對戰中不可暫停","Cannot pause during an online match"],["進入決勝負！","Into the [Five-Metre Shootout] to decide it!"],["進攻傳射","Attacking Passes & Shots"],["進攻時限: ${scInt}s","Shot clock: ${scInt}s"],["酷炫黑超","Cool Black Shades"],["金髮浪子","Blond Drifter"],["鐵壁龍","Iron Wall Lung"],["長按","Hold"],["長按蓄力","Hold to Charge"],["門神輝","Goalie Fai"],["閃耀金","Shining Gold"],["開波中線衝波（Swim-Off）","Kick-off Centre Swim-Off (Swim-Off)"],["開關音效與晶片音樂","Toggle sound effects & chiptune music"],["防守封手與三級判罰","Defensive Blocks & Three-Tier Fouls"],["阻擋犯規！防守退開1米","Blocking foul! Defence backs off 1 metre"],["限時 ${Math.max(0, Math.ceil(so.shotTimer))}s","Time limit ${Math.max(0, Math.ceil(so.shotTimer))}s"],["陽光白皙","Sunny Fair"],["陽光膚色","Skin Tone"],["雪糕仔","Ice-Cream Boy"],["香港飛魚","HK Flying Fish"],["高吊傳球！","Lob pass!"],["鯊魚鰭帽","Shark Fin Cap"],["黃色鴨仔帽","Yellow Duckling Cap"],["龜仔明","Turtle Ming"],["！雙方輪流主射及守龍門（5 輪後若仍打和即進入突然死亡階段）。","! Both sides take turns shooting and goalkeeping (if still tied after 5 rounds, it's sudden death)."],["（Cloudflare Pages / Worker 路由）。","(Cloudflare Pages / Worker routing)."],["（互射五碼 ${game.shootout.redGoals}:${game.shootout.blueGoals}）","(Shootout ${game.shootout.redGoals}:${game.shootout.blueGoals})"],["（以多打少 Power Play）！","(man-up Power Play)!"],["（動作結束後有短暫回復冷卻）。","(with a short recovery cooldown after the move)."],["：使用",": use"],["：在 5 米線內面對龍門遭背後犯規，直接判罰",": fouled from behind inside the 5m line facing goal — an automatic"],["：地面快傳給空檔隊友；",": quick flat pass to an open teammate;"],["：每節開波前設有 3 秒準備倒數，哨響後球證將球拋落泳池正中央，雙方從底線全力衝刺飛撲搶奪第一波！",": before each period there's a 3-second countdown; at the whistle the referee drops the ball at the pool's centre and both sides sprint from the goal line to fight for the first wave!"],["：背後高速衝撞拉扯，犯規者須游往角落罰時區停賽",": a high-speed charge or pull from behind — the offender must swim to the corner sin-bin and sit out"],["：輕微阻擋吹罰自由球，防守方須退開 1 米。",": minor blocking earns a free throw; the defence must back off 1 metre."],["：近門快射；",": quick shot up close;"],["｜ 傳波/切換:","| Pass/Switch:"],["🌊 海浪推力來襲！","🌊 Wave push incoming!"],["🌐 1v1 好友房間對戰（Cloudflare WS）","🌐 1v1 Friend Room Match (Cloudflare WS)"],["🌐 1v1 房間連線對戰（好友約戰）","🌐 1v1 Room Online Match (Friend Challenge)"],["🌐 1v1連機","🌐 1v1 Online"],["🌐 房號 #${mp.roomCode}","🌐 Room #${mp.roomCode}"],["🎨 球員造型換裝室","🎨 Player Dressing Room"],["🎮 手掣","🎮 Controller"],["🎯 輪到你主射！按瞄準角位，長按蓄力射門！","🎯 Your shot! Aim at the corners with [Up/Down], hold [K / X] to charge your shot!"],["🎲 隨機造型","🎲 Random Look"],["🏅 7v7 奧運","🏅 7v7 Olympic"],["🏅 7v7 奧運模式","🏅 7v7 Olympic Mode"],["🏅 奧運標準賽：7v7 完整編制","🏅 Olympic standard match: full 7v7 line-ups"],["🏆 勝利！VICTORY！","🏆 Victory! VICTORY!"],["🏆 房間賽制已切換為：${getSubModeLabel(mp.subMode)}","🏆 Room format switched to: ${getSubModeLabel(mp.subMode)}"],["🏆 選擇房間對戰賽制（7v7 / 5v5 / 4v4）：","🏆 Choose the room match format (7v7 / 5v5 / 4v4):"],["🏆 選擇比賽模式","🏆 Choose Match Mode"],["🏖️ 4v4 沙灘","🏖️ 4v4 Beach"],["🏖️ 4v4 沙灘模式","🏖️ 4v4 Beach Mode"],["🏖️ 沙灘水球模式：4v4 海上大亂鬥","🏖️ Beach water polo mode: 4v4 sea brawl"],["🏠 主頁","🏠 Home"],["🏠 方法一：建立新房間（你將控制 紅隊）","🏠 Option 1: Create a new room (you play Red)"],["👕 返回主頁換裝","👕 Back to Home to Change Outfit"],["💥 橫樑彈出！","💥 Off the crossbar!"],["💥 門柱彈出！","💥 Off the post!"],["💦 射門不入！MISS！","💦 Shot missed! MISS!"],["💦 惜敗！TRY AGAIN！","💦 Narrow defeat! TRY AGAIN!"],["💫 門將頭頂冒金星！","💫 The keeper sees golden stars!"],["📋 已複製房間編號 #${code}！快傳給好友吧","📋 Room code #${code} copied! Send it to your friend"],["🔄 再戰一場","🔄 Rematch"],["🔇 靜音","🔇 Muted"],["🔊 音效","🔊 Sound"],["🔥 對手請求再戰一場！按下方按鈕開波！","🔥 Your opponent wants a rematch! Press the button below to start!"],["🔥 烈焰彈水必殺！！","🔥 Flaming Skip Shot Special!!"],["🔥 獲得烈焰必殺！","🔥 Flaming Special unlocked!"],["🔥 突然死亡 第${so.round}輪","🔥 Sudden Death — Round ${so.round}"],["🔥 落水開波！START MATCH","🔥 Into the water! START MATCH"],["🔥 雙方已就緒！立即開波","🔥 Both sides ready! Start the match now"],["🚨 五米極刑罰球！1 對 1 對決！","🚨 Five-metre penalty! 1-on-1 duel!"],["🚨 五米極刑罰球！按主射破網！","🚨 Five-metre penalty! Press [Shoot K/X] to score!"],["🚨 五米極刑防守！上下移動門神並按撲救！","🚨 Five-metre penalty defence! Move the keeper up/down and press [K/X] to save!"],["🚩 兩米區越位違例！","🚩 Two-metre zone offside violation!"],["🚪 方法二：輸入好友房間編號（你將控制 藍隊）","🚪 Option 2: Enter a friend's room code (you play Blue)"],["🟥 嚴重犯規！${fouler.name} 趕出場 15 秒！","🟥 Major foul! ${fouler.name} is excluded for 15 seconds!"],["🟥 罰時 ${Math.ceil(sinBinTimer)}s","🟥 Sin-bin ${Math.ceil(sinBinTimer)}s"],["🟩 ${p.name} 罰時結束！重返賽場！","🟩 ${p.name}'s sin-bin is over! Back in the game!"],["🤝 激戰打和！DRAW！","🤝 A hard-fought draw! DRAW!"],["🤽 水球大亂鬥","🤽 Water Polo Rumble"],["🤽 水球大亂鬥 16-BIT","🤽 Water Polo Rumble 16-BIT"],["🤽《水球大亂鬥》16-Bit 玩法速成","🤽 Water Polo Rumble — 16-Bit Quick Guide"],["🧤 單手托出！角球！","🧤 Tipped away one-handed! Corner!"],["🧤 輪到你把關！按移動龍門，捉準時機按撲救！","🧤 Your turn in goal! Move with [Up/Down] and time your [K / X] save!"],["🧤 門神神救！SAVE！","🧤 Godlike save! SAVE!"],["🧤 門神穩接！SAVE！","🧤 Keeper catches it safely! SAVE!"],["L / Shift / 加速","L / Shift / Boost"],["WASD / 方向鍵","WASD / Arrow Keys"],["WebSocket 連線失敗：${err && err.message ? err.message : '網址格式錯誤'}","WebSocket connection failed: ${err && err.message ? err.message : 'Invalid URL format'}"],["✅ 對手【${mp.opponentProfile.name}】已連線！(${getSubModeLabel(mp.subMode)})","✅ Opponent [${mp.opponentProfile.name}] has connected! (${getSubModeLabel(mp.subMode)})"],["✅ 已配對房主【${mp.opponentProfile.name}】(${getSubModeLabel(mp.subMode)})！等待開波...","✅ Matched with host [${mp.opponentProfile.name}] (${getSubModeLabel(mp.subMode)})! Waiting for kick-off..."],["五碼比數：紅隊 ${so.redGoals}  -  ${so.blueGoals} 藍隊","Shootout score: Red ${so.redGoals}  -  ${so.blueGoals} Blue"],["正在連接房間 #${mp.roomCode} ...","Connecting to room #${mp.roomCode} ..."],["目前比數：紅隊 ${game.scoreRed}  -  ${game.scoreBlue} 藍隊","Current score: Red ${game.scoreRed}  -  ${game.scoreBlue} Blue"],["第 ${game.period}/${game.maxPeriods} 節  ${timeStr}","Period ${game.period}/${game.maxPeriods}  ${timeStr}"],["紅隊 ${game.scoreRed}  -  ${game.scoreBlue} 藍隊","Red ${game.scoreRed}  -  ${game.scoreBlue} Blue"],["紅隊（主場） ${game.scoreRed}  -  ${game.scoreBlue}  藍隊（客隊）${shootoutSuffix}","Red (Home) ${game.scoreRed}  -  ${game.scoreBlue}  Blue (Away)${shootoutSuffix}"],["進入【互射五碼】決勝負！","Into the [Five-Metre Shootout] to decide it!"],["🎯 輪到你主射！按【上/下】瞄準角位，長按【K / X】蓄力射門！","🎯 Your shot! Aim at the corners with [Up/Down], hold [K / X] to charge your shot!"],["🚨 五米極刑罰球！按【射波 K/X】主射破網！","🚨 Five-metre penalty! Press [Shoot K/X] to score!"],["🚨 五米極刑防守！上下移動門神並按【K/X】撲救！","🚨 Five-metre penalty defence! Move the keeper up/down and press [K/X] to save!"],["🧤 輪到你把關！按【上/下】移動龍門，捉準時機按【K / X】撲救！","🧤 Your turn in goal! Move with [Up/Down] and time your [K / X] save!"],["/ws/room/房號","/ws/room/ROOMCODE"]];
+var PATTERNS = [["^⭐\\ 本場\\ MVP：(.+?)（(.+?)\\ 入球\\ ·\\ (.+?)\\ 封手\\ ·\\ (.+?)\\ 搶斷）$","","⭐ 本場 MVP：$1（$2 入球 · $3 封手 · $4 搶斷）","⭐ Match MVP: $1 ($2 goals · $3 blocks · $4 steals)"],["^紅隊（主場）\\ (.+?)\\ \\ \\-\\ \\ (.+?)\\ \\ 藍隊（客隊）(.+?)$","","紅隊（主場） $1  -  $2  藍隊（客隊）$3","Red (Home) $1  -  $2  Blue (Away)$3"],["^紅隊（主場）\\ (.+?)\\ \\-\\ (.+?)\\ 藍隊（客隊）(.+?)$","","紅隊（主場） $1 - $2 藍隊（客隊）$3","Red (Home) $1 - $2 Blue (Away)$3"],["^房間\\ \\#(.+?)\\ 已建立（(.+?)）！等待好友加入\\.\\.\\.$","","房間 #$1 已建立（$2）！等待好友加入...","Room #$1 created ($2)! Waiting for a friend to join..."],["^✅\\ 已配對房主【(.+?)】\\((.+?)\\)！等待開波\\.\\.\\.$","","✅ 已配對房主【$1】($2)！等待開波...","✅ Matched with host [$1] ($2)! Waiting for kick-off..."],["^五碼比數：紅隊\\ (.+?)\\ \\ \\-\\ \\ (.+?)\\ 藍隊$","","五碼比數：紅隊 $1  -  $2 藍隊","Shootout score: Red $1  -  $2 Blue"],["^目前比數：紅隊\\ (.+?)\\ \\ \\-\\ \\ (.+?)\\ 藍隊$","","目前比數：紅隊 $1  -  $2 藍隊","Current score: Red $1  -  $2 Blue"],["^五碼比數：紅隊\\ (.+?)\\ \\-\\ (.+?)\\ 藍隊$","","五碼比數：紅隊 $1 - $2 藍隊","Shootout score: Red $1 - $2 Blue"],["^目前比數：紅隊\\ (.+?)\\ \\-\\ (.+?)\\ 藍隊$","","目前比數：紅隊 $1 - $2 藍隊","Current score: Red $1 - $2 Blue"],["^✅\\ 已配對房主\\((.+?)\\)！等待開波\\.\\.\\.$","","✅ 已配對房主($1)！等待開波...","✅ Matched with host [$1] ($2)! Waiting for kick-off..."],["^紅隊\\ (.+?)\\ \\ \\-\\ \\ (.+?)\\ 藍隊$","","紅隊 $1  -  $2 藍隊","Red $1  -  $2 Blue"],["^已進入房間\\ \\#(.+?)！等待房主開波\\.\\.\\.$","","已進入房間 #$1！等待房主開波...","Joined room #$1! Waiting for the host to start..."],["^📋\\ 已複製房間編號\\ \\#(.+?)！快傳給好友吧$","","📋 已複製房間編號 #$1！快傳給好友吧","📋 Room code #$1 copied! Send it to your friend"],["^🟥\\ 嚴重犯規！(.+?)\\ 趕出場\\ 15\\ 秒！$","","🟥 嚴重犯規！$1 趕出場 15 秒！","🟥 Major foul! $1 is excluded for 15 seconds!"],["^第\\ (.+?)/(.+?)\\ 節\\ \\ (.+?)$","","第 $1/$2 節  $3","Period $1/$2  $3"],["^第\\ (.+?)\\ 節開波準備\\ —\\ 中線衝波！$","","第 $1 節開波準備 — 中線衝波！","Period $1 ready — centre swim-off!"],["^✅\\ 對手【(.+?)】已連線！\\((.+?)\\)$","","✅ 對手【$1】已連線！($2)","✅ Opponent [$1] has connected! ($2)"],["^房間\\ \\#(.+?)\\ 已切換為\\ (.+?)$","","房間 #$1 已切換為 $2","Room #$1 switched to $2"],["^第\\ (.+?)/(.+?)\\ 節\\ (.+?)$","","第 $1/$2 節 $3","Period $1/$2 $3"],["^紅隊\\ (.+?)\\ \\-\\ (.+?)\\ 藍隊$","","紅隊 $1 - $2 藍隊","Red $1 - $2 Blue"],["^第二節將於\\ (.+?)\\ 秒後展開中線衝波！$","","第二節將於 $1 秒後展開中線衝波！","Period 2 swim-off starts in $1 seconds!"],["^正在連接房間\\ \\#(.+?)\\ \\.\\.\\.$","","正在連接房間 #$1 ...","Connecting to room #$1 ..."],["^WebSocket\\ 連線失敗：(.+?)$","","WebSocket 連線失敗：$1","WebSocket connection failed: $1"],["^正在連接房間\\ \\#(.+?)\\.\\.\\.$","","正在連接房間 #$1...","Connecting to room #$1..."],["^WebSocket\\ 連線失敗：(.+?)$","","WebSocket 連線失敗：$1","WebSocket connection failed: $1"],["^⚠️\\ 對手已離開房間\\ \\#(.+?)$","","⚠️ 對手已離開房間 #$1","⚠️ Your opponent has left room #$1"],["^🟩\\ (.+?)\\ 罰時結束！重返賽場！$","","🟩 $1 罰時結束！重返賽場！","🟩 $1's sin-bin is over! Back in the game!"],["^⚖️\\ 互射五碼\\ 第(.+?)/5輪$","","⚖️ 互射五碼 第$1/5輪","⚖️ Shootout Round $1/5"],["^（互射五碼\\ (.+?):(.+?)）$","","（互射五碼 $1:$2）","(Shootout $1:$2)"],["^✅\\ 對手已連線！\\((.+?)\\)$","","✅ 對手已連線！($1)","✅ Opponent [$1] has connected! ($2)"],["^房間\\ \\#(.+?)\\ 連線已中斷$","","房間 #$1 連線已中斷","Room #$1 connection lost"],["^(.+?)\\ 入波啦！！GOAL！$","","$1 入波啦！！GOAL！","$1 scores!! GOAL!"],["^🏆\\ 房間賽制已切換為：(.+?)$","","🏆 房間賽制已切換為：$1","🏆 Room format switched to: $1"],["^🔥\\ 突然死亡\\ 第(.+?)輪$","","🔥 突然死亡 第$1輪","🔥 Sudden Death — Round $1"],["^⚡\\ (.+?)\\ 衝波成功！$","","⚡ $1 衝波成功！","⚡ $1 wins the swim-off!"],["^🌐\\ 房號\\ \\#(.+?)$","","🌐 房號 #$1","🌐 Room #$1"],["^\\((.+?)\\)\\ 藍隊$","","($1) 藍隊","($1) Blue Team"],["^紅隊\\ \\((.+?)\\)$","","紅隊 ($1)","Red ($1)"],["^進攻時限:\\ (.+?)s$","","進攻時限: $1s","Shot clock: $1s"],["^🟥\\ 罰時\\ (.+?)s$","","🟥 罰時 $1s","🟥 Sin-bin $1s"],["^限時\\ (.+?)s$","","限時 $1s","Time limit $1s"]];
+var KEY = 'hkg_lang';
+var lang = 'en';
+try { lang = localStorage.getItem(KEY) || 'en'; } catch(e) {}
+if (lang !== 'zh' && lang !== 'en') lang = 'en';
+var toEn = {}, toZh = {};
+var CJK = /[\u4e00-\u9fff]/;
+DICT.forEach(function(p){
+  /* pairs may be written [zh,en] or [en,zh]; the side containing CJK is zh.
+     If both sides contain CJK, p[0] is zh. If neither, the pair is a no-op. */
+  var zh, en;
+  if (CJK.test(p[0])) { zh = p[0]; en = p[1]; }
+  else if (CJK.test(p[1])) { zh = p[1]; en = p[0]; }
+  else return;
+  toEn[zh] = en; toZh[en] = zh;
+});
+var patEn = [], patZh = [];
+PATTERNS.forEach(function(p){
+  patEn.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[3] });
+  patZh.push({ re: new RegExp(p[0], p[1] || ''), tpl: p[2] });
+});
+function lookup(s, map, pats){
+  if (Object.prototype.hasOwnProperty.call(map, s)) return map[s];
+  for (var i = 0; i < pats.length; i++){
+    var m = pats[i].re.exec(s);
+    if (m){
+      var out = pats[i].tpl;
+      for (var j = 1; j < m.length; j++){
+        var cap = m[j] || '';
+        /* translate captured values that are themselves dictionary entries
+           (e.g. station / character names interpolated into a sentence) */
+        if (Object.prototype.hasOwnProperty.call(map, cap)) cap = map[cap];
+        out = out.split('$' + j).join(cap);
+      }
+      return out;
+    }
+  }
+  return null;
+}
+function tr(s){
+  if (typeof s !== 'string' || !s) return s;
+  var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s);
+  if (!m) return s;
+  var core = m[2];
+  if (!core) return s;
+  var r = (lang === 'en') ? lookup(core, toEn, patEn) : lookup(core, toZh, patZh);
+  return (r === null) ? s : m[1] + r + m[3];
+}
+/* ---- canvas text ---- */
+if (window.CanvasRenderingContext2D){
+  ['fillText','strokeText'].forEach(function(fn){
+    var orig = CanvasRenderingContext2D.prototype[fn];
+    if (orig && !orig.__hkg){
+      var wrapped = function(t){ arguments[0] = tr(String(t)); return orig.apply(this, arguments); };
+      wrapped.__hkg = 1;
+      CanvasRenderingContext2D.prototype[fn] = wrapped;
+    }
+  });
+}
+/* ---- alert / confirm ---- */
+if (window.alert && !window.alert.__hkg){
+  var _a = window.alert;
+  var wa = function(m){ return _a.call(window, tr(String(m))); };
+  wa.__hkg = 1; window.alert = wa;
+}
+if (window.confirm && !window.confirm.__hkg){
+  var _c = window.confirm;
+  var wc = function(m){ return _c.call(window, tr(String(m))); };
+  wc.__hkg = 1; window.confirm = wc;
+}
+/* ---- DOM ---- */
+var ATTRS = ['title','placeholder','alt','aria-label'];
+var busy = false;
+function translateNode(node){
+  if (node.nodeType === 3){
+    var v = node.nodeValue, nv = tr(v);
+    if (nv !== v) node.nodeValue = nv;
+  } else if (node.nodeType === 1){
+    if (node.id === 'hkg-lang-toggle') return;
+    var tag = node.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'TEXTAREA') return;
+    for (var i = 0; i < ATTRS.length; i++){
+      var a = node.getAttribute && node.getAttribute(ATTRS[i]);
+      if (a){ var na = tr(a); if (na !== a) node.setAttribute(ATTRS[i], na); }
+    }
+    if (tag === 'INPUT' && (node.type === 'button' || node.type === 'submit') && node.value){
+      var nv2 = tr(node.value); if (nv2 !== node.value) node.value = nv2;
+    }
+  }
+}
+function walk(root){
+  if (!root || busy) return;
+  busy = true;
+  try {
+    translateNode(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: function(n){
+        if (n.nodeType === 1){
+          if (n.id === 'hkg-lang-toggle') return NodeFilter.FILTER_REJECT;
+          var t = n.tagName;
+          if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA') return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    var n; while ((n = w.nextNode())) translateNode(n);
+    if (document.title) { var nt = tr(document.title); if (nt !== document.title) document.title = nt; }
+  } catch(e) {}
+  busy = false;
+}
+function applyAll(){ walk(document.documentElement); refreshBtn(); }
+/* ---- toggle button ---- */
+var btn = null;
+function refreshBtn(){
+  if (!btn) return;
+  btn.innerHTML = (lang === 'en')
+    ? '<b style="color:#ffe95a">EN</b><span style="opacity:.55"> | 繁中</span>'
+    : '<span style="opacity:.55">EN | </span><b style="color:#ffe95a">繁中</b>';
+}
+function makeBtn(){
+  if (document.getElementById('hkg-lang-toggle')) { btn = document.getElementById('hkg-lang-toggle'); return; }
+  btn = document.createElement('button');
+  btn.id = 'hkg-lang-toggle';
+  btn.setAttribute('aria-label', 'Language / 語言');
+  btn.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:8px;z-index:2147483647;background:rgba(12,12,28,.88);color:#fff;border:2px solid #ffe95a;border-radius:999px;padding:5px 12px;font:700 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent;';
+  btn.addEventListener('click', function(ev){
+    ev.stopPropagation(); ev.preventDefault();
+    lang = (lang === 'en') ? 'zh' : 'en';
+    try { localStorage.setItem(KEY, lang); } catch(e) {}
+    document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+    applyAll();
+  });
+  (document.body || document.documentElement).appendChild(btn);
+  refreshBtn();
+}
+function init(){
+  document.documentElement.lang = (lang === 'en') ? 'en' : 'zh-HK';
+  makeBtn();
+  walk(document.documentElement);
+  var mo = new MutationObserver(function(muts){
+    if (busy) return;
+    for (var i = 0; i < muts.length; i++){
+      var mu = muts[i];
+      if (mu.type === 'childList'){
+        mu.addedNodes.forEach(function(n){ walk(n); });
+      } else if (mu.type === 'characterData'){
+        translateNode(mu.target);
+      } else if (mu.type === 'attributes'){
+        translateNode(mu.target);
+      }
+    }
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 'en' || l === 'zh'){ lang = l; try { localStorage.setItem(KEY, lang); } catch(e) {} applyAll(); } }, tr: tr };
+})();
+
+</script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>水球大亂鬥 WATER POLO RUMBLE | hkgames.fun</title>
@@ -5936,5 +6102,249 @@
 
     requestAnimationFrame(mainLoop);
   </script>
+<script>
+/* ==== hkg-howto: how-to-play pop-up (injected) ==== */
+(function () {
+  'use strict';
+  if (window.__hkgHowtoLoaded) return;
+  window.__hkgHowtoLoaded = true;
+  var CFG = {"key": "waterpolo", "mode": "wp", "goalEn": "<b>🎯 The Goal:</b> Score <b>more goals than your opponent</b> before the final whistle! Each period starts with a <b>swim-off</b> — win the ball, pass it around (<b>J / Z</b>), and hold <b>K / X</b> to charge a power shot. Level at full time? You'll settle it in a <b>5-metre shootout</b>!", "goalZh": "<b>🎯 目標：</b>喺完場哨子聲之前，入波多過對手！每節開波都會<b>中線搶波（Swim-Off）</b>——搶到波、傳波（<b>J / Z</b>）、長按 <b>K / X</b> 蓄力射門。打和嘅話，就<b>互射五米點球</b>決勝！"};
+  var SEEN_KEY = 'hkg_howto_seen_' + CFG.key;
+
+  function curLang() {
+    try {
+      if (window.HKGLang && typeof window.HKGLang.get === 'function') {
+        var l = window.HKGLang.get();
+        if (l === 'en' || l === 'zh') return l;
+      }
+    } catch (e) {}
+    try {
+      var s = localStorage.getItem('hkg_lang');
+      if (s === 'en' || s === 'zh') return s;
+    } catch (e) {}
+    return 'zh';
+  }
+  function seen() {
+    try { return !!localStorage.getItem(SEEN_KEY); } catch (e) { return true; }
+  }
+  function markSeen() {
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  }
+  function clickEl(el) { if (el) el.click(); }
+
+  /* ---------------- Water Polo: reuse the game's own help modal ---------------- */
+  if (CFG.mode === 'wp') {
+    var wpPausedByUs = false;
+    function wpPauseBtn() { return document.getElementById('btn-pause'); }
+    function wpPauseHook() {
+      wpPausedByUs = false;
+      var b = wpPauseBtn();
+      if (b && !b.disabled && b.textContent.indexOf('⏸') >= 0) { b.click(); wpPausedByUs = true; }
+    }
+    function wpResumeHook() {
+      if (!wpPausedByUs) return;
+      wpPausedByUs = false;
+      var b = wpPauseBtn();
+      if (b && !b.disabled && b.textContent.indexOf('▶') >= 0) b.click();
+    }
+    function wpInit() {
+      var modal = document.getElementById('help-modal');
+      if (!modal) return;
+      var ul = modal.querySelector('ul');
+      var li = null;
+      if (ul) {
+        li = document.createElement('li');
+        li.id = 'hkg-howto-goal';
+        li.style.cssText = 'background:rgba(255,213,65,.10);border:1px solid rgba(255,213,65,.45);border-radius:8px;padding:7px 9px;margin-bottom:8px;list-style:none;';
+        ul.insertBefore(li, ul.firstChild);
+      }
+      function renderGoal() {
+        if (li) li.innerHTML = curLang() === 'en' ? CFG.goalEn : CFG.goalZh;
+      }
+      renderGoal();
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) setTimeout(renderGoal, 60);
+      }, true);
+      var hb = document.getElementById('btn-help');
+      if (hb) hb.addEventListener('click', wpPauseHook);
+      var cb = document.getElementById('btn-close-help');
+      if (cb) cb.addEventListener('click', wpResumeHook);
+      /* Floating help pill (same placement as the other games). The game's own
+         top-bar ❓ button stays, but this guarantees a reachable control:
+         it simply clicks the game's own button. */
+      var st = document.createElement('style');
+      st.id = 'hkg-howto-style';
+      st.textContent = '#hkg-howto-btn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:50%;transform:translateY(-50%);z-index:2147483000;background:rgba(10,14,30,.88);color:#fff;border:2px solid #ffd43b;border-radius:999px;padding:8px 12px;font:700 13px/1.25 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;min-height:44px;}#hkg-howto-btn:active{transform:translateY(-50%) scale(.94);}';
+      document.head.appendChild(st);
+      var fb = document.createElement('button');
+      fb.id = 'hkg-howto-btn';
+      fb.type = 'button';
+      fb.setAttribute('aria-label', 'How to play / 玩法');
+      fb.innerHTML = '❓ <span class="hkg-howto-btn-label">' + (curLang() === 'en' ? 'Help' : '玩法') + '</span>';
+      fb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var b = document.getElementById('btn-help');
+        if (b) b.click();
+      });
+      document.body.appendChild(fb);
+      document.addEventListener('click', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) {
+          setTimeout(function () {
+            var l = fb.querySelector('.hkg-howto-btn-label');
+            if (l) l.textContent = curLang() === 'en' ? 'Help' : '玩法';
+          }, 60);
+        }
+      }, true);
+      if (!seen()) {
+        markSeen();
+        setTimeout(function () { modal.classList.remove('hidden'); }, 900);
+      }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wpInit);
+    else wpInit();
+    return;
+  }
+
+  /* ---------------- Generic pop-up (MTR / Island / Bun) ---------------- */
+  var overlay = null, btnEl = null, wePaused = false;
+
+  function pauseHook() {
+    wePaused = false;
+    if (CFG.pause === 'mtr') {
+      var b = document.getElementById('btnPauseGame');
+      var ic = document.getElementById('pauseBtnIcon');
+      if (b && ic && !b.classList.contains('hidden') && ic.textContent.indexOf('⏸') >= 0) { b.click(); wePaused = true; }
+    } else if (CFG.pause === 'island') {
+      var ov = document.getElementById('pause-overlay');
+      var b2 = document.getElementById('pause-toggle-btn');
+      if (b2 && !(ov && ov.classList.contains('open'))) { b2.click(); wePaused = true; }
+    } else if (CFG.pause === 'bun') {
+      var b3 = document.getElementById('btnPause');
+      var ps = document.getElementById('pauseScreen');
+      if (b3 && ps && ps.classList.contains('hidden') && b3.textContent.indexOf('⏸') >= 0) {
+        b3.click();
+        /* setPaused() only engages in PLAYING; during the pre-game COUNTDOWN
+           the click is a no-op and wePaused stays false (retry loop covers it) */
+        wePaused = !ps.classList.contains('hidden');
+      }
+    }
+  }
+  function resumeHook() {
+    if (!wePaused) return;
+    wePaused = false;
+    if (CFG.pause === 'mtr') {
+      var b = document.getElementById('btnPauseGame');
+      var ic = document.getElementById('pauseBtnIcon');
+      if (b && ic && ic.textContent.indexOf('▶') >= 0) b.click();
+    } else if (CFG.pause === 'island') {
+      var ov = document.getElementById('pause-overlay');
+      var b2 = document.getElementById('pause-toggle-btn');
+      if (b2 && ov && ov.classList.contains('open')) b2.click();
+    } else if (CFG.pause === 'bun') {
+      var b3 = document.getElementById('btnPause');
+      if (b3 && b3.textContent.indexOf('▶') >= 0) b3.click();
+    }
+  }
+
+  function render() {
+    if (!overlay) return;
+    var en = curLang() === 'en';
+    overlay.querySelector('.hkg-howto-title').innerHTML = en ? CFG.titleEn : CFG.titleZh;
+    overlay.querySelector('.hkg-howto-goal').innerHTML = en ? CFG.goalEn : CFG.goalZh;
+    overlay.querySelector('.hkg-howto-controls').innerHTML =
+      (en ? CFG.controlsEn : CFG.controlsZh).map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    overlay.querySelector('.hkg-howto-close').textContent = en ? CFG.closeEn : CFG.closeZh;
+    if (btnEl) btnEl.querySelector('.hkg-howto-btn-label').textContent = en ? 'Help' : '玩法';
+  }
+
+  var pauseRetry = null;
+  function openPop() {
+    render();
+    overlay.classList.add('open');
+    pauseHook();
+    /* MTR + Bun can only pause in PLAYING state; if the pop-up was opened
+       during their pre-game countdown, keep retrying so the run is paused
+       the moment play actually begins. */
+    if ((CFG.pause === 'mtr' || CFG.pause === 'bun') && !wePaused) {
+      clearInterval(pauseRetry);
+      pauseRetry = setInterval(function () {
+        if (!overlay.classList.contains('open') || wePaused) { clearInterval(pauseRetry); pauseRetry = null; return; }
+        pauseHook();
+      }, 400);
+    }
+  }
+  function closePop() {
+    if (!overlay.classList.contains('open')) return;
+    overlay.classList.remove('open');
+    if (pauseRetry) { clearInterval(pauseRetry); pauseRetry = null; }
+    resumeHook();
+  }
+
+  function init() {
+    var style = document.createElement('style');
+    style.id = 'hkg-howto-style';
+    style.textContent =
+      '#hkg-howto-btn{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);top:50%;transform:translateY(-50%);z-index:2147483000;background:rgba(10,14,30,.88);color:#fff;border:2px solid #ffd43b;border-radius:999px;padding:8px 12px;font:700 13px/1.25 system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;min-height:44px;}' +
+      '#hkg-howto-btn:active{transform:translateY(-50%) scale(.94);}' +
+      '#hkg-howto-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(2,6,18,.8);display:none;align-items:center;justify-content:center;padding:14px;}' +
+      '#hkg-howto-overlay.open{display:flex;}' +
+      '.hkg-howto-card{position:relative;background:#0c1425;border:3px solid #ffd43b;border-radius:14px;max-width:540px;width:100%;max-height:88dvh;overflow-y:auto;padding:20px 20px 16px;color:#f1f5f9;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);}' +
+      '.hkg-howto-title{margin:0 34px 12px 0;font-size:20px;line-height:1.3;color:#ffd43b;font-weight:900;}' +
+      '.hkg-howto-goal{background:rgba(255,212,59,.09);border:1px solid rgba(255,212,59,.4);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.65;margin:0 0 12px;}' +
+      '.hkg-howto-controls{margin:0 0 16px;padding-left:20px;font-size:14px;line-height:1.55;}' +
+      '.hkg-howto-controls li{margin-bottom:7px;}' +
+      '.hkg-howto-controls b{color:#fde68a;}' +
+      '.hkg-howto-x{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:900;cursor:pointer;line-height:1;}' +
+      '.hkg-howto-close{display:block;width:100%;padding:12px;border:none;border-radius:10px;background:linear-gradient(180deg,#facc15,#d97706);color:#1c1005;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 0 #92400e;}' +
+      '.hkg-howto-close:active{transform:translateY(2px);box-shadow:0 2px 0 #92400e;}' +
+      '@media (max-width:480px){.hkg-howto-card{padding:16px 14px 12px;}.hkg-howto-title{font-size:17px;}.hkg-howto-goal,.hkg-howto-controls{font-size:13px;}}';
+    document.head.appendChild(style);
+
+    btnEl = document.createElement('button');
+    btnEl.id = 'hkg-howto-btn';
+    btnEl.type = 'button';
+    btnEl.setAttribute('aria-label', 'How to play / 玩法');
+    btnEl.innerHTML = '❓ <span class="hkg-howto-btn-label">玩法</span>';
+    btnEl.addEventListener('click', function (e) { e.stopPropagation(); openPop(); });
+    document.body.appendChild(btnEl);
+
+    overlay = document.createElement('div');
+    overlay.id = 'hkg-howto-overlay';
+    overlay.innerHTML =
+      '<div class="hkg-howto-card" role="dialog" aria-modal="true">' +
+      '<button type="button" class="hkg-howto-x" aria-label="Close">✕</button>' +
+      '<h2 class="hkg-howto-title"></h2>' +
+      '<div class="hkg-howto-goal"></div>' +
+      '<ul class="hkg-howto-controls"></ul>' +
+      '<button type="button" class="hkg-howto-close"></button>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closePop(); });
+    overlay.querySelector('.hkg-howto-x').addEventListener('click', closePop);
+    overlay.querySelector('.hkg-howto-close').addEventListener('click', closePop);
+
+    window.addEventListener('keydown', function (e) {
+      if (!overlay.classList.contains('open')) return;
+      if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); closePop(); return; }
+      e.stopPropagation();
+    }, true);
+
+    document.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('#hkg-lang-toggle')) setTimeout(render, 60);
+    }, true);
+
+    render();
+    if (!seen()) {
+      markSeen();
+      setTimeout(openPop, 900);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+/* ==== /hkg-howto ==== */
+
+</script>
 </body>
 </html>
