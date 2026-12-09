@@ -618,6 +618,21 @@ export default {
       return handleWaterPoloWS(request, env, roomCode);
     }
 
+
+    // 3b. 夜校 Night School 多人連線（/ws/nsroom/ABCD — 4 個英文字母房號）
+    if (url.pathname.startsWith('/ws/nsroom/')) {
+      const nsCode = url.pathname.replace('/ws/nsroom/', '').replace(/\//g, '');
+      if (!/^[A-Za-z]{4}$/.test(nsCode)) {
+        return new Response('無效的房間編號', { status: 400 });
+      }
+      if (!env.NS_ROOM) {
+        return new Response('尚未綁定 NS_ROOM', { status: 500 });
+      }
+      const nsId = env.NS_ROOM.idFromName(nsCode.toUpperCase());
+      const nsStub = env.NS_ROOM.get(nsId);
+      return nsStub.fetch(request);
+    }
+
     // 4. 其他網址回傳靜態網頁
     return env.ASSETS.fetch(request);
   }
@@ -759,6 +774,109 @@ export class WaterPoloRoom {
       }
     };
 
+    ws.addEventListener('close', cleanup);
+    ws.addEventListener('error', cleanup);
+  }
+}
+
+// ============================================================================
+// Durable Object：夜校 Night School 多人房間中繼（最多 4 人，房主權威同步）
+// 房主訊息廣播予所有訪客；訪客訊息只轉發予房主並蓋上發送者 pid。
+// ============================================================================
+export class NightSchoolRoom {
+  constructor(state, env) {
+    this.state = state;
+    this.host = null;
+    this.guests = new Map(); // pid -> ws
+    this.nextPid = 2;
+  }
+
+  async fetch(request) {
+    if (request.headers.get('Upgrade') !== 'websocket') {
+      return new Response('Expected WebSocket', { status: 426 });
+    }
+    const url = new URL(request.url);
+    const role = url.searchParams.get('role');
+    if (this.host && this.host.readyState !== 1) {
+      // stale host: the room resets (guests were already dropped on close)
+      this.host = null;
+      this.guests.clear();
+      this.nextPid = 2;
+    }
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+
+    if (role === 'host') {
+      if (this.host) {
+        server.accept();
+        server.send(JSON.stringify({ type: 'error', msg: '此房間已有房主' }));
+        server.close(1008, 'Host exists');
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      this.host = server;
+      server.accept();
+      this.bindEvents(server, 'host', 'p1');
+      server.send(JSON.stringify({ type: 'room_created', role: 'host', pid: 'p1' }));
+    } else {
+      if (!this.host) {
+        server.accept();
+        server.send(JSON.stringify({ type: 'error', msg: '找不到房間或房主已離開' }));
+        server.close(1008, 'Room not found');
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      if (this.guests.size >= 3) {
+        server.accept();
+        server.send(JSON.stringify({ type: 'error', msg: '房間已滿（4/4）' }));
+        server.close(1008, 'Room full');
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      const pid = 'p' + this.nextPid++;
+      this.guests.set(pid, server);
+      server.accept();
+      this.bindEvents(server, 'guest', pid);
+      server.send(JSON.stringify({ type: 'room_joined', role: 'guest', pid }));
+      this.host.send(JSON.stringify({ type: 'peer_joined', pid }));
+    }
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  bindEvents(ws, role, pid) {
+    ws.addEventListener('message', (event) => {
+      let data = null;
+      try { data = JSON.parse(event.data); } catch (e) {}
+      if (data && data.type === 'ping') {
+        try { ws.send(JSON.stringify({ type: 'pong', ts: data.ts })); } catch (e) {}
+        return;
+      }
+      if (role === 'host') {
+        for (const g of this.guests.values()) {
+          if (g.readyState === 1) { try { g.send(event.data); } catch (e) {} }
+        }
+      } else if (this.host && this.host.readyState === 1) {
+        if (data && typeof data === 'object') {
+          data.pid = pid;
+          try { this.host.send(JSON.stringify(data)); } catch (e) {}
+        } else {
+          try { this.host.send(event.data); } catch (e) {}
+        }
+      }
+    });
+
+    const cleanup = () => {
+      if (role === 'host' && this.host === ws) {
+        this.host = null;
+        for (const g of this.guests.values()) {
+          try { g.send(JSON.stringify({ type: 'peer_left', pid: 'host' })); g.close(); } catch (e) {}
+        }
+        this.guests.clear();
+        this.nextPid = 2;
+      } else if (role === 'guest' && this.guests.get(pid) === ws) {
+        this.guests.delete(pid);
+        if (this.host && this.host.readyState === 1) {
+          try { this.host.send(JSON.stringify({ type: 'peer_left', pid })); } catch (e) {}
+        }
+      }
+    };
     ws.addEventListener('close', cleanup);
     ws.addEventListener('error', cleanup);
   }

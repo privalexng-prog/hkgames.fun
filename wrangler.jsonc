@@ -26,6 +26,11 @@
         "name": "WATERPOLO_ROOM",
         "class_name": "WaterPoloRoom",
         "script_name": "worker"
+      },
+      {
+        "name": "NS_ROOM",
+        "class_name": "NightSchoolRoom",
+        "script_name": "worker"
       }
     ]
   },
@@ -33,6 +38,10 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["WaterPoloRoom"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["NightSchoolRoom"]
     }
   ]
 }
