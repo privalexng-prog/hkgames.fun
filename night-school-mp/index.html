@@ -283,6 +283,10 @@
 </style>
 <style>
 /* ---- Night School MP lobby + party bar + in-game MP UI ---- */
+/* Belt-and-braces: the lobby must always paint above the title screen
+   (both are .overlay at z-index 60; the title comes later in the DOM,
+   so it wins ties). mpOpenLobby() also hides the title screen. */
+#mpOverlay{ z-index:61; }
 #mpOverlay .col{ max-width:520px; width:92vw; }
 #mpOverlay h3{ color:#e8c832; letter-spacing:.35em; margin:6px 0 2px; font-size:20px; }
 #mpOverlay .mpsub{ color:#9aa3c0; font-size:12px; letter-spacing:.2em; margin-bottom:14px; }
@@ -6431,6 +6435,11 @@ function mpOpenLobby(){
   const savedName=localStorage.getItem('nsmp_name');
   if(savedName && !mpEl('mpName').value) mpEl('mpName').value=savedName;
   mpEl('mpParty').classList.add('hidden');
+  // Hide the title screen: it is a later-in-DOM .overlay at the same
+  // z-index (60), so it would otherwise paint OVER the lobby and swallow
+  // every tap (the lobby buttons are visible in the DOM but unreachable).
+  // mpCleanupToTitle() re-shows it when leaving the lobby.
+  mpEl('titleScreen').classList.add('hidden');
   mpEl('mpOverlay').classList.remove('hidden');
   mpEl('mpRoom').classList.add('hidden');
   mpEl('mpOver').classList.add('hidden');
