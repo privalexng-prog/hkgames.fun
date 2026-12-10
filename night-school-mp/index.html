@@ -385,7 +385,6 @@ select.mpinput{ width:230px; }
   <h3>多人連線</h3>
   <div class="mpsub">MULTIPLAYER · 合作逃出 · 最多 4 人</div>
   <div class="mprow"><label>你嘅名字</label><input class="mpinput" id="mpName" maxlength="12" placeholder="同學"></div>
-  <div class="mprow"><label>伺服器</label><input class="mpinput" id="mpRelay" placeholder="wss://…（留空 = 同網域）"></div>
   <div id="mpStatus">揀「建立房間」做房主，或者輸入朋友嘅房號加入。</div>
 
   <div id="mpHome">
@@ -6277,7 +6276,8 @@ function mpPing(n){
 
 /* ---------------- transport ---------------- */
 function mpRelayBase(){
-  const typed=(mpEl('mpRelay').value||'').trim();
+  const relayEl=mpEl('mpRelay'); // server field removed from lobby; read it only if present
+  const typed=relayEl? (relayEl.value||'').trim() : '';
   if(typed) return typed.replace(/\/+$/,'');
   const custom=localStorage.getItem('nsmp_relay');
   if(custom) return custom.replace(/\/+$/,'');
