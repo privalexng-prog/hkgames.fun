@@ -306,6 +306,7 @@
   <h1>夜校</h1>
   <h2>NIGHT SCHOOL</h2>
   <div class="tag">放學後，唔好返嚟。</div>
+  <div class="tag" style="color:#e8c832;font-size:15px">Beta Ver. · 第一章「醒來」· 第二章「禮堂」· 第三章「地庫」· 第四章「封鎖層」· 第五章「掛章．逃出」</div>
   <button class="bigbtn" id="btnStart">入 校</button>
   <button class="bigbtn hidden" id="btnContinue">繼 續</button>
   <div id="modeRow">
@@ -315,7 +316,7 @@
   <div id="hardHint">困難模式未解鎖 — 先成功逃出夜校一次 🔒</div>
   <div class="howto">
     <b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
-    匿入<b>儲物櫃</b>避開紅衣學姐 · 唔好俾佢見到你<br>
+    匿入<b>儲物櫃</b>避開巡樓嘅學姐 · 唔好俾佢見到你<br>
     <b>F</b> 掟爆竹 · <b>G</b> 放音樂盒 — 引開佢（佢望住你嗰陣，爆竹唔會令佢分心）<br>
     <span style="color:#767c99">手機：橫置 + 左搖桿 + 右 E 掣</span>
   </div>
@@ -366,6 +367,8 @@
       <button class="kpbtn fn" id="mapBtnG">G/F 地下</button>
       <button class="kpbtn fn" id="mapBtn1">1/F 一樓</button>
       <button class="kpbtn fn" id="mapBtnR">天台 ROOF</button>
+      <button class="kpbtn fn" id="mapBtnB">B1 地庫</button>
+      <button class="kpbtn fn" id="mapBtn3">3/F 封鎖層</button>
     </div>
     <canvas id="mapCanvas" width="880" height="484"></canvas>
     <div id="mapHint">▲ 你嘅位置 · ◎ 而家嘅目標 · 撳 M / Esc 關閉地圖</div>
@@ -504,20 +507,26 @@ function buildGF(){
   setT(g,32,8,T.DOOR);                       // office door
   setT(g,5,12,T.DOOR); setT(g,11,12,T.DOOR); // entrance hall doors
   setT(g,24,12,T.DOOR_LOCKED); setT(g,33,12,T.DOOR_LOCKED);// hall doors — locked until the brass key
+  setT(g,29,12,T.PROP);                      // 第一任校長舊肖像畫 (Ch2 — 塊面花咗)
   setT(g,7,8,T.DOOR);                        // canteen door
   setT(g,20,8,T.DOOR_LOCKED);                // electrical room door — keycard
   // main gate on the south wall of the entrance hall
   setT(g,6,21,T.GATE); setT(g,7,21,T.GATE); setT(g,8,21,T.GATE);
   setT(g,38,10,T.STAIR);                     // staircase (east end)
+  setT(g,2,10,T.STAIR);                      // B1 staircase (west end) — chapter-gated
+  setT(g,20,13,T.PROP);                      // 禮堂後台升降機 lift (opens in Ch4)
   // lockers along the corridor north wall (hiding spots x3)
   setT(g,8,8,T.LOCKER); setT(g,18,8,T.LOCKER); setT(g,28,8,T.LOCKER);
   // props
   setT(g,2,13,T.PROP); setT(g,3,13,T.PROP);  // 獎盃櫃 trophy cabinet
   setT(g,13,13,T.PROP);                      // 1999 紀念角 memorial corner
+  setT(g,13,20,T.PROP);                      // 保安室 CCTV 台 (Ch2)
   setT(g,37,1,T.PROP);                       // 校務處保險箱 safe
   setT(g,28,3,T.PROP); setT(g,29,3,T.PROP); setT(g,34,5,T.PROP); // office desks
   setT(g,22,17,T.PROP); setT(g,23,17,T.PROP);// stacked chairs in hall
-  setT(g,33,20,T.PROP);                      // 1999 班相 photo board (on stage)
+  setT(g,33,20,T.PROP);
+  setT(g,37,13,T.PROP);              // 禮堂總掣 master switch (Ch5)                      // 1999 班相 photo board (on stage)
+  setT(g,27,19,T.PROP);                      // 後台企位表 backstage seating chart (Ch2)
   // canteen: kitchen stoves along the back wall, serving counter row
   // （阿聰 hides under the middle counter tile), tables, clinic cabinet
   setT(g,2,1,T.PROP); setT(g,3,1,T.PROP); setT(g,10,1,T.PROP); setT(g,11,1,T.PROP);
@@ -526,6 +535,7 @@ function buildGF(){
   setT(g,6,3,T.PROP); setT(g,7,3,T.PROP);
   setT(g,3,5,T.PROP); setT(g,6,5,T.PROP); setT(g,9,5,T.PROP); // tables
   setT(g,13,5,T.PROP);                       // 醫療櫃 clinic cabinet
+  setT(g,1,4,T.PROP);                        // 西翼電箱 west-wing power box (Ch2)
   // electrical room: fuse box + floodlight lever on the north wall, generators
   setT(g,20,1,T.PROP); setT(g,22,1,T.PROP);
   setT(g,17,3,T.PROP); setT(g,23,5,T.PROP);
@@ -550,7 +560,7 @@ function build1F(){
   // doors
   setT(g,6,8,T.DOOR_LOCKED);                 // classroom door — locked!
   setT(g,20,8,T.DOOR);                       // library door
-  setT(g,33,8,T.DOOR);                       // music room door
+  setT(g,33,8,T.DOOR_LOCKED);                // music room door — 音樂室鎖匙 (4x)
   setT(g,19,12,T.DOOR);                      // closet door
   setT(g,33,12,T.DOOR);                      // toilets door
   setT(g,7,12,T.DOOR);                       // lab door
@@ -573,6 +583,8 @@ function build1F(){
   setT(g,11,1,T.PROP);                       // 課室班相 class photo board
   // caretaker closet boxes
   setT(g,17,16,T.PROP); setT(g,21,17,T.PROP);
+  setT(g,22,17,T.PROP);                      // 貨𨋢上層 (Ch3 — 1/F end)
+  setT(g,37,11,T.PROP);                      // 維修梯下層 (Ch4 — 1/F end, south edge: (37,10) is the stair-arrive tile, must stay walkable)
   // toilets: sinks + cubicles
   setT(g,30,13,T.PROP); setT(g,31,13,T.PROP);
   setT(g,30,19,T.PROP); setT(g,32,19,T.PROP); setT(g,34,19,T.PROP); setT(g,36,19,T.PROP);
@@ -596,7 +608,67 @@ function buildRoof(){
   pruneWalls(g);
   return g;
 }
-const MAPS = [buildGF(), build1F(), buildRoof()];
+function buildB1(){
+  const g = new Array(MW*MH).fill(T.WALL);
+  rectT(g, 1, 9, 38, 11, T.FLOOR);   // 地庫走廊 basement corridor
+  rectT(g, 1, 1, 12, 7, T.FLOOR);    // 舊儲物區 store
+  rectT(g, 15, 1, 24, 7, T.FLOOR);   // 檔案室 archive
+  rectT(g, 27, 1, 38, 7, T.FLOOR);   // B101 舊課室
+  rectT(g, 1, 13, 12, 20, T.FLOOR);  // 地庫倉庫 warehouse
+  rectT(g, 15, 13, 24, 20, T.FLOOR); // 舊飯堂廚房 old kitchen
+  rectT(g, 27, 13, 38, 20, T.FLOOR); // 泵房 pump room
+  setT(g,6,8,T.DOOR); setT(g,19,8,T.DOOR_LOCKED); setT(g,32,8,T.DOOR); // archive door — water-blocked until the pump puzzle (Ch3)
+  setT(g,12,8,T.LOCKER); setT(g,26,8,T.LOCKER); // B1 corridor lockers (Ch3)
+  setT(g,6,12,T.DOOR); setT(g,19,12,T.DOOR); setT(g,32,12,T.DOOR);
+  setT(g,2,10,T.STAIR);              // staircase up to G/F (west end)
+  setT(g,38,12,T.PROP);              // 鎖死鐵門 (Ch3 — foreshadow only, never opens)
+  setT(g,12,16,T.PROP);              // 地庫貨𨋢 (Ch3 — B1 end)
+  // archive shelves + the old class photos wall
+  setT(g,16,2,T.PROP); setT(g,17,2,T.PROP); setT(g,21,2,T.PROP); setT(g,22,2,T.PROP);
+  setT(g,16,5,T.PROP); setT(g,22,5,T.PROP);
+  setT(g,18,1,T.PROP); setT(g,19,1,T.PROP); setT(g,20,1,T.PROP); // 歷屆班相 1972/1985/1999 (Ch3)
+  // warehouse crates
+  setT(g,2,14,T.PROP); setT(g,3,14,T.PROP); setT(g,9,18,T.PROP); setT(g,10,18,T.PROP);
+  // old kitchen counters
+  setT(g,16,14,T.PROP); setT(g,17,14,T.PROP); setT(g,22,14,T.PROP);
+  setT(g,23,14,T.PROP); // 舊錄音機 (Ch3)
+  // pump machinery
+  setT(g,30,15,T.PROP); setT(g,31,15,T.PROP); setT(g,35,18,T.PROP); // 泵房水掣 (Ch3)
+  setT(g,29,15,T.PROP); // 泵房守則 (Ch3)
+  // B101: rows of old desks + the blackboard
+  setT(g,29,2,T.PROP); setT(g,32,2,T.PROP); setT(g,35,2,T.PROP);
+  setT(g,29,5,T.PROP); setT(g,35,5,T.PROP);
+  setT(g,30,1,T.PROP); setT(g,31,1,T.PROP); setT(g,33,1,T.PROP); setT(g,34,1,T.PROP);
+  pruneWalls(g);
+  return g;
+}
+function build3F(){
+  const g = new Array(MW*MH).fill(T.WALL);
+  rectT(g, 1, 9, 38, 11, T.FLOOR);   // 走廊 corridor (sealed floor)
+  rectT(g, 1, 1, 9, 7, T.FLOOR);     // 3A
+  rectT(g, 11, 1, 19, 7, T.FLOOR);   // 3B
+  rectT(g, 21, 1, 29, 7, T.FLOOR);   // 3C
+  rectT(g, 31, 1, 38, 7, T.FLOOR);   // 3D
+  rectT(g, 1, 13, 12, 20, T.FLOOR);  // 舊音樂室二號
+  rectT(g, 16, 13, 38, 20, T.FLOOR); // 相片房 photo room
+  setT(g,5,8,T.DOOR); setT(g,15,8,T.DOOR); setT(g,25,8,T.DOOR); setT(g,34,8,T.DOOR);
+  setT(g,6,12,T.DOOR); setT(g,24,12,T.DOOR);
+  setT(g,20,13,T.PROP);              // 升降機 lift shaft (pairs with the hall backstage lift)
+  setT(g,2,8,T.LOCKER); setT(g,37,8,T.LOCKER); // 3/F corridor lockers — hide from HIS patrol (Ch4)
+  setT(g,38,10,T.PROP);              // 維修梯上層 (Ch4 — 3/F end)
+  setT(g,27,14,T.PROP);              // 阿琳張相 — 相片房中央 (Ch4)
+  // classroom desks
+  setT(g,3,3,T.PROP); setT(g,6,3,T.PROP); setT(g,13,3,T.PROP); setT(g,17,3,T.PROP);
+  setT(g,23,3,T.PROP); setT(g,27,3,T.PROP); setT(g,33,3,T.PROP); setT(g,36,3,T.PROP);
+  // old music room piano
+  setT(g,3,14,T.PROP); setT(g,4,14,T.PROP);
+  // photo room: frames along the walls
+  setT(g,18,14,T.PROP); setT(g,24,14,T.PROP); setT(g,30,14,T.PROP); setT(g,36,14,T.PROP);
+  setT(g,18,19,T.PROP); setT(g,36,19,T.PROP);
+  pruneWalls(g);
+  return g;
+}
+const MAPS = [buildGF(), build1F(), buildRoof(), buildB1(), build3F()];
 function tileAt(f,x,y){
   if(x<0||y<0||x>=MW||y>=MH) return T.WALL;
   return MAPS[f][y*MW+x];
@@ -617,6 +689,16 @@ const ROOMS = [
   { f:1, x0:29, y0:13, x1:38, y1:20, zh:'洗手間', en:'TOILETS' },
   { f:1, x0:1,  y0:13, x1:14, y1:20, zh:'科學實驗室', en:'SCIENCE LAB' },
   { f:2, x0:8,  y0:6,  x1:31, y1:15, zh:'天台', en:'ROOFTOP' },
+  { f:3, x0:1,  y0:9,  x1:38, y1:11, zh:'地庫走廊', en:'BASEMENT CORRIDOR' },
+  { f:3, x0:15, y0:1,  x1:24, y1:7,  zh:'檔案室', en:'ARCHIVE' },
+  { f:3, x0:27, y0:1,  x1:38, y1:7,  zh:'B101 舊課室', en:'OLD CLASSROOM B101' },
+  { f:3, x0:1,  y0:13, x1:12, y1:20, zh:'地庫倉庫', en:'BASEMENT STORE' },
+  { f:3, x0:15, y0:13, x1:24, y1:20, zh:'舊飯堂廚房', en:'OLD KITCHEN' },
+  { f:3, x0:27, y0:13, x1:38, y1:20, zh:'泵房', en:'PUMP ROOM' },
+  { f:4, x0:1,  y0:9,  x1:38, y1:11, zh:'走廊', en:'CORRIDOR · 3/F (封鎖層)' },
+  { f:4, x0:1,  y0:1,  x1:38, y1:7,  zh:'舊課室', en:'SEALED CLASSROOMS' },
+  { f:4, x0:1,  y0:13, x1:12, y1:20, zh:'舊音樂室', en:'OLD MUSIC ROOM' },
+  { f:4, x0:16, y0:13, x1:38, y1:20, zh:'相片房', en:'PHOTO ROOM' },
 ];
 function roomAt(f,x,y){
   for(const r of ROOMS) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return r;
@@ -629,6 +711,8 @@ const GHOST_BANNED = [
   { f:2, x0:0,  y0:0,  x1:39, y1:21 }, // the whole rooftop — she never goes up;
                                        // the SOS sequence is timed pressure
                                        // (battery drain), not a chase
+  { f:3, x0:0,  y0:0,  x1:39, y1:21 }, // B1 — her rules there arrive with Ch3
+  { f:4, x0:0,  y0:0,  x1:39, y1:21 }, // 3/F — sealed floor; she never patrols here (Ch4 beats place her directly)
 ];
 function ghostBanned(f,x,y){
   for(const r of GHOST_BANNED) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return true;
@@ -652,11 +736,13 @@ function walkableGhost(f,x,y){
    STAIR_ARRIVE gives the walkable tile a traveller steps OUT onto.   */
 const STAIR_LINKS = {
   '0,38,10':[1,38,10], '1,38,10':[0,38,10],   // main staircase G/F ↔ 1/F
+  '0,2,10':[3,2,10],  '3,2,10':[0,2,10],      // B1 staircase G/F ↔ B1
   '1,2,10':[2,10,14],  '2,10,14':[1,2,10],    // roof staircase 1/F ↔ roof
 };
 const STAIR_ARRIVE = {
   '0,38,10':[1,37,10], '1,38,10':[0,37,10],
   '1,2,10':[2,11,14],  '2,10,14':[1,3,10],
+  '0,2,10':[3,3,10],  '3,2,10':[0,3,10],
 };
 /* ---------------- pathfinding (BFS, stairs link the floors) ----------------
    Nodes are (f,x,y). STAIR tiles are linked via STAIR_LINKS, so a path
@@ -729,6 +815,7 @@ const PROPS = {
   '1,34,19': { kind:'cubicle', label:'廁格' },
   '1,36,19': { kind:'cistern', label:'最後一格' },
   '0,33,20': { kind:'photo', label:'1999 班相' },
+  '0,37,13': { kind:'masterswitch', label:'禮堂總掣' },
   '0,37,1': { kind:'safe', label:'保險箱' },
   '1,35,1': { kind:'piano', label:'鋼琴' },
   '1,36,1': { kind:'piano', label:'鋼琴' },
@@ -740,14 +827,37 @@ const PROPS = {
   '0,20,1': { kind:'fusebox',  label:'電掣箱' },
   '0,22,1': { kind:'lever',    label:'泛光燈電閘' },
   '1,3,15': { kind:'labbench', label:'實驗枱（試劑瓶）' },
-  '1,33,6': { kind:'phone',    label:'琳嘅舊手機' },
   '2,20,7': { kind:'floodlight', label:'泛光燈' },
+  '0,20,13': { kind:'lift', label:'禮堂後台升降機' },
+  '4,20,13': { kind:'lift', label:'升降機' },
+  '4,3,14':  { kind:'piano2',   label:'舊鋼琴' },
+  '4,4,14':  { kind:'piano2',   label:'舊鋼琴' },
+  '4,27,14': { kind:'lamphoto', label:'阿琳張相（碎片砌返）' },
+  '4,38,10': { kind:'ladder',   label:'維修梯' },
+  '1,37,11': { kind:'ladder',   label:'維修梯' },
+  '0,1,4':  { kind:'powerbox', label:'西翼電箱' },
+  '0,29,12': { kind:'portrait', label:'舊校長肖像畫' },
+  '0,27,19': { kind:'chart',    label:'後台企位表' },
+  '0,13,20': { kind:'cctv',     label:'保安室 CCTV' },
+  '3,30,15': { kind:'valveMain', label:'主水掣' },
+  '3,35,18': { kind:'valveDrain', label:'排水掣' },
+  '3,29,15': { kind:'pumpnote', label:'泵房守則' },
+  '3,18,1':  { kind:'photo1972', label:'1972 班相' },
+  '3,19,1':  { kind:'photo1985', label:'1985 班相' },
+  '3,20,1':  { kind:'photo1999', label:'1999 班相' },
+  '3,23,14': { kind:'tapeplayer', label:'舊錄音機' },
+  '3,31,1':  { kind:'blackboard', label:'B101 黑板' },
+  '3,38,12': { kind:'irondoor', label:'鎖死鐵門' },
+  '3,12,16': { kind:'freightlift', label:'地庫貨𨋢' },
+  '1,22,17': { kind:'freightlift', label:'貨𨋢' },
 };
 /* Locked doors and the inventory key that opens each. A door with
    needProg instead of key opens when a puzzle flag is set (the lab
    prep room, unlocked by the bottle puzzle). */
 const LOCKED_DOORS = [
   { f:1, x:6,  y:8,  key:'spareKey', flag:'doorUnlocked', label:'課室門' },
+  { f:1, x:33, y:8,  key:'musicKey', flag:'musicUnlocked', label:'音樂室門' },
+  { f:3, x:19, y:8,  needProg:'pumpSolved', flag:'archiveUnlocked', label:'檔案室門', lockedMsg:'門口積水浸到膝頭——要去泵房排走啲水先入得去' },
   { f:0, x:24, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
   { f:0, x:33, y:12, key:'brassKey', flag:'hallUnlocked', label:'禮堂門' },
   { f:0, x:20, y:8,  key:'keycard',  flag:'elecUnlocked', label:'電機房門' },
@@ -820,6 +930,14 @@ function buildPickups(){
   // derived deterministically from the run seed so a Continue restores
   // the same layout. Story-critical items stay fixed.
   const sh = rngFor(RUN.seed, 777);
+  // Chapter 4: the four photo fragments — one per sealed classroom,
+  // spot randomised per run (same seed system as the batteries/books).
+  const fr = rngFor(RUN.seed, 4242);
+  const fragSpot = arr => arr[Math.floor(fr()*arr.length)];
+  const fragA = fragSpot([[3,5],[6,2],[8,6]]);
+  const fragB = fragSpot([[13,5],[17,2],[15,6]]);
+  const fragC = fragSpot([[23,5],[27,2],[25,6]]);
+  const fragD = fragSpot([[33,5],[36,2],[34,6]]);
   const pick = arr => arr[Math.floor(sh()*arr.length)];
   const batRoomSpot = pick([[10,5],[2,2],[11,6]]);
   const batWcSpot   = pick([[30,14],[37,14],[31,17]]);
@@ -838,12 +956,10 @@ function buildPickups(){
     { id:'book_lit', f:1, x:bookLitSpot[0], y:bookLitSpot[1], kind:'book', cls:'lit',  name:'《飄》', taken:false },
     { id:'book_sci', f:1, x:bookSciSpot[0], y:bookSciSpot[1], kind:'book', cls:'sci',  name:'《宇宙探索》', taken:false },
     { id:'book_hist',f:1, x:bookHistSpot[0],y:bookHistSpot[1],kind:'book', cls:'hist', name:'《香港史話》', taken:false },
-    { id:'scoreB',   f:1, x:30, y:6,  kind:'scoreB',      name:'樂譜（下半）', taken:false },
     { id:'note_music', f:1, x:31, y:6, kind:'note', noteId:'music',  name:'練琴日記', taken:false },
     { id:'note_wc',  f:1, x:37, y:14, kind:'note', noteId:'toilet', name:'濕透的字條', taken:false },
     { id:'bat_lib1', f:1, x:25, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
     { id:'bat_lib2', f:1, x:26, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
-    { id:'scoreA',   f:1, x:26, y:3,  kind:'scoreA',      name:'樂譜（上半）', taken:false, dormant:true },
     // Extended Cut pickups
     { id:'inhaler',  f:inhalerSpot[0], x:inhalerSpot[1], y:inhalerSpot[2], kind:'inhaler', name:'吸入器', taken:false },
     { id:'fuse',     f:1, x:13, y:14, kind:'fuse',        name:'保險絲', taken:false },
@@ -854,6 +970,16 @@ function buildPickups(){
     { id:'cracker1', f:1, x:18, y:14, kind:'cracker',  name:'爆竹', taken:false },
     { id:'cracker2', f:0, x:12, y:2,  kind:'cracker',  name:'爆竹', taken:false },
     { id:'musicbox', f:1, x:37, y:5,  kind:'musicbox', name:'音樂盒', taken:false },
+    { id:'oldphone', f:1, x:35, y:3,  kind:'oldphone', name:'琳嘅舊電話', taken:false, dormant:true },
+    { id:'masterkey', f:0, x:30, y:17, kind:'masterkey', name:'外閘總掣鎖匙', taken:false, dormant:true },
+    { id:'hallkey', f:0, x:35, y:3, kind:'hallkey', name:'禮堂後門鎖匙', taken:false },
+    { id:'tape', f:3, x:20, y:6, kind:'tape', name:'陳婆婆錄音帶', taken:false },
+    { id:'bat_b1', f:3, x:3, y:19, kind:'battery', name:'電池', taken:false },
+    { id:'frag1', f:4, x:fragA[0], y:fragA[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'frag2', f:4, x:fragB[0], y:fragB[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'frag3', f:4, x:fragC[0], y:fragC[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'frag4', f:4, x:fragD[0], y:fragD[1], kind:'fragment', name:'相碎片', taken:false },
+    { id:'cracker3', f:4, x:10, y:16, kind:'cracker', name:'爆竹', taken:false },
   ];
   if(hard){
     // HARD: batteries are scarce — the classroom battery, one of the
@@ -894,6 +1020,11 @@ const LIGHTS = [
   { f:0, x:20, y:8,  r:60, type:'exit' },  // electrical room door
   { f:1, x:7,  y:12, r:60, type:'exit' },  // lab door
   { f:1, x:2,  y:10, r:60, type:'exit' },  // roof staircase, 1/F end
+  { f:3, x:10, y:10, r:70, type:'red' },  // B1 corridor emergency light (west)
+  { f:3, x:20, y:10, r:70, type:'red' },  // B1 corridor emergency light (mid)
+  { f:3, x:30, y:10, r:70, type:'red' },  // B1 corridor emergency light (east)
+  { f:3, x:19, y:4,  r:60, type:'red' },  // archive emergency light
+  { f:3, x:32, y:16, r:60, type:'red' },  // pump-room emergency light
 ];
 /* The lore notes (8 in normal mode, +2 in HARD → x/10) + two uncounted
    readables (classphoto = desk-code source, thankyou = true-ending,
@@ -915,6 +1046,28 @@ const NOTES = {
      that came back is NOT hers, and someone tall is standing behind
      the back row who was not in the photo before. (Part 2 seed.)    */
   photoafter:{ title:'1999 班相 — 再睇一次', body:'嗰張俾人刮花嘅面，已經變返清楚——\n一個笑住嘅女仔。\n但你望耐啲，心入面忽然好肯定：\n唔係佢。成晚守住呢間學校嗰個，唔係相入面呢個女仔。\n\n同埋……最後一排後面，陰影入面，\n多咗一個好高嘅男人，企喺全班身後。\n你好肯定：頭先張相，冇呢個人。\n\n相框背面嗰行字仲喺度：\n「保險箱密碼——去音樂室，睇返我部手機。」' },
+  photocovered:{ title:'1999 班相 — 冚住紅布', body:'張班相冚住一塊深紅色嘅布，布上面黐住一張細紙條，字跡一筆一劃：\n\n「未到時候。」\n\n布下面，隱約見到相框嘅邊。你伸手想揭開佢——手指掂到布嗰一刻，成個禮堂靜咗一秒，好似有人喺你耳邊「噓」咗一聲。\n\n你縮返手。呢張相，今晚唔係俾你睇嘅。' },
+  portrait:{ title:'舊校長肖像畫 — 第一任校長', body:'牆上面掛住一幅好舊嘅肖像畫：一個着舊式西裝嘅高大男人，企喺禮堂門口，背景係 1958 年嘅校舍。\n畫框下面塊銅牌寫住：「創校校長 · 1958」。\n\n塊面……花晒。好似俾人用砂紙特登抹走咗，連輪廓都認唔出。\n你望住佢嗰陣，總覺得畫入面嗰個人，都喺度望返你。' },
+  chart:{ title:'後台企位表 — 1999 年畢業禮', body:'後台牆上面釘住張發黃嘅企位表：1999 年畢業禮，41 個位，排得密密麻麻。\n\n第 4 排，由左數第 5 個同第 6 個人偶之間——嗰個位下面，有人用鉛筆圈咗個圈，隔籬寫住：\n\n「呢塊地板，鬆咗。」\n\n你望返禮堂中間：第 4 排，兩個白色人偶之間嗰塊地板……好似真係凸起咗少少。' },
+  cctv:{ title:'保安室 CCTV — 阿聰', body:'Mon 入面，六格畫面輪住轉：走廊、飯堂、禮堂、校務處……\n\n對講機「沙」一聲，阿聰把聲傳出嚟：「喂，聽唔聽到？我喺保安室睇住晒。你行邊，我都望到——除咗禮堂入面，嗰度個 Mon 成晚都係雪花。」\n\n「仲有……如果你見到一個好高嘅男人，唔好行近，唔好用電筒照佢。等佢走咗先。」\n\n（阿聰留喺保安室睇 CCTV，你行邊佢都知。）' },
+  congpower:{ title:'阿聰 — 飯堂枱底', body:'「唔該……唔該你……」阿聰喘住氣，「……仲有樣嘢。飯堂西翼嗰個電箱跳咗掣——我頭先匿埋嗰陣聽到「啪」一聲。\n\n幫我開埋佢先……開咗佢，我先敢俾張匙卡你。唔係嘅話，電機房嗰邊……我驚……」\n\n（西翼電箱喺飯堂西邊牆上面。）' },
+  safeinner:{ title:'保險箱 — 入面', body:'保險箱入面，冇錢，冇文件。得一條舊鎖匙，上面黐住一張摺好嘅紙：\n\n「內閘鎖匙——開咗內閘，都唔等於出得去。\n外閘嗰把總掣鎖匙，唔喺校務處。\n去禮堂。總掣喺禮堂。」\n\n（獲得：內閘鎖匙 ——大閘外閘，仲要去禮堂開總掣。）' },
+  blackboard:{ title:'黑板 — 走廊', body:'你由儲物櫃出返嚟，行過走廊嗰塊黑板。上面多咗一行字，一筆一劃，粉筆灰仲未跌晒：\n\n「唔好俾佢睇到你塊面。」\n\n字下面，畫咗一個細細嘅升降機掣，隔籬寫住：「後台嗰部，通電喇。」\n\n—— 係佢寫嘅。佢唔係追你，佢係推你入櫃，匿埋佢。' },
+  photo1972:{ title:'1972 班相 — 檔案室', body:'相框入面，係 1972 年 · 三甲班。\n\n相下面塊名牌寫住：全班 40 人。\n你逐個數：41 個企位。\n\n其中一個位——吉咗。冇人企喺度，但企位之間留咗一個人嘅空位。\n\n相入面每個人個名，都俾人用黑墨塗晒。年份以外，乜都查唔到。\n\n相框背面，有人用鉛筆寫住：「三甲班 · 1972」。' },
+  photo1985:{ title:'1985 班相 — 檔案室', body:'1985 年 · 四乙班。\n\n名牌：全班 40 人。相入面：41 個企位。\n\n又係咁。又有一個位吉咗——今次喺第二排中間。\n\n隔籬嗰個人，塊面俾人刮花咗一半，剩返半邊。\n\n名全部塗黑。年份以外，乜都查唔到。\n\n1972 到 1985——十三年。' },
+  photo1999:{ title:'1999 班相 — 檔案室', body:'1999 年 · 四甲班。\n\n呢張你識——禮堂嗰張嘅舊副本。名牌：全班 40 人。企位：41 個。\n\n其中一個位吉咗。前排一個女仔，成塊面俾人刮花咗。\n\n1985 到 1999——十四年。\n\n檔案室入面，1999 之後就冇再影過班相。或者，冇人再敢影。\n\n1999 唔係第一次。阿琳……都唔係第一個。' },
+  popotape:{ title:'錄音帶 — 陳婆婆（校工）', body:'「沙……沙……」錄音機轉咗一陣，一把好老嘅女人聲傳出嚟：\n\n「……我係陳婆婆。1999 年，我已經喺呢間學校做校工。\n嗰年影完班相，我第一個發現：相入面多咗個人。\n\n呢間學校有條規則，我講一次，你聽住：\n佢要攞走邊個，先要睇清楚邊個個樣。\n睇唔清樣嘅人，佢攞唔走。\n\n上一任守門人，俾佢睇清咗一半樣——\n而家半個人，仲卡喺地庫嗰幅相入面。\n佢唔會追你，佢只係企喺度。\n但係，唔好掂佢。掂到佢，你部電話會即刻冇電。\n\n守門人唔係捉你，係擋住佢，等佢睇唔清你。\n記住，唔好俾佢睇到你塊面。」\n\n「啪。」帶播完咗。' },
+  pumpnote:{ title:'泵房守則 — 黐喺牆上面', body:'「泵房守則：\n開水掣有次序——先開主水掣，等水壓上返嚟，\n先開排水掣。調轉嚟，排水掣會卡住，啲水會倒灌。\n\n檔案室門口浸住水，唔排走，入唔到去。\n下面冇電，唔好指望抽水機會自己識郁。 — 校工」\n\n守則下面，俾人用鉛筆加咗一句，字跡好舊：\n「水退咗，先好入檔案室。入面啲相，唔好望太耐。」' },
+  blackboard3:{ title:'B101 黑板 — 寫滿同一個名', body:'成塊黑板，寫滿同一個名。\n幾百次，密密麻麻，由上寫到下，由左寫到右。\n\n你想睇清楚係邊個名——\n但每當你望實其中一行，啲粉筆字就化開，\n好似墨水滴落水咁，散開，唔見咗。\n\n你唔知係邊個。或者，唔應該知。\n\n黑板下面，仲有一行細字，寫得好用力：\n「唔好再寫喇。寫得多，佢就記得你。」' },
+  irondoor:{ title:'鎖死鐵門 — 地庫東邊盡頭', body:'一道生鏽鐵門，嵌喺地庫盡頭幅牆入面。\n鎖頭生晒鏽，門罅塞住咗，唔係今晚開得嘅。\n\n你將耳仔貼近門——\n入面有人喺度敲門。三下，停一停，再三下。\n\n唔急，好有耐性。好似……等緊人開門。\n\n你退後一步。呢道門，今晚唔開。' },
+  lamface:{ title:'阿琳張相 — 砌返好', body:'四塊碎片，一塊一塊嵌返去。\n\n相入面嗰個女仔，着住校服，企喺第四排最邊。佢笑得好淡，好似影相嗰陣已經知道，呢張相會係佢留低嘅最後一樣嘢。\n\n你第一次，睇清楚佢個樣。\n\n——而根據嗰條規則，睇得清楚，係雙向嘅。' },
+  lamspeak:{ title:'阿琳 — 第一次出聲', body:'「你唔應該嚟呢度。」\n\n把聲好輕，輕到你差啲以為係自己諗出嚟。但佢企喺相片房門口，手入面揸住嗰張相，望住你。\n\n唔係嬲。係擔心。' },
+  cctv2:{ title:'對講機 — 阿聰（保安室）', body:'「喂……喂！聽唔聽到？個 Mon 有問題——畫面入面有兩個你。\n\n一個喺 3/F 走廊行緊，一個……企喺保安室門口，望住我。佢唔郁，淨係企喺度望。\n\n我出唔去……佢企喺門口。\n\n如果你有爆竹，掟一串過嚟引開佢。佢聽到聲，就會行去睇。」' },
+  cong2:{ title:'阿聰 — 救返出嚟', body:'「……佢行開咗！快啲，趁而家——」阿聰由保安室衝出嚟，喘住氣。\n\n「個 Mon 入面嗰個「你」，都企喺度望住我——同門口嗰個一齊望。兩個你，一齊望住我。\n\n多謝你返嚟救我。呢度，我唔敢再一個人留低。」\n\n（阿聰第二次得救。）' },
+  ch5locked:{ title:'1999 班相 — 紅布仲冚住', body:'張班相上面，紅布仲冚住。你伸手想揭開佢——布下面傳嚟一陣好輕嘅震動，好似有人喺入面敲咗一下。\n\n未到時候。\n\n（第五章：掛章．逃出 — 製作中。）' },
+  photoreveal:{ title:'1999 班相 — 揭開紅布', body:'紅布滑落嚟。\n\n一九九九年 · 四甲班班相。\n\n你企喺台上面，逐個位數。企位：41 個。\n你再數面——數咗兩次。\n\n40 塊。\n\n最後排中間，有一個位，吉咗。\n嗰個位隔籬，企住一個好高嘅男人，着住舊式西裝。\n佢一隻手，搭喺嗰個吉位嘅膊頭高度——\n搭住嘅，係空氣。\n\n前排一個女仔，成塊面俾人刮花咗，刮到紙都薄咗。\n佢隔籬嗰口釘，空住。\n\n你袋入面嗰枚班長章，忽然重咗。' },
+  hangbadge:{ title:'掛章 — 阿琳', body:'你將班長章，掛返去嗰口空釘上面。\n\n「咔。」好細聲。\n\n玻璃入面，嗰塊刮花咗 27 年嘅面，一筆一筆，慢慢變返完整——\n好似有人用咗 27 年，先寫得返呢塊面。\n\n你回頭。\n\n台邊企住一個女仔。着住校服，頭髮整整齊齊，\n望住你，笑咗笑——好似一個普通學生咁。\n\n「……多謝你，記得我。」\n\n佢把聲唔再係耳語。係一個人，把聲。' },
+  photoafter:{ title:'1999 班相 — 章已掛返', body:'相入面，佢塊面完整返晒，班長章喺陽光唔到嘅地方，靜靜哋閃。\n\n但最後排嗰個吉位，仍然吉住。\n嗰隻手，仍然搭住空氣。\n\n有啲嘢，唔係今晚解決嘅。\n今晚，你只需要走。' },
 };
 /* Dynamic readables — rendered from the current RUN, so their contents
    (the photo's date, Lam's phone password) always match the codes the
@@ -931,8 +1084,10 @@ function congNote1(){
     : '支吸入器跌咗……好似喺飯堂醫療櫃嗰邊……';
   return { title:'枱底 — 有人？', body:'你蹲低一睇——有個男仔匿喺飯堂枱底，\n塊面青晒，呼吸一啖一啖，扯晒蝦咁。\n\n「我……我叫阿聰。我有哮喘……\n'+where+'\n唔該你……幫我搵返嚟……」' };
 }
-const CONG_NOTE2 = { title:'阿聰 — 飯堂枱底', body:'阿聰吸咗兩啖，呼吸慢慢定返落嚟。\n\n「多謝……呢張卡俾你。我家姐係風紀，\n佢將電機房張匙卡留咗俾我傍身。\n\n頭先……頭先有個着紅裙嘅姐姐，喺飯堂門口，\n將一個好高好高嘅黑影推走咗。\n如果唔係佢，我一早……\n你信我，嗰個姐姐唔係壞人。」\n\n獲得：電機房匙卡 🪪' };
-const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office'];
+const CONG_NOTE2 = { title:'阿聰 — 飯堂枱底', body:'阿聰吸咗兩啖，呼吸慢慢定返落嚟。\n\n「多謝……呢張卡俾你。我家姐係風紀，\n佢將電機房張匙卡留咗俾我傍身。\n\n頭先……頭先有個着住校服嘅姐姐，喺飯堂門口，\n將一個好高好高嘅黑影推走咗。\n如果唔係佢，我一早……\n你信我，嗰個姐姐唔係壞人。」\n\n獲得：電機房匙卡 🪪\n\n「我去保安室睇 CCTV，呢個對講機俾你——有咩事我會嗌你。\n你行邊，我都望到。」\n\n獲得：對講機 📻' };
+const LORE_NOTES = ['classmate','caretaker','librarian','music','photo','memorial','toilet','office',
+  'lamface','lamspeak','cctv2','cong2',
+  'photoreveal','hangbadge','photoafter'];
 /* HARD mode adds two more pages of the story (counter becomes x/10). */
 const LORE_NOTES_HARD = ['hallstage','officedesk'];
 function loreList(){ return gameMode==='hard' ? LORE_NOTES.concat(LORE_NOTES_HARD) : LORE_NOTES; }
@@ -948,40 +1103,149 @@ const state = {
   ending:null,            // null | 'normal' | 'true'
   finale:false, finaleBeat:false, cryT:0,
 };
+/* School clock (4x): starts 23:47, +60 min per completed chapter;
+   at 3:47am the forced finale begins (later chapters wire that up). */
+let clockMin = 23*60+47;
+function clockText(){ const h=Math.floor(clockMin/60)%24, m=clockMin%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
+function sndBell(){ blip(587,1.1,'sine',0.10); setTimeout(()=>blip(440,1.5,'sine',0.09),380); }
+const CHAPTER_CARDS = {
+  1:{ title:'第一章 · 完 — 醒來', body:'你將水箱後面嗰枚班長章放入袋。\n章後面刻住一個名：琳。\n\n行出洗手間嗰陣，你瞄到走廊黑板上面，\n唔知幾時多咗一行字，一筆一劃：\n\n「個章，唔好離身。」\n\n—— 第一章完 ——\n校鐘響起，時間又行前咗一格。\n（第二章：禮堂 — 飯堂嗰邊，好似仲有其他人……）' },
+  2:{ title:'第二章 · 完 — 禮堂', body:'黑板上面嗰行字仲未乾：\n「唔好俾佢睇到你塊面。」\n\n原來成晚追住你嗰個，唔係想捉你——\n佢係推你入櫃，匿埋「佢」。\n\n禮堂後台升降機「叮」一聲，通電喇——\n以後唔使再兜路。\n\n—— 第二章完 ——\n校鐘響起，時間又行前咗一格。\n（第三章：地庫 — 下面，黑過上面好多。）' },
+  3:{ title:'第三章 · 完 — 地庫', body:'黑板上面嗰個名，仲喺度化開。\n\n你行出 B101 嗰陣，留意到倉庫角落嗰部貨𨋢——\n「叮」一聲，上面盞燈着咗。\n以後落嚟地庫，唔使再行樓梯。\n\n—— 第三章完 ——\n校鐘響起，時間又行前咗一格。\n（第四章：3/F — 封鎖層，上面有啲嘢，等咗好耐。）' },
+  4:{ title:'第四章 · 完 — 封鎖層', body:'阿聰由保安室衝出嚟，成身都係汗：「……佢行開咗，暫時。」\n\n3/F 上面嗰句說話，仲喺你耳邊：\n「你唔應該嚟呢度。」\n\n維修梯「咔」一聲開咗——以後落去，唔使再搭升降機。\n\n—— 第四章完 ——\n校鐘響起，時間又行前咗一格。\n（第五章：掛章．逃出。）' },
+  5:{ title:'第五章 · 完 — 掛章．逃出', body:'大閘開咗一條罅，晨光漏入嚟。\n\n阿聰由保安室嗰邊跑到嚟，書包都未孭好：「喂——等埋我！」\n\n佢送你到閘口。着住校服，好似一個普通學生咁，企喺門檻入面嗰一步，冇再行前。\n「嗰道閘，我出唔到去。」佢笑咗笑，「你哋走啦。」\n\n你臨出閘嗰陣，瞄到 1/F 走廊塊黑板——唔知幾時，上面多咗一行字。唔係警告，唔係命令：\n\n「我醒返喇。呢度，我守得住。返屋企啦。」\n\n—— 第五章完 ——\n校鐘響起，時間又行前咗一格。\n\n《夜校》第一集 · 完' },
+};
+function completeChapter(n){
+  prog.chapter = n+1;
+  if(n===1) prog.ch1Done = true;
+  if(n===2){ prog.ch2Done = true; prog.liftOpen = true; }
+  if(n===3){ prog.ch3Done = true; prog.freightOpen = true; }
+  if(n===4){ prog.ch4Done = true;
+    // Chapter 5 opens with the hall shut again (design doc step
+    // 25): both hall doors re-lock behind a different lock; the
+    // back-door key waits in the office.
+    prog.hallRelocked = true; prog.hallUnlocked = false; relockHallDoors(); }
+  if(n===5){ prog.ch5Done = true; }
+  clockMin += 60;
+  sndBell(); saveGame();
+  const card = CHAPTER_CARDS[n];
+  if(card) showNote(card, ()=>{ showToast('🕐 校鐘響咗 — 而家係 '+clockText(), 2800);
+    if(n===5) finishEscape('true'); });
+}
+
 /* Inventory — keys/tools are booleans, books a list of classifications,
    batteries a count (auto-swapped into the torch at low charge).      */
 let inv, prog;
 function freshInv(){ return { torch:false, screwdriver:false, spareKey:false,
   brassKey:false, gateKey:false, badge:false, scoreA:false, scoreB:false,
   inhaler:false, keycard:false, fuse:false,
-  books:[], batteries:0, crackers:0, musicBox:false }; }
+  musicKey:false, oldPhone:false, walkie:false, innerKey:false, masterKey:false, hallKey:false, tape:false,
+  books:[], batteries:0, crackers:0, musicBox:false, fragments:0 }; }
 function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:false,
   booksShelved:0, cabinetOpened:false, pianoSolved:false, badgeGot:false,
   badgeHung:false, safeOpened:false, notes:new Set(),
   congMet:false, cardGot:false, bottlesSolved:false, prepUnlocked:false,
   elecUnlocked:false, fuseInstalled:false, floodPowered:false,
-  paDone:false, heCount:0, heBumps:0 }; }
+  paDone:false, heCount:0, heBumps:0,
+  musicUnlocked:false, chapter:1, sightingDone:false, phoneGot:false, ch1Done:false,
+  powerBoxDone:false, heCh2Done:false, mannequinsCounted:false, mannequinTurned:false,
+  chartRead:false, masterKeyGot:false, hallBlackout:false, escortDone:false,
+  blackboardShown:false, ch2Done:false, liftOpen:false, cctvMet:false,
+  pumpMain:false, pumpDrain:false, pumpSolved:false, archiveUnlocked:false,
+  photo1972:false, photo1985:false, photo1999:false, photosDone:false,
+  tapePlayed:false, kitSeen:false, kitDrained:false, cranked:false,
+  blackboardRead:false, freightOpen:false, ironDoorMet:false, ironDoorHeard:false,
+  b1Entered:false, ch3Done:false,
+  liftRideDone:false, ch4Entered:false, piano2Solved:false,
+  photoDone:false, wallFell:false, lamSpoke:false,
+  hePatrol:false, chungTrapped2:false, chungFreed2:false, heLured:false,
+  ladderOpen:false, ch4Done:false, cctv2Shown:false,
+  hallRelocked:false, hallKeyGot:false, hallKeyUsed:false, gatePowered:false,
+  photoRevealed:false, heFinale:false, doorBlock1:false, doorBlock2:false,
+  chungGateMsg:false, ch5Done:false }; }
 inv = freshInv(); prog = freshProg();
+/* Failsafe (Ch4 step 24): a spare cracker in the entrance hall. */
+function ensureRescueSpare(){
+  if(!prog.chungTrapped2 || prog.chungFreed2) return null;
+  if(inv.crackers>0 || inv.musicBox || musicBoxEnt) return PICKUPS.find(p=>p.id==='crackerSafe' && !p.taken) || null;
+  const c3=PICKUPS.find(p=>p.id==='cracker3');
+  if(c3 && !c3.taken) return null;
+  const mb=PICKUPS.find(p=>p.id==='musicbox');
+  if(mb && !mb.taken) return null;
+  let sp=PICKUPS.find(p=>p.id==='crackerSafe');
+  if(!sp){
+    sp={ id:'crackerSafe', f:0, x:5, y:18, kind:'cracker', name:'爆竹', taken:false };
+    PICKUPS.push(sp);
+    showToast('大堂西邊……有串爆竹跌咗喺地下。', 3600);
+  }
+  else if(sp.taken){
+    sp.taken=false;
+    showToast('大堂西邊……又有串爆竹跌咗喺地下。', 3600);
+  }
+  return sp.taken ? null : sp;
+}
 function getObjective(){
+  ensureRescueSpare();
   if(state.ending) return '完';
-  if(inv.gateKey) return prog.floodPowered
-    ? '目標：去大閘逃出——或者上天台，用泛光燈打 SOS！'
-    : '目標：去地下大閘 — 逃出夜校！';
+  if(inv.gateKey) return prog.badgeHung
+    ? '目標：跑去地下大閘 — 逃出夜校！'
+    : (prog.chapter>=5
+      ? '目標：去大閘逃出——或者返禮堂，掛返個章先走'
+      : (prog.floodPowered
+        ? '目標：去大閘逃出——或者上天台，用泛光燈打 SOS！'
+        : '目標：去地下大閘 — 逃出夜校！'));
   if(!prog.deskOpen) return '目標：搜查 4A 課室 — 開教師枱抽屜（密碼喺班相度）';
   if(!prog.doorUnlocked) return '目標：用後備鎖匙開課室門';
   if(!inv.torch) return '目標：去校工儲物室，執起手電筒';
   if(!prog.cabinetOpened) return '目標：圖書館 — 將 3 本書放返啱書架，開還書櫃';
+  if(!prog.pianoSolved) return '目標：音樂室 — 睇練琴日記，彈返首旋律出嚟';
+  if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗啲嘢出嚟，執返佢';
+  if(!prog.badgeGot) return '目標：洗手間最後一格 — 水箱後面（要有螺絲批）';
+  // ---- Chapter 2: 禮堂 (steps 6–12) ----
   if(!prog.cardGot) return inv.inhaler
-    ? '目標：飯堂 — 將吸入器俾返阿聰'
-    : '目標：飯堂 — 幫阿聰搵返支吸入器';
+    ? (prog.powerBoxDone ? '目標：飯堂 — 將吸入器俾返阿聰' : '目標：飯堂 — 開埋西翼電箱，先俾吸入器阿聰')
+    : '目標：飯堂 — 幫阿聰搵返支吸入器（醫療櫃隔籬），開埋西翼電箱';
+  if(!prog.elecUnlocked) return '目標：用匙卡開電機房門';
   if(!prog.bottlesSolved) return '目標：科學實驗室 — 排好試劑瓶，開準備室';
   if(!inv.fuse && !prog.fuseInstalled) return '目標：實驗室準備室 — 拎保險絲';
-  if(!prog.pianoSolved) return '目標：音樂室 — 集齊兩半樂譜，彈出旋律';
-  if(!inv.brassKey) return '目標：開樂器櫃，拎黃銅鎖匙';
-  if(inv.badge && !prog.badgeHung) return '目標：禮堂 — 將班長章掛返上班相';
   if(!prog.fuseInstalled) return '目標：電機房 — 裝返保險絲，恢復校務處供電';
   if(!prog.safeOpened) return '目標：校務處開保險箱（密碼喺琳部手機度）';
-  return '目標：去校務處開保險箱';
+  if(!inv.brassKey) return '目標：音樂室 — 開樂器櫃，拎黃銅鎖匙';
+  if(!prog.hallUnlocked && prog.chapter<5) return '目標：禮堂 — 用黃銅鎖匙開禮堂門';
+  if(!prog.mannequinsCounted) return '目標：禮堂 — 入去數下有幾多人偶';
+  if(!prog.chartRead) return '目標：禮堂後台 — 睇企位表';
+  if(!prog.masterKeyGot) return '目標：禮堂 — 第 4 排中間嗰塊鬆地板';
+  if(!prog.escortDone) return '目標：匿埋！去最近嘅儲物櫃';
+  if(!prog.ch2Done) return '目標：出返嚟，睇下黑板寫咗咩';
+  // ---- Chapter 3: 地庫 (steps 13–18) ----
+  if(!prog.b1Entered) return '目標：落去地庫 B1 — G/F 西邊樓梯（下面黑過上面好多）';
+  if(!prog.pumpSolved) return prog.pumpMain
+    ? '目標：泵房 — 開排水掣，排走檔案室門口積水'
+    : '目標：泵房 — 睇泵房守則，開主水掣';
+  if(!prog.photosDone) return '目標：檔案室 — 睇齊三張舊相（1972／1985／1999）';
+  if(!prog.tapePlayed) return inv.tape
+    ? '目標：舊飯堂廚房 — 用錄音機播陳婆婆錄音帶'
+    : '目標：檔案室 — 執起陳婆婆錄音帶';
+  if(!prog.kitSeen && !prog.kitDrained) return '目標：地庫走廊 — 嗰邊企住一個人影……行近啲睇下';
+  if(!prog.blackboardRead) return '目標：B101 舊課室 — 睇黑板';
+  // ---- Chapter 4: 3/F 封鎖層 (steps 19–24) ----
+  if(!prog.liftRideDone) return '目標：禮堂後台 — 搭升降機上 3/F（封鎖層）';
+  if(inv.fragments<4) return '目標：3/F 舊課室 — 搜 3A–3D，執齊 4 塊相碎片（'+inv.fragments+'/4）';
+  if(!prog.piano2Solved) return '目標：舊音樂室 — 彈返第一章嗰首旋律，低音有另一隻手陪你，唔可以停';
+  if(!prog.photoDone) return '目標：相片房 — 用 4 塊碎片砌返阿琳張相';
+  if(!prog.chungFreed2){
+    if(inv.crackers>0 || inv.musicBox) return '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰';
+    const sp=ensureRescueSpare();
+    if(sp) return '目標：大堂 — 執返串爆竹，引開保安室門口嗰個';
+    return '目標：搵返爆竹或者音樂盒 — 引開保安室門口嗰個';
+  }
+  // ---- Chapter 5: 掛章．逃出 (steps 25-30) ----
+  if(!prog.hallKeyGot && !prog.hallKeyUsed) return '目標：校務處 — 禮堂門又鎖死咗，去校務處枱面攞後門鎖匙';
+  if(!prog.hallUnlocked) return '目標：禮堂 — 用後門鎖匙開返禮堂門';
+  if(!prog.badgeHung) return '目標：禮堂班相 — 將班長章掛返去阿琳嗰個位';
+  if(!prog.gatePowered) return '目標：禮堂總掣 — 用總掣鎖匙開外閘（佢嚟緊——快！）';
+  return '目標：跑去地下大閘 — 逃出夜校！';
 }
 /* How many main-chain steps are done — she speeds up per step.
    Extended Cut chain: desk · library · 阿聰 · bottles · piano ·
@@ -1013,7 +1277,7 @@ function ghostSpeeds(){
 /* ---------------- meta progress (localStorage) ----------------
    The HARD-mode unlock lives OUTSIDE the per-run saves so it survives
    New Game / cleared saves. Unlock = escape once (either ending).   */
-const META_KEY = 'night_school_meta_v1';
+const META_KEY = 'night_school_4x_meta_v1';
 let meta = { unlockedHard:false };
 try { const m=localStorage.getItem(META_KEY); if(m) meta = { ...meta, ...JSON.parse(m) }; } catch(e){}
 function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch(e){} }
@@ -1021,12 +1285,12 @@ function saveMeta(){ try { localStorage.setItem(META_KEY, JSON.stringify(meta));
 /* ---------------- milestone saves (localStorage) ----------------
    Saves are PER MODE: normal keeps the original v1 key, hard gets its
    own — a hard save never overwrites a normal save and vice versa.  */
-const SAVE_KEY = 'night_school_save_v1';
-const SAVE_KEY_HARD = 'night_school_save_hard_v1';
+const SAVE_KEY = 'night_school_4x_save_v1';
+const SAVE_KEY_HARD = 'night_school_4x_save_hard_v1';
 function saveKey(m){ return (m||gameMode)==='hard' ? SAVE_KEY_HARD : SAVE_KEY; }
 let milestoneSnap = null;
 function snapshot(){
-  return { v:3, mode:gameMode, run:{ ...RUN, melody:RUN.melody.slice(), bottleNums:RUN.bottleNums.slice() },
+  return { v:4, mode:gameMode, run:{ ...RUN, melody:RUN.melody.slice(), bottleNums:RUN.bottleNums.slice() },
     inv:{ ...inv, books:inv.books.slice() },
     prog:{ deskOpen:prog.deskOpen, doorUnlocked:prog.doorUnlocked,
       hallUnlocked:prog.hallUnlocked, booksShelved:prog.booksShelved,
@@ -1037,7 +1301,36 @@ function snapshot(){
       bottlesSolved:prog.bottlesSolved, prepUnlocked:prog.prepUnlocked,
       elecUnlocked:prog.elecUnlocked, fuseInstalled:prog.fuseInstalled,
       floodPowered:prog.floodPowered, paDone:prog.paDone,
-      heCount:prog.heCount, heBumps:prog.heBumps },
+      heCount:prog.heCount, heBumps:prog.heBumps,
+      musicUnlocked:prog.musicUnlocked, chapter:prog.chapter,
+      sightingDone:prog.sightingDone, phoneGot:prog.phoneGot, ch1Done:prog.ch1Done,
+      powerBoxDone:prog.powerBoxDone, heCh2Done:prog.heCh2Done,
+      mannequinsCounted:prog.mannequinsCounted, mannequinTurned:prog.mannequinTurned,
+      chartRead:prog.chartRead, masterKeyGot:prog.masterKeyGot,
+      hallBlackout:prog.hallBlackout, escortDone:prog.escortDone,
+      blackboardShown:prog.blackboardShown, ch2Done:prog.ch2Done,
+      liftOpen:prog.liftOpen, cctvMet:prog.cctvMet,
+      pumpMain:prog.pumpMain, pumpDrain:prog.pumpDrain, pumpSolved:prog.pumpSolved,
+      archiveUnlocked:prog.archiveUnlocked,
+      photo1972:prog.photo1972, photo1985:prog.photo1985, photo1999:prog.photo1999,
+      photosDone:prog.photosDone, tapePlayed:prog.tapePlayed,
+      kitSeen:prog.kitSeen, kitDrained:prog.kitDrained, cranked:prog.cranked,
+      blackboardRead:prog.blackboardRead, freightOpen:prog.freightOpen,
+      ironDoorMet:prog.ironDoorMet, ironDoorHeard:prog.ironDoorHeard,
+      b1Entered:prog.b1Entered, ch3Done:prog.ch3Done,
+      liftRideDone:prog.liftRideDone, ch4Entered:prog.ch4Entered,
+      piano2Solved:prog.piano2Solved, photoDone:prog.photoDone,
+      wallFell:prog.wallFell, lamSpoke:prog.lamSpoke,
+      hePatrol:prog.hePatrol, chungTrapped2:prog.chungTrapped2,
+      chungFreed2:prog.chungFreed2, heLured:prog.heLured,
+      ladderOpen:prog.ladderOpen, ch4Done:prog.ch4Done,
+      cctv2Shown:prog.cctv2Shown,
+      hallRelocked:prog.hallRelocked, hallKeyGot:prog.hallKeyGot,
+      hallKeyUsed:prog.hallKeyUsed, gatePowered:prog.gatePowered,
+      photoRevealed:prog.photoRevealed, heFinale:prog.heFinale,
+      doorBlock1:prog.doorBlock1, doorBlock2:prog.doorBlock2,
+      chungGateMsg:prog.chungGateMsg, ch5Done:prog.ch5Done },
+    clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
     battery, survived:state.survived };
@@ -1054,7 +1347,7 @@ function loadStoredSave(m){
     // Extended Cut saves are v3 (they carry the run seed + new areas).
     // A stale pre-Extended-Cut save is ignored gracefully — it simply
     // doesn't appear as a Continue, and can never crash the new build.
-    if(!parsed || parsed.v!==3 || !parsed.run) return null;
+    if(!parsed || parsed.v!==4 || !parsed.run) return null;
     return parsed;
   }
   catch(e){ return null; }
@@ -1076,6 +1369,7 @@ function applySnapshot(s){
   for(const d of LOCKED_DOORS)
     if(prog[d.flag]) MAPS[d.f][d.y*MW+d.x]=T.DOOR;
   battery = s.battery; state.survived = s.survived||0;
+  if(typeof s.clockMin==='number') clockMin = s.clockMin;
   // Restoring the fuse-install milestone re-arms the PA beat on a
   // short timer (it hasn't happened yet in this timeline); a save
   // taken after it fired has paDone set and never re-fires.
@@ -1085,6 +1379,19 @@ function applySnapshot(s){
   state.finaleBeat = state.finale;
   if(prog.badgeHung) ghost.mode='gone';
   else if(state.finale){ ghost.f=0; ghost.x=24.5*TILE; ghost.y=10.5*TILE; }
+  // Chapter 4: a milestone taken after HE upgraded keeps him patrolling.
+  if(prog.hePatrol && !prog.chungFreed2) hePatrolStart();
+  // Chapter 5: a Chapter-4-end save (made before the finale
+  // existed, or in a session that never re-locked) still has the
+  // hall standing open from Chapter 2. The finale needs it shut
+  // again — re-lock once, here.
+  if(prog.ch4Done && !prog.hallKeyUsed && !prog.badgeHung && !prog.hallRelocked){
+    prog.hallRelocked=true; prog.hallUnlocked=false; relockHallDoors();
+  }
+  // A save taken mid-finale keeps HIM hunting — from the hall,
+  // where the photo still holds him for a breath.
+  if(prog.heFinale){ HE.patrol=true; HE.active=true; HE.f=0;
+    HE.x=33.5*TILE; HE.y=18.5*TILE; HE.heldT=6; HE.gaze=0; }
   milestoneSnap = snapshot();
 }
 const player = {
@@ -1202,8 +1509,8 @@ addEventListener('keydown', e=>{
   if(state.mode==='bottles'){ bottleKey(e); return; }
   if(state.mapOpen){
     if(e.key==='Escape' || e.key.toLowerCase()==='m') closeMap();
-    else if(e.key==='ArrowLeft') setMapFloor((state.mapFloor+2)%3);
-    else if(e.key==='ArrowRight') setMapFloor((state.mapFloor+1)%3);
+    else if(e.key==='ArrowLeft') setMapFloor((state.mapFloor+4)%5);
+    else if(e.key==='ArrowRight') setMapFloor((state.mapFloor+1)%5);
     return;
   }
   if(e.key.toLowerCase()==='m' && state.mode==='playing'){ openMap(); return; }
@@ -1215,7 +1522,7 @@ addEventListener('keydown', e=>{
   if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
     if(state.mode==='note') closeNote();
-    else interactQueued = true;
+    else if(!crankActive()) interactQueued = true; // cranking: E is a hold, not an interact
   }
   if(e.key==='Escape' && state.mode==='note') closeNote();
 });
@@ -1226,6 +1533,7 @@ addEventListener('keyup', e=>{
 /* touch: joystick + buttons */
 const joy = { active:false, id:null, dx:0, dy:0 };
 let touchRun = false;
+let touchEHold = false; // touch E button held (hand-crank)
 let TOUCH_MODE = false;
 function setupTouch(){
   const base=document.getElementById('joyBase'), knob=document.getElementById('joyKnob');
@@ -1269,8 +1577,10 @@ function setupTouch(){
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
     if(sosActive){ sosDown(); return; }
-    if(state.mode==='note') closeNote(); else interactQueued=true; }, {passive:false});
-  btnE.addEventListener('touchend', e=>{ if(sosActive) sosUp(); }, {passive:false});
+    if(state.mode==='note') closeNote();
+    else if(crankActive()){ touchEHold=true; }
+    else interactQueued=true; }, {passive:false});
+  btnE.addEventListener('touchend', e=>{ touchEHold=false; if(sosActive) sosUp(); }, {passive:false});
   const btnCracker=document.getElementById('btnCracker');
   btnCracker.addEventListener('touchstart', e=>{ e.preventDefault(); throwCracker(); }, {passive:false});
   const btnBox=document.getElementById('btnBox');
@@ -1383,23 +1693,76 @@ function objectiveTarget(){
   if(!prog.doorUnlocked) return { f:1, x:6, y:8 };              // 課室門
   if(!inv.torch) return { f:1, x:20, y:14 };                    // 校工儲物室 · 電筒
   if(!prog.cabinetOpened) return { f:1, x:26, y:1 };            // 圖書館還書櫃
+  if(!prog.pianoSolved) return { f:1, x:36, y:1 };              // 音樂室鋼琴
+  if(!prog.phoneGot){ const ph=PICKUPS.find(p=>p.id==='oldphone');
+    if(ph && !ph.taken) return { f:ph.f, x:ph.x, y:ph.y };
+    return { f:1, x:36, y:1 }; }
+  if(!prog.badgeGot) return { f:1, x:36, y:19 };                 // 最後一格 · 班長章
+  // ---- Chapter 2: 禮堂 (steps 6–12) ----
   if(!prog.cardGot){
+    if(!prog.powerBoxDone) return { f:0, x:1, y:4 };            // 西翼電箱
     if(!inv.inhaler){
       const inh=PICKUPS.find(p=>p.id==='inhaler');
       if(inh && !inh.taken) return { f:inh.f, x:inh.x, y:inh.y }; // 吸入器
     }
     return { f:0, x:5, y:3 };                                   // 飯堂 · 阿聰
   }
+  if(!prog.elecUnlocked) return { f:0, x:20, y:8 };              // 電機房門
   if(!prog.bottlesSolved) return { f:1, x:3, y:15 };            // 實驗枱試劑瓶
   if(!inv.fuse && !prog.fuseInstalled) return { f:1, x:13, y:14 }; // 準備室 · 保險絲
-  if(!prog.pianoSolved) return { f:1, x:36, y:1 };              // 音樂室鋼琴
-  if(!inv.brassKey) return { f:1, x:29, y:1 };                  // 樂器櫃
-  if(inv.badge && !prog.badgeHung) return { f:0, x:33, y:20 }; // 將班長章掛返上班相
-  if(!prog.badgeGot && inv.screwdriver && prog.hallUnlocked && prog.notes.has('photo'))
-    return { f:1, x:36, y:19 };                                 // 最後一格廁格 · 班長章
   if(!prog.fuseInstalled) return { f:0, x:20, y:1 };           // 電機房電掣箱
   if(!prog.safeOpened) return { f:0, x:37, y:1 };               // 校務處保險箱
-  return { f:0, x:37, y:1 };
+  if(!inv.brassKey) return { f:1, x:29, y:1 };                  // 樂器櫃
+  if(!prog.hallUnlocked && prog.chapter<5) return { f:0, x:24, y:12 };            // 禮堂門
+  if(!prog.mannequinsCounted) return { f:0, x:29, y:16 };       // 禮堂 · 人偶
+  if(!prog.chartRead) return { f:0, x:27, y:19 };               // 後台企位表
+  if(!prog.masterKeyGot) return { f:0, x:30, y:17 };            // 鬆地板
+  if(!prog.escortDone) return { f:0, x:28, y:8 };               // 最近儲物櫃
+  if(player.hidden && player.hiddenLocker)
+    return { f:player.hiddenLocker.f, x:player.hiddenLocker.x, y:player.hiddenLocker.y }; // 你匿緊嗰個櫃 — 出返嚟先
+  // ---- Chapter 3: 地庫 (steps 13–18) ----
+  if(!prog.b1Entered) return { f:0, x:2, y:10 };                // B1 樓梯（G/F 西邊）
+  if(!prog.pumpSolved) return prog.pumpMain ? { f:3, x:35, y:18 } : { f:3, x:30, y:15 }; // 排水掣 / 主水掣
+  if(!prog.photosDone){
+    if(!prog.photo1972) return { f:3, x:18, y:1 };              // 1972 班相
+    if(!prog.photo1985) return { f:3, x:19, y:1 };              // 1985 班相
+    return { f:3, x:20, y:1 };                                  // 1999 班相
+  }
+  if(!prog.tapePlayed){
+    if(!inv.tape){ const tp=PICKUPS.find(p=>p.id==='tape');
+      if(tp && !tp.taken) return { f:tp.f, x:tp.x, y:tp.y }; }   // 陳婆婆錄音帶
+    return { f:3, x:23, y:14 };                                 // 舊錄音機
+  }
+  if(!prog.kitSeen && !prog.kitDrained) return { f:3, x:28, y:10 }; // 走廊人影
+  if(!prog.blackboardRead) return { f:3, x:31, y:1 };           // B101 黑板
+  // ---- Chapter 4: 3/F 封鎖層 (steps 19–24) ----
+  if(!prog.liftRideDone) return { f:0, x:20, y:13 };            // 禮堂後台升降機
+  if(inv.fragments<4){
+    const fg=PICKUPS.find(p=>p.kind==='fragment' && !p.taken);
+    if(fg) return { f:fg.f, x:fg.x, y:fg.y };                   // 下一塊相碎片
+  }
+  if(!prog.piano2Solved) return { f:4, x:3, y:14 };             // 舊音樂室鋼琴
+  if(!prog.photoDone) return { f:4, x:27, y:14 };               // 相片房 · 阿琳張相
+  if(!prog.chungFreed2){
+    if(inv.crackers===0 && !inv.musicBox){
+      const c3=PICKUPS.find(p=>p.id==='cracker3');
+      if(c3 && !c3.taken) return { f:c3.f, x:c3.x, y:c3.y };    // 舊音樂室 · 爆竹
+      const mb=PICKUPS.find(p=>p.id==='musicbox');
+      if(mb && !mb.taken) return { f:mb.f, x:mb.x, y:mb.y };    // 音樂室 · 音樂盒
+      const sp=ensureRescueSpare();
+      if(sp) return { f:sp.f, x:sp.x, y:sp.y };                 // 大堂 · 後備爆竹
+    }
+    return { f:0, x:13, y:20 };                                 // 保安室 CCTV · 阿聰
+  }
+  // ---- Chapter 5: 掛章．逃出 ----
+  if(prog.chapter>=5){
+    if(!prog.hallKeyGot && !prog.hallKeyUsed) return { f:0, x:35, y:3 };   // 校務處 · 後門鎖匙
+    if(!prog.hallUnlocked) return { f:0, x:24, y:12 };                     // 禮堂門
+    if(!prog.badgeHung) return { f:0, x:33, y:20 };                        // 禮堂班相
+    if(!prog.gatePowered) return { f:0, x:37, y:13 };                      // 禮堂總掣
+    return { f:0, x:7, y:20 };                                             // 大閘
+  }
+  return { f:0, x:33, y:20 };                                   // 禮堂班相（第五章）
 }
 function openMap(){
   if(state.mode!=='playing' || state.mapOpen) return;
@@ -1428,12 +1791,16 @@ document.getElementById('mapClose').addEventListener('click', closeMap);
 document.getElementById('mapBtnG').addEventListener('click', ()=>setMapFloor(0));
 document.getElementById('mapBtn1').addEventListener('click', ()=>setMapFloor(1));
 document.getElementById('mapBtnR').addEventListener('click', ()=>setMapFloor(2));
+document.getElementById('mapBtnB').addEventListener('click', ()=>setMapFloor(3));
+document.getElementById('mapBtn3').addEventListener('click', ()=>setMapFloor(4));
 mapOverlay.addEventListener('click', e=>{ if(e.target===mapOverlay) closeMap(); });
 function drawMap(){
   const f=state.mapFloor, S=22; // px per tile → 880 x 484 canvas
   document.getElementById('mapBtnG').classList.toggle('on', f===0);
   document.getElementById('mapBtn1').classList.toggle('on', f===1);
   document.getElementById('mapBtnR').classList.toggle('on', f===2);
+  document.getElementById('mapBtnB').classList.toggle('on', f===3);
+  document.getElementById('mapBtn3').classList.toggle('on', f===4);
   // blueprint ground + grid
   mctx.fillStyle='#0d1128'; mctx.fillRect(0,0,880,484);
   mctx.strokeStyle='rgba(90,110,190,.16)'; mctx.lineWidth=1;
@@ -1498,7 +1865,7 @@ const btnBoxEl = document.getElementById('btnBox');
 
 /* ---------------- world reset / flow ---------------- */
 function resetWorld(){
-  MAPS[0]=buildGF(); MAPS[1]=build1F(); MAPS[2]=buildRoof();
+  MAPS[0]=buildGF(); MAPS[1]=build1F(); MAPS[2]=buildRoof(); MAPS[3]=buildB1(); MAPS[4]=build3F();
   buildPickups();
   inv=freshInv(); prog=freshProg();
   battery=100; state.time=0; state.survived=0; state.seenGhost=false;
@@ -1516,6 +1883,11 @@ function resetWorld(){
   ghost.distractT=0; ghost.distractTarget=null; ghost.lingerT=0;
   thrownCrackers.length=0; musicBoxEnt=null; bangFlash=null;
   HE.active=false; HE.cooldown=25; HE.t=0; heDrainActive=false;
+  HE.patrol=false; HE.wp=0; HE.gaze=0; HE.lureT=0; HE.pauseT=0; HE.fadeT=0; HE.lureTarget=null;
+  HE.heldT=0; HE.pathF=null; HE.pathI=0; HE.repathT=0;
+  lamStu.active=false; lamStu.t=0; chungMsgT=-1;
+  liftRideT=0; liftBlackout=false; piano2Mode=false; piano2T=0; pianoProg=0;
+  crankT=0; crankToasted=false; KIT.active=false;
   paActive=false; paCountdown=-1; paIdx=0; paShown=0;
   document.getElementById('paOverlay').classList.add('hidden');
   lastRoom=null; currentPrompt=null;
@@ -1616,15 +1988,17 @@ document.querySelectorAll('.kpbtn').forEach(b=>{
 });
 document.getElementById('kpCancel').addEventListener('click', closeKeypad);
 function onDeskOpened(){
-  prog.deskOpen=true; inv.spareKey=true;
+  prog.deskOpen=true; inv.spareKey=true; inv.screwdriver=true;
   sndUnlock(); saveGame();
-  showToast('抽屜開咗 — 獲得：班房後備鎖匙 🔑', 3200);
+  showToast('抽屜開咗 — 獲得：班房後備鎖匙 🔑 ＋ 螺絲批 🪛', 3200);
 }
 function onSafeOpened(){
-  prog.safeOpened=true; inv.gateKey=true;
+  // Beta Ch2: the safe holds the INNER-gate key only. The outer gate
+  // still needs the hall master switch (step 8) — no finale here;
+  // the real escape (gate key) belongs to Chapter 5.
+  prog.safeOpened=true; inv.innerKey=true;
   sndUnlock(); saveGame();
-  showToast('保險箱開咗 — 獲得：大門鎖匙 🗝', 3200);
-  triggerFinale();
+  showNote(NOTES.safeinner);
 }
 
 /* ---------------- piano (music room) ---------------- */
@@ -1646,6 +2020,11 @@ function openPiano(){
 function closePiano(){
   document.getElementById('pianoOverlay').classList.add('hidden');
   if(state.mode==='piano') state.mode='playing';
+  if(piano2Mode){
+    // Leaving the old piano breaks the duet — progress resets.
+    if(!prog.piano2Solved && pianoProg>0) showToast('你離開咗部琴——二重奏斷咗，要由頭彈過。', 3000);
+    pianoProg=0; piano2T=0; piano2Mode=false;
+  }
 }
 function updatePianoUI(){
   const el=document.getElementById('pianoScore');
@@ -1653,10 +2032,42 @@ function updatePianoUI(){
     const s=JIANPU[n]+' ('+NOTE_NAMES[n]+')';
     return i<pianoProg ? '<span class="done">'+s+' ✓</span>' : s;
   });
-  el.innerHTML='樂譜：<b>'+parts.join(' · ')+'</b><br>照住彈 — 彈錯會好大聲…';
+  el.innerHTML='樂譜：<b>'+parts.join(' · ')+'</b><br>'
+    +(piano2Mode
+      ? '舊琴 · 二重奏 — 低音嗰邊有另一隻手陪你彈，唔可以停多過 5 秒，離開會斷'
+      : '照住彈 — 彈錯會好大聲…');
 }
 function pressPianoNote(i){
   if(state.mode!=='piano') return;
+  if(piano2Mode){
+    // Old music room duet: the same run melody, with a second hand
+    // joining on the bass side after every right note.
+    blip(PIANO_FREQS[i],0.4,'triangle',0.24);
+    blip(PIANO_FREQS[i]*2,0.18,'sine',0.06);
+    const kids2=document.getElementById('pianoKeys').children;
+    if(kids2 && kids2[i]){ kids2[i].classList.add('hit');
+      setTimeout(()=>kids2[i].classList.remove('hit'),160); }
+    if(i===RUN.melody[pianoProg]){
+      pianoProg++; piano2T=0; bassHand(); updatePianoUI();
+      if(pianoProg>=RUN.melody.length){
+        prog.piano2Solved=true; piano2Mode=false; pianoProg=0;
+        closePiano();
+        blip(523,0.3,'triangle',0.15);
+        setTimeout(()=>blip(659,0.3,'triangle',0.15),110);
+        setTimeout(()=>blip(784,0.45,'triangle',0.15),220);
+        setTimeout(()=>blip(262,0.5,'triangle',0.15),330); // the second hand's last low note
+        sndUnlock(); saveGame();
+        showToast('彈啱晒——低音嗰邊隻手，慢慢收返去琴入面。相片房嗰邊……有啲嘢郁咗。', 3600);
+      }
+    } else {
+      pianoProg=0; piano2T=0; updatePianoUI();
+      const p=document.getElementById('pianoPanel');
+      p.classList.remove('bad'); void p.offsetWidth; p.classList.add('bad');
+      noiseHit(0.25,0.3,300);
+      showToast('彈錯咗……樓下有腳步聲停咗一停。', 2400);
+    }
+    return;
+  }
   blip(PIANO_FREQS[i],0.4,'triangle',0.24);
   blip(PIANO_FREQS[i]*2,0.18,'sine',0.06);
   const kids=document.getElementById('pianoKeys').children;
@@ -1671,7 +2082,8 @@ function pressPianoNote(i){
       setTimeout(()=>blip(659,0.3,'triangle',0.15),110);
       setTimeout(()=>blip(784,0.45,'triangle',0.15),220);
       sndUnlock(); saveGame();
-      showToast('彈啱晒 — 樂器櫃「咔嚓」一聲彈開咗！', 3400);
+      { const ph=PICKUPS.find(p=>p.id==='oldphone'); if(ph) ph.dormant=false; }
+      showToast('彈啱晒 — 琴身入面「咚」一聲，有啲嘢跌咗落嚟……', 3400);
     }
   } else {
     pianoProg=0; updatePianoUI();
@@ -1821,7 +2233,15 @@ function finishEscape(kind){
   if(justUnlocked){ meta.unlockedHard=true; saveMeta(); }
   showEnding();
 }
-function doEscape(){ finishEscape(prog.badgeHung ? 'true' : 'normal'); }
+function doEscape(){
+  // Chapter 5: escaping with the badge hung first plays the
+  // chapter card (clock to 04:47, the blackboard close); its
+  // callback finishes the escape. Escaping without the badge
+  // stays the plain ending — her face still scratched, the 07
+  // seat waiting for tomorrow night.
+  if(prog.badgeHung && prog.chapter===5 && !prog.ch5Done){ completeChapter(5); return; }
+  finishEscape(prog.badgeHung ? 'true' : 'normal');
+}
 function doRescue(){ finishEscape('rescue'); }
 function fmtTime(s){
   const m=Math.floor(s/60), ss=Math.floor(s%60);
@@ -1831,8 +2251,8 @@ function showEnding(){
   const t=document.getElementById('endTitle');
   const b=document.getElementById('endBody');
   if(state.ending==='true'){
-    t.textContent='日 出 · 畢 業';
-    b.textContent='天光喇。你推開大閘嗰一刻，背後嘅走廊靜靜哋，\n冇腳步聲，冇喊聲——得返雨停之後嘅水滴聲。\n禮堂張班相入面，嗰個女仔笑住，班長章喺陽光下閃咗一閃。\n\n佢終於畢業喇。你都係。';
+    t.textContent='天 光 · 出 閘';
+    b.textContent='你推開大閘嗰一刻，天啱啱光。\n\n佢送你到閘口——着住校服，企喺門檻入面嗰一步，冇再行前。嗰道閘，佢出唔到去。\n阿聰由保安室嗰邊跑到嚟，喘住氣，同你一齊行出校門。\n\n你回頭望。禮堂窗入面，佢企喺張班相前面，塊面完整，向你揮咗一下手——\n好似一個普通學生，送朋友出門口咁。\n\n但嗰個吉位，仲係吉住。呢一點，你冇同任何人講。';
   } else if(state.ending==='rescue'){
     t.textContent='救 援 · 天 光';
     b.textContent='泛光燈熄咗嗰陣，樓下傳嚟警車聲，仲有權叔把聲。\n阿聰俾消防員包住條毛氈，坐喺救護車邊，冇事。\n你回頭望學校——天台門後面，紅色裙角一閃，就唔見咗。\n\n佢放你走嘅。呢一點，你好肯定。';
@@ -1901,9 +2321,9 @@ prologueOverlay.addEventListener('click', advancePrologue);
    typing completes the text). Dismissing the card returns to title. */
 const STING = {
   normal:'返到屋企，部手機成晚捱到 0%，臨天光自己熄咗。\n你冇理佢，瞓到朝早。\n\n你㩒著部電話——佢自己著返。電量：0%。\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，\n影住你企喺度嘅背脊。\n\n相底下，得一行字：\n「佢唔係唯一一個。」',
-  true:'天光之後，你返過去睇多次。\n禮堂張班相隔籬，琳嗰張字條仲喺度——\n但最底，多咗一行字。\n筆跡好急，支筆好似就嚟穿過張紙：\n\n「多謝你。但唔好再喺夜晚返嚟——\n佢醒咗。」',
+  true:'返到屋企，你沖咗個涼，瞓到唔知時。\n半夜，部電話震咗一下。\n\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，影住你企喺度嘅背影。\n\n相入面，你後面好近嘅地方，企住一個人。\n\n佢塊面，對住鏡頭。',
   rescue:'警車聲遠遠傳嚟。權叔企喺對面街，\n仰頭望住天台，塊面白晒。\n\n佢第一句唔係問你點解喺度。\n佢話：「十幾年冇人上到嚟喇……」\n停咗一停，先講埋下半句：\n\n「佢放你走咋。」',
-  shared:'1999 年嘅畢業相入面，\n企喺最後排嗰個——\n唔係學生。',
+  shared:'1999 年嘅班相入面，\n企喺最後排嗰個——\n唔係學生。',
 };
 const stingOverlay=document.getElementById('stingOverlay');
 const stingTextEl=document.getElementById('stingText');
@@ -2036,11 +2456,30 @@ function propInteractable(p){
     case 'instcab': return {kind:'instcab', label: prog.pianoSolved?(inv.brassKey?'樂器櫃（已空）':'拎黃銅鎖匙'):'樂器櫃（鎖住）'};
     case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
     case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':(prog.fuseInstalled?'開保險箱':'保險箱（冇電）')};
-    case 'photo': return {kind:'photo', label:(inv.badge&&!prog.badgeHung)?'將班長章掛返上去':'睇 1999 班相'};
+    case 'lift': return {kind:'lift', label: prog.liftOpen?(prog.chapter>=4?'搭升降機':'升降機（3/F 仲封住）'):'禮堂後台升降機（冇電）'};
+    case 'piano2': return {kind:'piano2', label: prog.piano2Solved?'舊鋼琴（已彈啱）':'彈舊鋼琴（唔可以停）'};
+    case 'lamphoto': return {kind:'lamphoto', label: prog.photoDone?'阿琳張相（砌好咗）':(inv.fragments>=4?'砌返阿琳張相':'砌返阿琳張相（碎片 '+inv.fragments+'/4）')};
+    case 'ladder': return {kind:'ladder', label: prog.ladderOpen?'行維修梯':'維修梯（鎖住）'};
+    case 'powerbox': return {kind:'powerbox', label: prog.powerBoxDone?'西翼電箱（已開）':'開西翼電箱'};
+    case 'portrait': return {kind:'portrait', label:'舊校長肖像畫'};
+    case 'chart': return {kind:'chart', label: prog.chartRead?'後台企位表（已睇）':'睇後台企位表'};
+    case 'cctv': return {kind:'cctv', label: prog.cardGot?'保安室 CCTV（阿聰睇緊）':'保安室 CCTV'};
+    case 'valveMain': return {kind:'valveMain', label: prog.pumpMain?'主水掣（已開）':'開主水掣'};
+    case 'valveDrain': return {kind:'valveDrain', label: prog.pumpDrain?'排水掣（已開）':'開排水掣'};
+    case 'pumpnote': return {kind:'pumpnote', label:'睇泵房守則'};
+    case 'photo1972': return {kind:'photo1972', label: prog.photo1972?'1972 班相（已睇）':'睇 1972 年班相'};
+    case 'photo1985': return {kind:'photo1985', label: prog.photo1985?'1985 班相（已睇）':'睇 1985 年班相'};
+    case 'photo1999': return {kind:'photo1999', label: prog.photo1999?'1999 班相（已睇）':'睇 1999 年班相'};
+    case 'tapeplayer': return {kind:'tapeplayer', label: prog.tapePlayed?'舊錄音機（播完）':(inv.tape?'播陳婆婆錄音帶':'舊錄音機（冇帶）')};
+    case 'blackboard': return {kind:'blackboard', label: prog.blackboardRead?'黑板（寫滿字）':'睇黑板'};
+    case 'irondoor': return {kind:'irondoor', label:'鎖死鐵門'};
+    case 'freightlift': return {kind:'freightlift', label: prog.freightOpen?'搭地庫貨𨋢':'地庫貨𨋢（冇電）'};
+    case 'photo': return {kind:'photo', label: prog.chapter<5?'1999 班相（冚住紅布）':(prog.badgeHung?'1999 班相（班長章掛返好）':'1999 班相')};
+    case 'masterswitch': return {kind:'masterswitch', label: prog.gatePowered?'禮堂總掣（已開）':'禮堂總掣 — 外閘開關'};
     case 'memorial': return {kind:'memorial', label:'睇紀念角'};
     case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
     case 'cubicle': return {kind:'cubicle', label:'廁格'};
-    case 'cong': return {kind:'cong', label: prog.cardGot?'阿聰（匿緊）':(inv.inhaler?'俾吸入器阿聰':'阿聰（枱底有人）')};
+    case 'cong': return {kind:'cong', label: prog.cardGot?'阿聰（去咗保安室）':(inv.inhaler?'俾吸入器阿聰':'阿聰（枱底有人）')};
     case 'clinic': return {kind:'clinic', label:'醫療櫃'};
     case 'fusebox': return {kind:'fusebox', label: prog.fuseInstalled?'電掣箱（已裝保險絲）':(inv.fuse?'裝保險絲':'電掣箱')};
     case 'lever': return {kind:'lever', label: prog.floodPowered?'泛光燈電閘（已通電）':'拉泛光燈電閘'};
@@ -2074,6 +2513,21 @@ function pickupItem(p){
     case 'musicbox': inv.musicBox=true;
       showToast('獲得：音樂盒 🎵 — 撳 G 放低，播 8 秒，佢會企喺隔籬聽',3000); break;
     case 'note': readNote(p.noteId); break;
+    case 'oldphone': inv.oldPhone=true; prog.phoneGot=true;
+      showNote(phoneNote()); break;
+    case 'masterkey': inv.masterKey=true; prog.masterKeyGot=true;
+      sndUnlock(); saveGame();
+      showToast('地板下面……一條舊鎖匙，上面刻住「總掣」。外閘總掣鎖匙',3200);
+      startHallBlackout();
+      break;
+    case 'hallkey': inv.hallKey=true; prog.hallKeyGot=true;
+      sndUnlock(); saveGame();
+      showToast('獲得：禮堂後門鎖匙 🗝 — 校務處枱面，壓住一張字條：「後門嗰把，唔該。」',3200);
+      break;
+    case 'tape': inv.tape=true;
+      showToast('獲得：陳婆婆錄音帶 📼 — 舊飯堂廚房嗰部錄音機，應該播到',3200); break;
+    case 'fragment': inv.fragments++;
+      showToast('獲得：相碎片 🧩（'+inv.fragments+'/4）— 阿琳張相上面嘅一角',2800); break;
   }
   if(p.kind!=='note') sndPickup();
   saveGame();
@@ -2086,6 +2540,7 @@ function doInteract(){
     case 'locker': enterLocker(it); break;
     case 'gate':
       if(inv.gateKey) doEscape();
+      else if(inv.innerKey){ sndRattle(); showToast('內閘鎖匙啱用……但外閘仲鎖住——總掣喺禮堂，要去嗰度開。',3000); }
       else { sndRattle(); showToast('大閘鎖住 — 需要大門鎖匙 🗝',2600); }
       break;
     case 'lockeddoor': tryUnlockDoor(it.door); break;
@@ -2114,18 +2569,36 @@ function doInteract(){
         showToast('還書櫃鎖住 — 要先將放錯嘅書放返啱書架（'+prog.booksShelved+'/3）',2800);
       } else {
         prog.cabinetOpened=true;
-        for(const p of PICKUPS) if(p.dormant) p.dormant=false;
+        for(const p of PICKUPS) if(p.dormant && p.kind==='battery') p.dormant=false;
+        inv.musicKey=true;
         sndUnlock();
-        readNote('librarian', ()=>showToast('櫃入面跌咗啲嘢出嚟 — 電池同半張樂譜',2600));
+        readNote('librarian', ()=>showToast('櫃入面跌咗啲嘢出嚟 — 電池，同埋一條鎖匙：音樂室鎖匙 🎵🗝',3000));
         saveGame();
       }
       break;
     case 'piano':
       if(prog.pianoSolved) showToast('鋼琴 — 旋律已經彈啱咗');
-      else if(!inv.scoreA && !inv.scoreB) showToast('鋼琴上面空空哋 — 要有樂譜先知彈咩');
-      else if(!inv.scoreA) showToast('得下半張樂譜 — 上半好似喺圖書館嗰邊');
-      else if(!inv.scoreB) showToast('得上半張樂譜 — 下半好似黐喺音樂室櫈底');
+      else if(!prog.notes.has('music')) showToast('琴蓋上面壓住一本練琴日記 — 睇咗先知彈咩（日記喺音樂室角落）',2800);
       else openPiano();
+      break;
+    case 'piano2':
+      if(prog.piano2Solved) showToast('舊鋼琴 — 旋律已經彈啱咗，低音嗰邊靜返');
+      else if(!prog.pianoSolved) showToast('呢部舊琴上面積滿灰塵——但琴譜架上面嗰張紙，同音樂室嗰首係同一首',3000);
+      else openPiano2();
+      break;
+    case 'lamphoto':
+      if(prog.photoDone) showToast('張相砌好咗——佢望住你，好似想講嘢，但已經冇機會再講');
+      else if(inv.fragments<4) showToast('相框入面得返幾塊碎片——仲差 '+(4-inv.fragments)+' 塊（搜 3A–3D）',3000);
+      else reassemblePhoto();
+      break;
+    case 'ladder':
+      if(!prog.ladderOpen){ sndRattle(); showToast('維修梯——上面嗰層封住咗，閘鎖死。（第四章後段開放）',3000); }
+      else {
+        if(player.f===4){ player.f=1; player.x=36.5*TILE; player.y=10.5*TILE; }
+        else { player.f=4; player.x=37.5*TILE; player.y=10.5*TILE; }
+        lastRoom=null; sndUnlock(); saveGame();
+        showToast(player.f===1?'維修梯落返 1/F……':'維修梯上返 3/F……',2600);
+      }
       break;
     case 'instcab':
       if(!prog.pianoSolved){ sndRattle(); showToast('樂器櫃鎖住 — 要彈啱鋼琴旋律先開'); }
@@ -2146,9 +2619,12 @@ function doInteract(){
       break;
     case 'cong':
       if(prog.cardGot){
-        showToast('阿聰：「我匿喺度等天光。你……小心啲。」',2400);
+        showToast('阿聰去咗保安室睇 CCTV——對講機聯絡，佢話：「你行邊，我都望到。」',2800);
+      } else if(inv.inhaler && !prog.powerBoxDone){
+        // Step 6: the rescue is one run — inhaler AND the west-wing power box.
+        showNote(NOTES.congpower);
       } else if(inv.inhaler){
-        inv.inhaler=false; prog.cardGot=true; inv.keycard=true;
+        inv.inhaler=false; prog.cardGot=true; inv.keycard=true; inv.walkie=true;
         sndPickup(); saveGame();
         showNote(CONG_NOTE2);
       } else {
@@ -2187,21 +2663,129 @@ function doInteract(){
       else openBottles();
       break;
     case 'phone': showNote(phoneNote()); break;
+    case 'lift':
+      if(prog.liftOpen){
+        if(prog.chapter>=4){
+          // Ch2 shortcut, live from Chapter 4: hall backstage <-> 3/F.
+          // The FIRST ride up is Chapter 4 step 19 — a scripted ride:
+          // power cut mid-ride, Lam holding the door against HIM.
+          if(player.f===0 && !prog.liftRideDone){ startLiftRide(); break; }
+          if(player.f===0){ player.f=4; player.x=20.5*TILE; player.y=14.5*TILE; }
+          else { player.f=0; player.x=20.5*TILE; player.y=14.5*TILE; }
+          lastRoom=null; sndUnlock(); saveGame();
+          showToast(player.f===4?'升降機上到 3/F……上面黑過下面好多':'升降機落返禮堂後台',2600);
+        } else { sndRattle(); showToast('升降機通電喇——但 3/F 嗰層仲封住，閘落唔到去。（第四章開放）',3000); }
+      } else {
+        sndRattle();
+        showToast('升降機——冇電，閘鎖死咗。（第二章完成後通電）',2600);
+      }
+      break;
+    case 'powerbox':
+      if(prog.powerBoxDone) showToast('西翼電箱——已經開咗，飯堂西翼有返電');
+      else { prog.powerBoxDone=true; sndUnlock(); saveGame();
+        showToast('西翼電箱開咗——飯堂啲燈閃咗一下。阿聰嗰邊，應該收到風喇。',3000); }
+      break;
+    case 'portrait': readNote('portrait'); break;
+    case 'chart':
+      if(prog.chartRead) showToast('企位表——第 4 排中間嗰塊地板，鬆咗');
+      else {
+        prog.chartRead=true;
+        const mk=PICKUPS.find(p=>p.id==='masterkey'); if(mk) mk.dormant=false;
+        saveGame();
+        readNote('chart');
+      }
+      break;
+    case 'cctv':
+      if(!prog.cardGot){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
+      else if(prog.chungTrapped2 && !prog.chungFreed2){
+        // Step 24 (rescue): he is standing outside the security room.
+        // Lure him away with a firecracker (or the music box) first.
+        if(prog.heLured){
+          prog.chungFreed2=true; saveGame();
+          readNote('cong2', ()=>completeChapter(4));
+        } else {
+          sndRattle();
+          showToast('保安室入面，阿聰細細聲：「佢企喺門口……用爆竹引開佢先！」',3200);
+        }
+      }
+      else { prog.cctvMet=true; saveGame(); showNote(NOTES.cctv); }
+      break;
+    case 'valveMain':
+      if(prog.pumpMain) showToast('主水掣已經開咗——水管入面隆隆聲，水壓上緊');
+      else { prog.pumpMain=true; sndUnlock(); saveGame();
+        showToast('主水掣開咗——水管入面傳嚟隆隆聲，水壓慢慢上返嚟……',3000); }
+      break;
+    case 'valveDrain':
+      if(prog.pumpDrain) showToast('排水掣已經開咗——水退緊');
+      else if(!prog.pumpMain){ sndRattle();
+        showToast('排水掣卡住咗——水壓唔夠，開唔到。（泵房守則話：先開主水掣）',3200); }
+      else {
+        prog.pumpDrain=true; prog.pumpSolved=true; prog.archiveUnlocked=true;
+        MAPS[3][8*MW+19]=T.DOOR; // the archive door is walkable once the water drains
+        sndUnlock(); saveGame();
+        showToast('排水掣開咗——檔案室門口啲積水，慢慢退走……入得去喇。',3400);
+      }
+      break;
+    case 'pumpnote': readNote('pumpnote'); break;
+    case 'photo1972': case 'photo1985': case 'photo1999': {
+      const key = it.kind;
+      prog[key]=true;
+      saveGame();
+      readNote(key, ()=>{
+        if(prog.photo1972 && prog.photo1985 && prog.photo1999 && !prog.photosDone){
+          prog.photosDone=true; saveGame();
+          showToast('三張相都睇齊喇——1972、1985、1999。每隔十幾年，就少一個人。1999，唔係第一次。',3800);
+        }
+      });
+      break;
+    }
+    case 'tapeplayer':
+      if(prog.tapePlayed) showToast('舊錄音機——帶已經播完咗');
+      else if(!inv.tape){ sndRattle(); showToast('舊錄音機——入面冇帶。',2600); }
+      else { prog.tapePlayed=true; saveGame(); showNote(NOTES.popotape); }
+      break;
+    case 'blackboard':
+      if(prog.blackboardRead) showToast('黑板——啲字仲喺度化開……');
+      else { prog.blackboardRead=true; saveGame();
+        showNote(NOTES.blackboard3, ()=>completeChapter(3)); }
+      break;
+    case 'irondoor':
+      prog.ironDoorMet=true; saveGame();
+      showNote(NOTES.irondoor);
+      break;
+    case 'freightlift':
+      if(!prog.freightOpen){ sndRattle();
+        showToast('貨𨋢——冇電，閘鎖死咗。（第三章完成後通電）',2800); }
+      else {
+        // B1 <-> 1/F (the game's classroom floor — there is no 2/F map).
+        if(player.f===3){ player.f=1; player.x=21.5*TILE; player.y=16.5*TILE; }
+        else { player.f=3; player.x=11.5*TILE; player.y=16.5*TILE; }
+        lastRoom=null; sndUnlock(); saveGame();
+        showToast(player.f===1?'貨𨋢「叮」一聲，上到 1/F……':'貨𨋢「叮」一聲，落返地庫……',2600);
+      }
+      break;
     case 'floodlight':
       if(!prog.floodPowered){ sndRattle(); showToast('泛光燈冇電——要去電機房拉返個電閘'); }
       else if(!state.finale) showToast('泛光燈著咗又熄返。而家開嚟做咩……等真係走投無路嗰陣先用啦');
       else openSOS();
       break;
     case 'photo':
-      if(inv.badge && !prog.badgeHung){
-        prog.badgeHung=true; inv.badge=false;
-        if(state.finale){ state.finale=false; ghost.mode='gone'; }
-        saveGame();
-        showNote(NOTES.thankyou, ()=>showToast('喊聲停咗。走廊靜晒。',3000));
-      } else if(prog.badgeHung){
-        // the photo has changed since the badge went back up
-        showNote(NOTES.photoafter);
-      } else readNote('photo');
+      // Ch2 rule: the hall photo stays covered by the red cloth — visible,
+      // not touchable. The reveal (and the badge) belong to Chapter 5.
+      if(prog.chapter<5){ showNote(NOTES.photocovered); break; }
+      if(prog.badgeHung){ readNote('photoafter'); break; }
+      // Chapter 5: the reveal — 41 positions, 40 faces — then the
+      // badge goes back onto its hook, and she wakes.
+      prog.photoRevealed=true; saveGame();
+      readNote('photoreveal', ()=>hangBadge());
+      break;
+    case 'masterswitch':
+      if(prog.gatePowered){ showToast('總掣已經開咗——外閘通住電。'); break; }
+      if(!inv.masterKey){ sndRattle(); showToast('禮堂總掣——鎖住，要用總掣鎖匙先開得。',2800); break; }
+      prog.gatePowered=true; inv.gateKey=true;
+      sndUnlock(); saveGame();
+      if(prog.badgeHung) showToast('「咔」——總掣開咗，外閘鎖彈開咗。而家，跑！',3000);
+      else { showToast('「咔」——總掣開咗，外閘鎖彈開咗。大閘，而家開得喇。',3000); triggerFinale(); }
       break;
     case 'memorial': readNote('memorial'); break;
     case 'cistern':
@@ -2209,8 +2793,9 @@ function doInteract(){
       else if(!inv.screwdriver){ sndRattle(); showToast('水箱蓋上咗螺絲 — 要有螺絲批先擰得開',2800); }
       else {
         prog.badgeGot=true; inv.badge=true; state.cryT=2.5;
-        sndCry(); saveGame();
-        showToast('水箱後面……一枚班長章，章後面刻住一個名：琳。拎到喇：琳嘅班長章 🎖',3400);
+        sndCry();
+        showToast('水箱後面……一枚班長章，包住一塊舊布。章後面刻住一個名：琳。',3400);
+        if(!prog.ch1Done) completeChapter(1); else saveGame();
       }
       break;
     case 'cubicle': showToast('廁格 — 入面咩都冇（好彩）'); break;
@@ -2219,6 +2804,21 @@ function doInteract(){
   }
 }
 function tryUnlockDoor(door){
+  // Chapter 5: the hall doors have been shut again behind a
+  // different lock (design doc step 25). The brass key no longer
+  // fits; the back-door key from the office opens BOTH at once.
+  if(door.flag==='hallUnlocked' && prog.hallRelocked && !prog.hallKeyUsed){
+    if(inv.hallKey){
+      prog.hallKeyUsed=true; prog.hallUnlocked=true; prog.hallRelocked=false;
+      MAPS[0][12*MW+24]=T.DOOR; MAPS[0][12*MW+33]=T.DOOR;
+      sndUnlock(); saveGame();
+      showToast('咔嚓 — 後門鎖匙……兩道禮堂門都開咗 🔓', 3000);
+    } else {
+      sndRattle();
+      showToast('禮堂門又鎖死咗——黃銅鎖匙唔啱。鎖孔上面刻住兩個字：後門。',3000);
+    }
+    return;
+  }
   if(prog[door.flag]) return;
   if(door.needProg){
     // puzzle-gated door (lab prep room): opens only once its flag is set
@@ -2228,7 +2828,7 @@ function tryUnlockDoor(door){
       showToast('咔嚓 — '+door.label+'開咗 🔓', 2600);
     } else {
       sndRattle();
-      showToast(door.label+'鎖住 — 電子鎖嚟嘅，要先去實驗枱排好試劑瓶');
+      showToast(door.lockedMsg || (door.label+'鎖住 — 電子鎖嚟嘅，要先去實驗枱排好試劑瓶'));
     }
     return;
   }
@@ -2245,6 +2845,7 @@ function enterLocker(it){
   player.hidden=true; player.hiddenLocker={f:player.f,x:it.x,y:it.y};
   noiseHit(0.05,0.15,900);
   showToast('匿入儲物櫃… 唞啖氣先', 1500);
+  if(ghost.mode==='escort') completeEscort();
   // If she saw you hide while chasing, she'll come and stare at the locker.
   if(ghost.mode==='chase' && ghost.loseT<0.6){
     ghost.mode='stare'; ghost.stareLocker={f:player.f,x:it.x,y:it.y};
@@ -2255,6 +2856,8 @@ function enterLocker(it){
 function exitLocker(){
   player.hidden=false; player.hiddenLocker=null;
   noiseHit(0.05,0.12,900);
+  // Step 12: out of the locker, the blackboard has a message for you.
+  if(prog.chapter===2 && prog.escortDone && !prog.ch2Done) showBlackboard();
 }
 function ghostTile(){ const t=tileOf(ghost); return [t.tx,t.ty]; }
 
@@ -2266,12 +2869,18 @@ function checkStairs(ent, isPlayer){
   if(tileAt(ent.f,tx,ty)!==T.STAIR) return;
   const arr=STAIR_ARRIVE[ent.f+','+tx+','+ty];
   if(!arr) return;
+  if(isPlayer && arr[0]===3 && prog.chapter<3){
+    stairCooldown = 0.9;
+    showToast('地庫入口俾倒塌嘅雜物封住咗——下面黑到咩都睇唔到', 2400);
+    sndRattle();
+    return;
+  }
   ent.f = arr[0];
   ent.x = (arr[1]+0.5)*TILE; ent.y = (arr[2]+0.5)*TILE; // beside the paired stair
   stairCooldown = 0.7;
   if(isPlayer){
     lastRoom=null; // force room banner refresh
-    showToast(ent.f===0 ? '落到地下 G/F' : (ent.f===2 ? '上咗天台 ROOFTOP' : '去到一樓 1/F'), 1400);
+    showToast(ent.f===0 ? '落到地下 G/F' : (ent.f===2 ? '上咗天台 ROOFTOP' : (ent.f===3 ? '落咗地庫 B1' : (ent.f===4 ? '上咗 3/F' : '去到一樓 1/F'))), 1400);
     noiseHit(0.05,0.1,600);
   }
 }
@@ -2285,6 +2894,11 @@ function updatePlayer(dt){
   }
   if(sosActive){ // signalling from the roof: stand still, keep the light up
     player.moving=false; player.running=false; currentPrompt=null;
+    return;
+  }
+  if(liftRideT>0){ // step 19: the lift ride — stand still, the doors are shut
+    player.moving=false; player.running=false; currentPrompt=null;
+    if(interactQueued) interactQueued=false;
     return;
   }
   if(player.hidden){
@@ -2440,6 +3054,7 @@ function updateNoiseItems(dt){
       bangFlash={ f:c.f, x:c.x, y:c.y, t:0.25 };
       noiseHit(0.5,0.5,900); noiseHit(0.3,0.4,300); blip(140,0.3,'square',0.2,60);
       noiseEvent(c.f, c.tx, c.ty, { radius:14, losCheck:true, hold:3 });
+      heLure(c.f, c.tx, c.ty); // a bang pulls HIM toward it too
     }
   }
   if(bangFlash){ bangFlash.t-=dt; if(bangFlash.t<=0) bangFlash=null; }
@@ -2450,6 +3065,7 @@ function updateNoiseItems(dt){
       b.ping=0.8;
       blip(1046,0.1,'sine',0.03); // tinny melody, faint
       noiseEvent(b.f, b.tx, b.ty, { radius:16, losCheck:true, hold:Math.min(3, b.t+1) });
+      heLure(b.f, b.tx, b.ty);
     }
     if(b.t<=0) musicBoxEnt=null;
   }
@@ -2471,6 +3087,11 @@ function updateNoiseItems(dt){
    appearance lived through makes her +2% faster (cap +6%, via
    prog.heBumps in ghostMul) — remembering him wakes him.       */
 const HE = { active:false, f:0, x:0, y:0, t:0, awayT:0, lit:false, cooldown:25 };
+/* Chapter 5: awakened Lam in student form (a drawn figure, not
+   the ghost entity — she no longer patrols), plus the walkie
+   timer for Ah Chung's run to the gate. */
+const lamStu = { active:false, f:0, x:0, y:0, t:0 };
+let chungMsgT = -1;
 let heDrainActive=false, heToneT=0;
 function heWindowOpen(){
   return prog.badgeHung && state.mode==='playing' && !state.paused && !state.mapOpen
@@ -2519,6 +3140,8 @@ function despawnHe(silent){
 }
 function updateHe(dt){
   heDrainActive=false;
+  if(liftRideT>0) return; // step 19: the lift ride holds everything — he waits outside
+  if(HE.patrol){ updateHePatrol(dt); return; }
   if(HE.active){
     HE.t+=dt;
     const lit=heLitNow();
@@ -2646,8 +3269,29 @@ function updatePA(dt){
    patrol → (sees player) chase → (loses player) investigate → patrol
    running nearby in patrol mode → investigate. Hiding seen → stare.  */
 const DIRV = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
+let sightT = 0;
+function startSighting(){
+  if(prog.sightingDone || state.sighting) return;
+  state.sighting = true; sightT = 0;
+  ghost.f = 1; ghost.x = 3.5*TILE; ghost.y = 10.5*TILE;
+  ghost.mode = 'sighting'; ghost.path = []; ghost.trail = [];
+  blip(196, 1.2, 'sine', 0.07, 185);
+  showToast('走廊尾……一個着住校服嘅身影，企喺度望住你。\n佢冇行過嚟。', 3800);
+}
+function updateSighting(dt){
+  sightT += dt;
+  if(sightT >= 4){
+    state.sighting = false;
+    prog.sightingDone = true;
+    ghost.mode = 'patrol'; ghost.f = 0;
+    ghost.x = 33.5*TILE; ghost.y = 16.5*TILE;
+    ghost.wpIndex = 0; ghost._enRoute = false; ghost.path = []; ghost.trail = [];
+    saveGame();
+    showToast('佢慢慢退入黑暗。你忽然明白：佢唔係嚟捉你嘅。', 3400);
+  }
+}
 function ghostSeesPlayer(){
-  if(player.hidden || ghost.f!==player.f || ghost.mode==='gone') return false;
+  if(player.hidden || ghost.f!==player.f || ghost.mode==='gone' || ghost.mode==='sighting') return false;
   const d=distTiles(ghost,player);
   if(d>5) return false;
   if(d<1.6) { // too close — she senses you regardless of facing
@@ -2688,6 +3332,7 @@ function followPath(dt, speed){
 }
 function updateGhost(dt){
   if(ghost.mode==='gone') return; // true-ending path: she has left
+  if(ghost.mode==='sighting'){ ghost.hover += dt*2; return; } // Ch1 beat: she only watches
   if(paActive) return; // PA set-piece: she freezes mid-patrol — nobody is caught during the announcement
   ghost.hover += dt*2;
   // Watchdog: if she ever ends up on a tile she cannot path from
@@ -2708,7 +3353,7 @@ function updateGhost(dt){
   }
   const GS = ghostSpeeds();
   const sees = ghostSeesPlayer();
-  if(sees && ghost.mode!=='chase' && !(ghost.distractT>0)){
+  if(sees && ghost.mode!=='chase' && ghost.mode!=='escort' && !(ghost.distractT>0)){
     ghost.mode='chase'; ghost.loseT=0; ghost.repath=0;
     ghost.lastSeen={f:player.f,x:player.x,y:player.y};
     if(!state.seenGhost){ state.seenGhost=true; sndSting(); showToast('佢見到你喇——跑！', 2000); }
@@ -2763,6 +3408,41 @@ function updateGhost(dt){
       // caught?
       if(!player.hidden && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
         onCaught();
+      }
+      break;
+    }
+    case 'escort': {
+      // Ch2 step 11: she runs at you — but she is pushing you toward a
+      // locker to hide you from HIM, not hunting you. She is slower
+      // than your run, and touching you (or hiding) ends the beat:
+      // she shoves you into the locker and stands guard. No catch.
+      ghost.escortT=(ghost.escortT||0)+dt;
+      ghost.repath-=dt;
+      if(ghost.repath<=0){
+        ghost.repath=0.35;
+        setGhostPath(Math.floor(player.x/TILE), Math.floor(player.y/TILE), player.f);
+      }
+      followPath(dt, 150);
+      if(player.hidden){ completeEscort(); break; }
+      if(ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
+        const lk=nearestLockerTile();
+        if(lk){
+          // The shove is physical — she drags you TO the locker. Put the
+          // player on the tile in front of it before hiding: previously
+          // the player "hid" wherever she touched them (e.g. mid-hall),
+          // sprite gone with their light pool left on the open floor —
+          // the 2026-12-07 playtest's "hiding inside the floor".
+          player.x=(lk[0]+0.5)*TILE; player.y=(lk[1]+1.5)*TILE;
+          player.hidden=true; player.hiddenLocker={f:player.f,x:lk[0],y:lk[1]};
+          // She stands guard beside the locker front, as the toast says.
+          const gx = walkablePlayer(player.f, lk[0]+1, lk[1]+1) ? lk[0]+1 : lk[0]-1;
+          ghost.x=(gx+0.5)*TILE; ghost.y=(lk[1]+1.5)*TILE;
+        }
+        showToast('佢追到你——但佢冇捉住你。佢一把將你推進儲物櫃，手指壓喺唇上面。',3600);
+        completeEscort();
+      } else if(ghost.escortT>30){
+        showToast('佢停低，望住禮堂門口。腳步聲遠去——佢走咗。',3000);
+        completeEscort();
       }
       break;
     }
@@ -2947,6 +3627,13 @@ function drawFloorBase(sx,sy,x,y,room){
     if(h>0.86){ ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.moveTo(sx+6,sy+8); ctx.lineTo(sx+18,sy+22); ctx.lineTo(sx+14,sy+38); ctx.stroke(); }
     return;
   }
+  if(zh==='地庫走廊' || zh==='檔案室' || zh==='B101 舊課室' || zh==='地庫倉庫' || zh==='舊飯堂廚房' || zh==='泵房'){ // B1: damp concrete, water stains
+    ctx.fillStyle='#232528'; ctx.fillRect(sx,sy,TILE,TILE);
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
+    if(h<0.3){ ctx.fillStyle='rgba(120,60,50,.12)'; ctx.beginPath(); ctx.ellipse(sx+10+h*56, sy+12+h*48, 9+h*6, 5+h*3, 0, 0, 7); ctx.fill(); }
+    if(h>0.85){ ctx.fillStyle='rgba(150,180,200,.10)'; ctx.beginPath(); ctx.ellipse(sx+12, sy+30, 10, 4, 0, 0, 7); ctx.fill(); }
+    return;
+  }
   // 音樂室 + fallback: plain dark boards
   ctx.fillStyle = ((x+y)%2===0)?'#2d2f38':'#2a2c34'; ctx.fillRect(sx,sy,TILE,TILE);
   ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.strokeRect(sx+0.5,sy+0.5,TILE-1,TILE-1);
@@ -3094,14 +3781,45 @@ function drawProp(sx,sy,x,y,room){
     ctx.fillStyle='#c8b84a'; ctx.beginPath(); ctx.arc(sx+24,sy+22,5,0,7); ctx.fill();
     ctx.fillStyle='#20232c'; ctx.beginPath(); ctx.arc(sx+24,sy+22,2,0,7); ctx.fill();
     ctx.fillStyle='#9aa0b5'; ctx.fillRect(sx+15,sy+31,18,3); ctx.fillRect(sx+22,sy+28,3,6); // handle
+  } else if(kind==='masterswitch'){ // hall master switch: knife switch + pilot lamp + its lock
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+8,sy+6,32,36);
+    ctx.fillStyle='#454b5c'; ctx.fillRect(sx+12,sy+10,24,28);
+    ctx.fillStyle=prog.gatePowered?'#7ac74f':'#c8452c';
+    ctx.beginPath(); ctx.arc(sx+24,sy+16,3.5,0,7); ctx.fill(); // pilot lamp
+    ctx.strokeStyle='#c8b84a'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(sx+24,sy+34);
+    ctx.lineTo(sx+24+(prog.gatePowered?-8:8),sy+22); ctx.stroke(); ctx.lineWidth=1; // the blade
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+21,sy+30,6,5); // the master-key lock
   } else if(kind==='photo'){ // 1999 class photo + the empty hook beside it
+    if(prog.chapter<5){ // Ch2: covered by the red cloth — visible, not touchable
+      ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
+      ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+4,sy+6,TILE-8,34); // red cloth
+      ctx.fillStyle='rgba(0,0,0,.25)'; ctx.fillRect(sx+4,sy+6,TILE-8,6);
+      ctx.fillStyle='#c8b84a'; ctx.fillRect(sx+14,sy+18,20,2); ctx.fillRect(sx+14,sy+22,20,2); // cloth folds
+      ctx.strokeStyle='#8a744a'; ctx.beginPath(); ctx.arc(sx+24,sy+2,3,0.4,2.6); ctx.stroke(); // empty hook above
+      return;
+    }
     ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
     ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
+    // 41 positions, 40 faces: the back row has a GAP — one place
+    // stands empty, and a tall faceless figure's hand rests on
+    // the air at shoulder height beside it.
     ctx.fillStyle='#5a5142';
-    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
-    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+28,3,0,7); ctx.fill(); }
-    ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+30,sy+13,7,10); // the scratched-out face
-    ctx.fillStyle='#222'; ctx.fillRect(sx+31,sy+14,5,2); ctx.fillRect(sx+31,sy+18,5,2);
+    for(let i=0;i<5;i++){ if(i===2) continue; // the empty place
+      ctx.beginPath(); ctx.arc(sx+11+i*7,sy+15,2.6,0,7); ctx.fill(); }
+    ctx.fillStyle='#3a362e'; ctx.fillRect(sx+22,sy+9,5,9); // the tall figure, faceless
+    ctx.fillStyle='#cbbfa5'; ctx.fillRect(sx+19,sy+16,4,2); // his hand, resting on air
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(sx+11+i*7,sy+24,2.6,0,7); ctx.fill(); }
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.arc(sx+11+i*7,sy+33,2.6,0,7); ctx.fill(); }
+    if(prog.badgeHung){
+      // her face is whole again — and the badge hangs at her place
+      ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+16,sy+28,4,5);
+      ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+16,sy+28,4,2);
+    } else {
+      // middle row, second from left: a face scratched out in 1999
+      ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+16,sy+21,6,6);
+      ctx.fillStyle='#222'; ctx.fillRect(sx+17,sy+22,4,1); ctx.fillRect(sx+17,sy+25,4,1);
+    }
     ctx.fillStyle='rgba(255,255,255,.13)'; ctx.beginPath(); // glass glare
     ctx.moveTo(sx+8,sy+36); ctx.lineTo(sx+20,sy+9); ctx.lineTo(sx+26,sy+9); ctx.lineTo(sx+14,sy+36);
     ctx.closePath(); ctx.fill();
@@ -3128,16 +3846,15 @@ function drawProp(sx,sy,x,y,room){
     ctx.fillStyle='rgba(190,220,230,.16)'; ctx.fillRect(sx+5,sy+12,TILE-10,9); // glass sneeze guard
     ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+9,sy+14,10,6); ctx.fillRect(sx+27,sy+14,8,6); // trays
     ctx.fillStyle='#33312c'; ctx.fillRect(sx+1,sy+24,TILE-2,TILE-24); // counter body
-    // the boy underneath: knees up, head down, school bag beside him
-    ctx.fillStyle='#23232e'; ctx.fillRect(sx+16,sy+36,12,8); // legs
-    ctx.fillStyle='#d8d8d2'; ctx.fillRect(sx+18,sy+29,9,8);  // shirt
-    ctx.fillStyle='#e8b98d'; ctx.fillRect(sx+19,sy+25,7,6);  // head
-    ctx.fillStyle='#191920'; ctx.fillRect(sx+19,sy+24,7,3);  // hair
-    ctx.fillStyle='#2c4a78'; ctx.fillRect(sx+30,sy+33,7,9);  // bag
-    if(!prog.cardGot){ // shallow breathing shiver while he waits
-      const sh2 = Math.sin(state.time*7+x)*0.8;
+    if(!prog.cardGot){ // the boy underneath: knees up, head down, school bag beside him
+      ctx.fillStyle='#23232e'; ctx.fillRect(sx+16,sy+36,12,8); // legs
+      ctx.fillStyle='#d8d8d2'; ctx.fillRect(sx+18,sy+29,9,8);  // shirt
+      ctx.fillStyle='#e8b98d'; ctx.fillRect(sx+19,sy+25,7,6);  // head
+      ctx.fillStyle='#191920'; ctx.fillRect(sx+19,sy+24,7,3);  // hair
+      ctx.fillStyle='#2c4a78'; ctx.fillRect(sx+30,sy+33,7,9);  // bag
+      const sh2 = Math.sin(state.time*7+x)*0.8; // shallow breathing shiver while he waits
       ctx.fillStyle='rgba(220,230,255,.25)'; ctx.fillRect(sx+21+sh2,sy+22,3,2);
-    }
+    } // (rescued: he has gone to the security room — see the CCTV desk)
   } else if(kind==='clinic'){ // canteen clinic cabinet: white box, red cross
     ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+6,sy+6,TILE-12,TILE-10);
     ctx.fillStyle='#cfd4da'; ctx.fillRect(sx+10,sy+10,TILE-20,TILE-18);
@@ -3151,6 +3868,144 @@ function drawProp(sx,sy,x,y,room){
     if(prog.fuseInstalled){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+17,sy+19,3,8); // slot 1: fuse seated
       ctx.fillStyle='#3ddc5a'; ctx.fillRect(sx+28,sy+19,3,3); } // live indicator
     else { ctx.fillStyle='#e83a3a'; ctx.fillRect(sx+28,sy+19,3,3); } // dead indicator
+  } else if(kind==='powerbox'){ // west-wing power box: grey panel, breaker switch
+    ctx.fillStyle='#33363f'; ctx.fillRect(sx+8,sy+4,TILE-16,TILE-8);
+    ctx.fillStyle='#454a58'; ctx.fillRect(sx+11,sy+7,TILE-22,TILE-14);
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+11,sy+7,TILE-22,4);
+    ctx.fillStyle='#191b21'; ctx.fillRect(sx+15,sy+16,7,14);
+    if(prog.powerBoxDone){ ctx.fillStyle='#3ddc5a'; ctx.fillRect(sx+17,sy+19,3,3); }
+    else { ctx.fillStyle='#e83a3a'; ctx.fillRect(sx+17,sy+19,3,3); }
+  } else if(kind==='portrait'){ // first principal's portrait: gilt frame, blurred face
+    ctx.fillStyle='#6e5a1e'; ctx.fillRect(sx+4,sy+3,TILE-8,40);
+    ctx.fillStyle='#2c2620'; ctx.fillRect(sx+8,sy+7,TILE-16,32);
+    ctx.fillStyle='#3a3230'; ctx.fillRect(sx+14,sy+12,20,20); // dark suit
+    ctx.fillStyle='#c9b896'; ctx.beginPath(); ctx.arc(sx+24,sy+14,6,0,7); ctx.fill(); // head
+    ctx.fillStyle='rgba(120,110,90,.85)'; ctx.fillRect(sx+18,sy+9,12,10); // face, scrubbed out
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 6px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('1958', sx+24, sy+37);
+  } else if(kind==='chart'){ // backstage seating chart: pinned paper, rows of dots
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+3,sy+4,TILE-6,36);
+    ctx.fillStyle='#ddd2ae'; ctx.fillRect(sx+7,sy+8,TILE-14,28);
+    ctx.fillStyle='#5a5142';
+    for(let i=0;i<4;i++) for(let j=0;j<5;j++){ ctx.beginPath(); ctx.arc(sx+12+j*6,sy+14+i*5,1.6,0,7); ctx.fill(); }
+    ctx.strokeStyle='#a33327'; ctx.beginPath(); ctx.arc(sx+24,sy+29,4,0,7); ctx.stroke(); // circled gap
+  } else if(kind==='cctv'){ // security-room CCTV desk: monitor bank + Chung on duty
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+3,sy+14,TILE-6,22);
+    ctx.fillStyle='#454b5c'; ctx.fillRect(sx+6,sy+17,TILE-12,14);
+    if(prog.cardGot){
+      ctx.fillStyle='#9fb8c8'; ctx.fillRect(sx+9,sy+19,10,7); ctx.fillRect(sx+21,sy+19,10,7); // lit monitors
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+33,sy+19,8,7);
+      ctx.fillStyle='rgba(120,200,120,.5)'; ctx.fillRect(sx+10,sy+21,8,2);
+      if(sprReady && SPR['chung-stand']) sprDraw(SPR['chung-stand'], sx+24, sy+14, 26);
+      else { ctx.fillStyle='#e8b98d'; ctx.fillRect(sx+21,sy+4,6,6); ctx.fillStyle='#d8d8d2'; ctx.fillRect(sx+19,sy+10,10,6); }
+    } else {
+      ctx.fillStyle='#14161f'; ctx.fillRect(sx+9,sy+19,10,7); ctx.fillRect(sx+21,sy+19,10,7); ctx.fillRect(sx+33,sy+19,8,7); // dead monitors
+    }
+  } else if(kind==='valveMain' || kind==='valveDrain'){ // pump valves: pipes + wheel, green when open
+    const open = kind==='valveMain' ? prog.pumpMain : prog.pumpDrain;
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+4,sy+18,TILE-8,12); // pump body
+    ctx.fillStyle='#59617a'; ctx.fillRect(sx+4,sy+18,TILE-8,3);
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+20,sy+6,8,14); // riser pipe
+    ctx.strokeStyle='#c8ccd8'; ctx.lineWidth=3; // valve wheel
+    ctx.beginPath(); ctx.arc(sx+24,sy+10,8,0,7); ctx.stroke(); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(sx+16,sy+10); ctx.lineTo(sx+32,sy+10); ctx.moveTo(sx+24,sy+2); ctx.lineTo(sx+24,sy+18); ctx.stroke();
+    ctx.fillStyle= open?'#3ddc5a':'#e83a3a'; ctx.beginPath(); ctx.arc(sx+24,sy+34,4,0,7); ctx.fill(); // open/closed lamp
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(kind==='valveMain'?'主水掣':'排水掣', sx+24, sy+44);
+  } else if(kind==='pumpnote'){ // pump-room rules, pinned paper
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+6,sy+6,TILE-12,36);
+    ctx.fillStyle='#ddd2ae'; ctx.fillRect(sx+10,sy+10,TILE-20,28);
+    ctx.fillStyle='rgba(60,50,30,.7)'; ctx.fillRect(sx+14,sy+14,20,2); ctx.fillRect(sx+14,sy+19,16,2); ctx.fillRect(sx+14,sy+24,18,2); ctx.fillRect(sx+14,sy+29,12,2);
+    ctx.fillStyle='#a33327'; ctx.fillRect(sx+14,sy+33,8,2);
+  } else if(kind==='photo1972' || kind==='photo1985' || kind==='photo1999'){ // archive class photos: 41 places, one empty
+    const yr = kind==='photo1972'?'1972':(kind==='photo1985'?'1985':'1999');
+    ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
+    ctx.fillStyle='#5a5142';
+    for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+28,3,0,7); ctx.fill(); }
+    ctx.fillStyle='#cfc8ae'; ctx.beginPath(); ctx.arc(sx+37,sy+28,3,0,7); ctx.fill(); // the empty place — a gap, not a face
+    ctx.strokeStyle='#8a744a'; ctx.strokeRect(sx+33.5,sy+24.5,7,7);
+    if(kind==='photo1999'){ ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+13,sy+15,6,6); } // one face scratched out
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(yr, sx+24, sy+44);
+  } else if(kind==='tapeplayer'){ // old cassette player on the kitchen counter
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+4,sy+14,TILE-8,22);
+    ctx.fillStyle='#454b5c'; ctx.fillRect(sx+8,sy+18,TILE-16,14);
+    ctx.fillStyle='#0c0c12'; ctx.beginPath(); ctx.arc(sx+17,sy+25,4,0,7); ctx.arc(sx+31,sy+25,4,0,7); ctx.fill(); // reels
+    ctx.fillStyle='#c8ccd8'; ctx.fillRect(sx+15,sy+23,4,4); ctx.fillRect(sx+29,sy+23,4,4);
+    ctx.fillStyle= prog.tapePlayed?'#3ddc5a':'#e83a3a'; ctx.fillRect(sx+38,sy+16,4,4); // play lamp
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('錄音機', sx+24, sy+44);
+  } else if(kind==='blackboard'){ // B101 blackboard: one name, hundreds of times, blurring
+    ctx.fillStyle='#1d2b1d'; ctx.fillRect(sx+2,sy+4,TILE-4,38);
+    ctx.strokeStyle='rgba(232,228,210,.5)';
+    for(let r=0;r<5;r++) for(let c=0;c<4;c++){
+      const jx=Math.sin(x*13+r*7+c*3)*2, jy=Math.cos(y*11+r*5+c*2)*1.5;
+      ctx.beginPath(); ctx.moveTo(sx+8+c*9+jx, sy+10+r*6+jy); ctx.lineTo(sx+14+c*9+jx, sy+10+r*6+jy); ctx.stroke();
+    }
+    ctx.fillStyle='rgba(232,228,210,.25)'; ctx.fillRect(sx+8,sy+34,32,2); // the blurred line at the bottom
+  } else if(kind==='irondoor'){ // the locked iron door — rust, chains, never opens
+    ctx.fillStyle='#2b2b30'; ctx.fillRect(sx+6,sy+2,TILE-12,TILE-2);
+    ctx.fillStyle='#3a3a40'; ctx.fillRect(sx+10,sy+6,TILE-20,TILE-12);
+    ctx.fillStyle='rgba(158,92,40,.35)'; ctx.fillRect(sx+10,sy+6,TILE-20,4); ctx.fillRect(sx+10,sy+30,TILE-20,3); // rust bands
+    ctx.strokeStyle='#9aa0b5'; ctx.lineWidth=2; // diagonal chain
+    ctx.beginPath(); ctx.moveTo(sx+8,sy+12); ctx.lineTo(sx+40,sy+34); ctx.stroke(); ctx.lineWidth=1;
+    ctx.fillStyle='#d8b84a'; ctx.fillRect(sx+20,sy+20,9,11); // padlock
+    ctx.fillStyle='#8a6f1f'; ctx.fillRect(sx+23,sy+24,3,4);
+  } else if(kind==='freightlift'){ // freight lift: cage doors + call button
+    ctx.fillStyle='#3a3f4d'; ctx.fillRect(sx+3,sy+2,TILE-6,TILE-2);
+    ctx.fillStyle='#59617a'; ctx.fillRect(sx+6,sy+5,TILE-12,TILE-10);
+    ctx.strokeStyle='#22262c';
+    for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(sx+12+i*10,sy+5); ctx.lineTo(sx+12+i*10,sy+TILE-5); ctx.stroke(); }
+    ctx.fillStyle= prog.freightOpen?'#3ddc5a':'#e83a3a'; ctx.fillRect(sx+38,sy+8,5,5); // power lamp
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('貨𨋢', sx+24, sy+44);
+  } else if(kind==='piano2'){ // old music room piano: same shape, dustier, one dead key
+    ctx.fillStyle='#0c0c12'; ctx.fillRect(sx+1,sy+6,TILE-2,32);
+    ctx.fillStyle='#14141c'; ctx.beginPath();
+    ctx.moveTo(sx+4,sy+6); ctx.lineTo(sx+TILE-4,sy+6); ctx.lineTo(sx+TILE-10,sy+16); ctx.lineTo(sx+8,sy+16);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+18,sy+9,12,8); // yellowed sheet music
+    ctx.fillStyle='rgba(40,40,50,.7)'; ctx.fillRect(sx+20,sy+12,8,1); ctx.fillRect(sx+20,sy+14,8,1);
+    ctx.fillStyle='#c9c2b2'; ctx.fillRect(sx+4,sy+28,TILE-8,7); // yellowed keys
+    ctx.fillStyle='#111'; for(let i=0;i<9;i++) ctx.fillRect(sx+6+i*4.4,sy+28,2.4,4);
+    ctx.fillStyle='#8a8f9d'; ctx.fillRect(sx+6,sy+28,2.4,4); // one dead key, grey
+    ctx.fillStyle='rgba(200,200,200,.25)'; ctx.fillRect(sx+4,sy+6,TILE-8,2); // dust
+  } else if(kind==='lamphoto'){ // her photo, reassembled from fragments — or fallen
+    if(prog.wallFell){ // the wall came down: the frame lies on the floor
+      ctx.fillStyle='#4a3820'; ctx.fillRect(sx+2,sy+30,TILE-4,10);
+      ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+32,TILE-12,6);
+      ctx.strokeStyle='#8a744a'; ctx.strokeRect(sx+2.5,sy+30.5,TILE-5,9);
+      return;
+    }
+    ctx.fillStyle='#6e5a1e'; ctx.fillRect(sx+2,sy+4,TILE-4,38); // gilt frame
+    ctx.fillStyle='#cfc8ae'; ctx.fillRect(sx+6,sy+8,TILE-12,30);
+    if(prog.photoDone){
+      ctx.fillStyle='#5a5142'; // the class, rows of faces
+      for(let i=0;i<4;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+18,3,0,7); ctx.fill(); }
+      for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(sx+13+i*8,sy+28,3,0,7); ctx.fill(); }
+      ctx.fillStyle='#e8b98d'; ctx.beginPath(); ctx.arc(sx+37,sy+28,4,0,7); ctx.fill(); // her face — clear, at last
+      ctx.fillStyle='#191920'; ctx.beginPath(); ctx.arc(sx+37,sy+25,4,3.4,6); ctx.fill();
+      ctx.fillStyle='#8a2f35'; ctx.fillRect(sx+33,sy+31,8,3); // red ribbon in her hair
+    } else {
+      // torn: empty slots where the four fragments belong
+      ctx.fillStyle='#8a8f9d';
+      for(let i=0;i<4;i++){
+        const fx=sx+11+i*9, fy=sy+16;
+        if(i<inv.fragments){ ctx.fillStyle='#5a5142'; ctx.beginPath(); ctx.arc(fx,fy,3,0,7); ctx.fill(); ctx.fillStyle='#8a8f9d'; }
+        else ctx.strokeRect(fx-3.5,fy-3.5,7,7);
+      }
+      ctx.fillStyle='#a33327'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+      ctx.fillText('缺 '+(4-inv.fragments)+' 塊', sx+24, sy+44);
+    }
+  } else if(kind==='ladder'){ // maintenance ladder: rails + rungs, green when open
+    ctx.strokeStyle= prog.ladderOpen?'#3ddc5a':'#59617a'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(sx+12,sy+2); ctx.lineTo(sx+12,sy+TILE-2); ctx.moveTo(sx+36,sy+2); ctx.lineTo(sx+36,sy+TILE-2); ctx.stroke(); ctx.lineWidth=1;
+    ctx.strokeStyle='#c8ccd8';
+    for(let i=0;i<5;i++){ ctx.beginPath(); ctx.moveTo(sx+12,sy+8+i*7); ctx.lineTo(sx+36,sy+8+i*7); ctx.stroke(); }
+    ctx.fillStyle='#d8b84a'; ctx.font='bold 7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('維修梯', sx+24, sy+44);
   } else if(kind==='lever'){ // floodlight knife switch on the wall
     ctx.fillStyle='#2c2f38'; ctx.fillRect(sx+12,sy+6,TILE-24,TILE-10);
     ctx.fillStyle='#565d75'; ctx.fillRect(sx+16,sy+10,TILE-32,12);
@@ -3346,12 +4201,54 @@ function drawProp(sx,sy,x,y,room){
     if(h<0.5){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx+12,sy+17,11,7); } // paper on some
   }
 }
+/* Approved showcase character sprites (4x) — embedded frames from
+   the design showcase sheets. If images are unavailable (e.g. the
+   headless test harness, which has no Image constructor) the
+   renderer falls back to the original procedural drawings. */
+const SPR_DATA = {
+  'lapjai-stand':'data:image/png;base64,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',
+  'lapjai-walkA':'data:image/png;base64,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',
+  'lapjai-walkB':'data:image/png;base64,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',
+  'lapjai-run':'data:image/png;base64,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',
+  'lam-stand':'data:image/png;base64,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',
+  'lam-walkA':'data:image/png;base64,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',
+  'lam-walkB':'data:image/png;base64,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',
+  'lamchase-stand':'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAABYCAYAAAAeJGwZAAASFklEQVR4nLWZfYxcV3nGf+ec+zF3vmd2dmfXXq8dJzEmJOsQokAcwiZRAwUCIYWUjxJArVpKS/ijoq1aqQpRVSqkShQBhQAFkSBAohJJCCQkqM1Cik0ScPwRky8S22uvd2Znd3a+Z+6955z+MbvjNU5SSsWRRnu1d+5z3nne5z3nOe8Vc3Nzzvz8fLx75+63SiXv1UZbJZUSQvB/GcYYCwhrbdVLeTsPHTrUcTbd94QQUgihe70eYRjxm05grSWZDHBdF2NMOo5jAeBMTExYQCA4Ya09FkfxzMUXX2S3b58Wv8kE1loc1+HALw7ZlZVVIZWcD8MwAoYPzs3NOQCX7L7ki9MTM/arX/pCZKOGXakcs2u1hZf9rFZP2LBbsx947/viHVt22NnZ2es2MDfTIowxvnIkS6crVKs1ut0uUsqXjVpKSb1ep9FsIpXCDmx64/5mcLv+AQFKSZRSvxG41vpMhEKYFwM/ZxhjsHY4n5QSIQTWWowZPf+yk78o+AZIMpkkGSSw1tJqd9Bao5Qin8sihKDXHzAYDNaf+Q3ArbXEUYTv++zf/xjPvnAMVynecNWVFMcKrK7Uue8HPyTSml07z2PPnksIwxCtzcuDG2twXQfHdUgmk3zr2//B1+78Bgp44P572L59GwcPHuEjf34rGvjjD76fq656HY1mk2SQOEe2ZxFWX61z5ZVXcOM73sraWoMgneZ7E9PcumWGlhQ41tIS8LGtM3xvYhtekAQgjiI+euuHyWbTtJqtFwd/qSEEYO1IPes5/l/HWeCFYoF9+x7lnru/Tz6fo9du87bqST5z6gRZIanW11CdLp9bPMHbqguEve6QW9flc5+9g2azTSabGeGdxbkUkiiKiaOYbrfLe9/zLi5/7eU4UrF9ZhuhEJy/axdf/NLnGUQRu3aeR7vdQUlJt9cfyfZFwQGEFEgl6ff7XHrpLFe+7gqEkqwsLXFq3yME2RzvvvkmBNDr9xkMwnXqztXir4NbayxBkMR1HRqNFt1uD6kkWhuMsURRzGp9DaxFCIGUEt/38T3v5SO3WEcpxcmTi/T74SgaawxOELBz7jqs0US9HjCsYMdR1GqrrK42cJQCy+gnnJVQq207mQzM3Xf/gGPHFihPTlAo5CmOFSnkc6RcRTrhUywWKBYL5PM5JsoT/PCB/+Tw4SdJBkEYx3E0onjTX3tBsZhV+dJTURhO7d59oX3/+98tmq32+jeGS4LYuDaGIOHT6XT58pfvjMMwdrTRdz39/NMfnJubU/Pz8/GmyAXFC64gXRjnvD2vR+Z38PW7/5tY+GQLYwSpHIWxcTL54XWxVOaZhTW+df/jxEEJ6fq4nsdff+orZy+5c7fdpuZvvz0ev+AV/7x9x/nlxtpanMlmnGQqxQc+9F4yqeH3Ty5VyWaSZFNJQLL94NMsNCVHDz7m9Ppt+6rXXv/uXqt71bbLb5jl7MhBYNOO60odh0ThgFazyT0P/AQddYmjDv1eh16nDXrA6kqVhx7ehzQhOooBUI7nAcWXkKKMjTEgBGJ9/T7y9AkeP/wcYRiT8D1qq02eX6ixXO/xwmIb4SQ36xgE0YuCG6OFlBIpFdYYXN+j0eryhbvux/U8TBwTGUlBnqLsnuDiZIq1juYJNun7paTo+T7hoE+n3UAqhTHDbSybSdGuV0EPSGcylFIR1+56jjdefITpYIH1HwuIsyp1GPnDDwOwUjkJJsaa4Xbquh6NtRV0HBNFISu1NhOJApXWMksmQ2M5pDkZIAXE1g4LLAypVJY2RX7NNQAkU3mmt1+An/Dptlu0Ww2SqQxBMk0qnWVqegfNtVXy+SzNZshaWyKMRggwWhMOeqytrVA5dOhcWoJ0hl6vQ7fTRVtLFPZRysFxXSwgpMJRhrbdxgsTb+Th4is5WtmGUA5SKRLJNIViidnr33huQnUUkQiSJNMZVpcrlKe2YuzQASilsNZSHBsjNILnKk3C/jassAjW1jcQQW25wo8fvX9T5OucNxorgEBJxY6du8jmCiMncPrkMRzXo9GoUz31PL5jCBKChDdMoBACY2Imp6a5/vpbzqUFQElJv9em3W5hgUZ9BeU4TG+/gHZzDUc5eH5AKpPHWEs4GBBFEZ7nsby0SLWyyC23fPzchPquz2DQw0ukaDVbRIMBq8sVrDHUqqfRcYyUilp1kZPHn6XbabNcOY3WhjAc4HkeQTLNg3f9y2Za1kWvFMd/9RS1yiLGaNqtBsXxMsYYtmw7j06nRbNZx1pLp90ily8CcmSICqUyvW6bbzx017m0DPp90rkCjiOJwz7F8fJox/H9gHDQp16rsufyqzj/FZewXFmk02khpUIIibWWifLWX+N8yAqZ3BjlqW0USlO4fgDWkiuUkFLS73ew1jA1vZ2VWoVWo06uMIbrJjBGs+E3rN3kIzerZW11CSklvU6TbDYHQqB1PFTLwjFKE1OMjU+io5gglcZRLvliAcd1kUEOEGd5mrMSmsoVEWLIoZ/wh+pRCqylvGWGdCZPdekU+WIJ30+QCJJMbZ0ZylU5tFt1lOvAWeW/MdN6GQepHEo5GB1TOX0ShMBxXaJwQK/bYfHkMaIowvU8lk4ex5gYiUEIQWXxBIcOPXQuLYN+l5Xl0yydOo7jegghyBdLI5PfaTcplso4jsPRgz8DIWg2VsBECMcnlSmQy49Rnr3+XFrSmSLZ/Bj54jhhOHRQvh8M89DtsFKrYK1hvLyVXRe9mpXqErlCCeUMPbwQgiCZprxnz7m0GBMRJJNksgXCwYDTJ48TRUNH5fkJprZux3FcNtxDt9PC9XxcV+HI4fpTr1U59OCD54J3egPanT6dTos4CpFSARasJY5C0pncyOm2mmtoHZNOZ7EWwjCmVqvRDyOoVM6Ar7PC3stewVWXXUB5LEO1sjhURSIg1prG2ir11WXCcHhMmZicJpXO4gcBW6bPw3Ud5l43y7VXXcYtHx8WkQPwiWuu4XZu5y9ueQtTM1uoLB5jtTXD8tJJYJpEkKS8ZZpOu00UhviJAGM0Y+OTIEAbTSad5M/e+3tWWPRCtXkG/OzhoOMYP5HEEQWM0Uil6Pd6NNdWR5XoOA5+IqBeq6K1xlpwHE+0O52RtZAAn/jEUIp3fPMhPvWZb9IIPWpLxxFKkcrkMFqjo2Gl5ool6ivV4YHWWiampnE9T3d7ofjsV779X46Q73rmmWeiUeTrMueHD/+UVLpI0ldMTm3FT6RYW62xdPI4xfEyW6Z3sFJbYmp6B67rEccxxhhcJW2sNXfc+b1n/uHvPn7vBu5mtYhsOi2y6aE3dzwfx3XJ5PJYIJnKDA+9xmK0ZjDoo3VMNBiwsryE4ygmS4XgjjvucOfm5s6RojU2HsTakEhmWFx4gbV6DR3HvPKSywiCALCks3mazTqdVoNWs85KbYlMrkgca2Jteh/+8IdHjkvefPPNan7+dv3W933sNVL4b5LCmnQmpZKpNJ1Wc+i+rEWsr9m1yil8L0Emm0cg8BNJpEBlMlljsG+67PXveM38/Ly++eablaxWLxKAVYKZVDq/w3FdmwiSIpsfQ0iJ3PDlQtJuNdBa02zWMcaQyRXAwtT0duH5rnUduUNJMwPYarUqztCiTah1aOM4Io4juu0WayvLRFE0shb1lSq16ml6nTatZh3P9zHWIJUiji1hbK2xKjwj6g3CpRSO44luZ41mfZV8sUSuUGK1tjQqlkw2z3h5K7GOWF2uoOOY4tj4qHMhhj0ucQ54DPQaNdK5HPniOFJJKqdOYIxhtVah22lTGJtASAmxpTA2gVSSbrdDr9Nab5lYlDrTe5EbW3+rXkEphet4aB1TX1nGSyQx1pLNFxkvbyGTzeF5HplsgZXlJZ598hCu6w3XfCzWCrRWm8GvASCXm5Sen6TVWEXHGmsNfiJJIkjiOC5+kCSOIqpLp9BG43oe6Wwe1/Pp93t0mms4jsIaIzeBD8dy5URb6wijodtpDrmN+qQzuWEzwRiU45JKZ+i0GoyNT7K2WuVXTx9GRxF+IoWONcKq9qgqwYrfv/Vjnqqp70op35wvFExhrCjrK8us1qpMTe/A6BjH9YYPCMHSqeNMbp2hvlKj1agzvX0nzVbTPPPkEWmMub+T3XHTcw98NnRA2N7SbW7aacwZo2nUl0Vl8RhBaujJPc/juV8+hbWWUnkLjuOQHxvHaEOQTOJ5PlEYUsiPCSkFYOa83pILDCRA/env2m57re16PmPjk6QzWSYmp8nlx6icXqBU3kKhNMHk1u0kgiR2XUHLS6fotBpYLNWlU8SxxhjZdrw1O5Li7OwtVLrPykG/S5DcShyH9LsdlOMAglQ6i5CShReeYWxiknxxHCEkynHI5ksEQUCrsbZhtyWUNyW0DFINJR8OeqTSWYJUmlp1ESklyVQaHUeEYUitepqV6mmklIyNT2KMxmLptJsYrYdpZNMeWqkcxPN8wn6XVqNOu7WGchzGy9OEgz6NxioAmVye8tTQYfX7XeoryziOS7vZwPMTuJ673hYpn6nQcJAVrmtw/YBsfgw/ETAY9HFclyCZwmg9TK6fQEiBclwS7rAG+r0+CNZXz/VqDwfiDC3J8Rhjhw8LgTF6dFyZmJwmk81j4uER3OiYdCaH5yeGO5E1pNM5JrfOjPbXcZLxCDwTttJi0+l0c0MpisIhl6Pbw8k3HJYAtNbEUYRUCrCiTZgegRviT0rlFrPZXOx6ntjcThJCvHgvddMw1pBMpcS2HTtjhCzquP3JEbiAtBiOlwV5yWEtCDG02yAs4kzkIOLfDnXzBIwaaGK4go8Wrt8y5Jccm9TyOxq/a3ArrP1/0PKiIrACEHKYXDuAMwnZeOjXO5wvNqwxowbO6DWEYABYeeOH/mqbFOpCKYX1PFcAGGuJw5BEIvFrQYqzroUQw+5SOHQTqVRa+L5vrebCy6++cZsMu/paIeTVypEmmUqpMAxHB6w4iojXy95aO/IwAHEcr1vnYVep3+9SLJVUJpM1CHl1bOy18tTJY4NTCy9YayzWWg48uo/K4ikSQZJjz/+KIwd+ged59LodHt/3CL1uB8/zOHLg5xx//jmCIEllcZEDj+4n1nrdBWgrpBg4WscCa8Tm6DZe1Wgdo/X6gmU03U5ndBSP49hqrRFCCK01xhg8z2f9VZPAWuGks1mUGPYQXddDOc66wRn+TxttjbHWTwRyy7YZPD+wUinBeqFYa62UUnTaLU4dfw6lHKy1WCmkLJW3UCpPWSmEffLAfluvVY0x2qzWKlaHfX3h7ouEtVZGg9BcvOfVuttqiF89dYREMjXsVkglsrm83v2qS4yXCKy11oK0ytqGg9WxdBJi8eRxJ5/LksmkxMFHH2Zm5252Xfwa9eQTP2uVxssnjz6x/5VeIsD1EhTGSn964Ssv6ts4toNB7zO1ysKYn0ihlIsQwgFDbNQ7nDiMSjrSa8lUOs6VprzS5LbvHz346Fiv1720Vqv9faQ5grFXXLb32ldXTi+0e31973fv/NcfbUjylo9+4k9yuWJbI/Vg0H2tFcJaa8sCGztLiwtqR+m881ZSShx59tlQhZ0/jAe2tG3njn879Pj+xRee/PFjr9l18eEnnj5U9NLZ8iPf//rPAS69+sa91uj37Dzvonf909++b/Xamz50qe+W87WVSkO5crs17DqrOb9n79s+ZDHnCyNsbKL+0cd++Mnz3/RH2eeWn+rNejMFq3s7d2/PPPbswuDa2LFVIaxz+Cf3/eJVV7zlWqXkp3UU/qObSPzyiUfuPbpn7w3/vpF1CzB75U0TQpm9kfJ+5EeDbNZtVJv97EVG8s7IJj5zdP93VrntNrnngcffYKXaeWjfvV+dveqG10sRPO2IMBFb/kbH4Zes4wgVm4Scff2bL5zde8OnL9n79rcLoW+bWhrcf3T+Ox2NuXJ+fj4+8LPvHbKSWIhwN9wmuf12I4SwWOPBbRLLLaGiJweDxhOP3HPr4f33H7ZC1o1UDXHZ1e/8y9gMTljDjK/s/ba3dcF1605XdN9gHbGcioJftuXgVSIOl/7gza9dvPuhA3NgXIk8cuCn9y7OXvm265J2eV9PTLxHCw4HfvLVYa918OD+7z/qYM11wnDfoX33fX5DAbNXXl+w+DfK2PY6svdLCVuU431leNe4B39634NnFjD7kcgrHTo4f+/XLtn79lcIYX2hZA6Q/wP6NioAJeksawAAAABJRU5ErkJggg==',
+  'lamchase-walkA':'data:image/png;base64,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',
+  'lamchase-walkB':'data:image/png;base64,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',
+  'lamchase-run':'data:image/png;base64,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',
+  'chung-stand':'data:image/png;base64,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',
+  'lamstu-stand':'data:image/png;base64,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',
+};
+const SPR = {};
+let sprReady = false;
+if(typeof Image !== 'undefined'){
+  let sprLoaded = 0; const sprTotal = Object.keys(SPR_DATA).length;
+  for(const k in SPR_DATA){
+    const img = new Image();
+    img.onload = ()=>{ if(++sprLoaded >= sprTotal) sprReady = true; };
+    img.src = SPR_DATA[k]; SPR[k] = img;
+  }
+}
+function sprDraw(img, cx, feetY, h){
+  if(!img || !img.width) return false;
+  const w = Math.round(h * img.width / img.height);
+  ctx.drawImage(img, Math.round(cx - w/2), Math.round(feetY - h), w, h);
+  return true;
+}
+
 function drawPlayer(){
   if(player.hidden) return;
   const bob = player.moving ? Math.sin(player.walkPhase)*2 : Math.sin(state.time*2)*0.7;
   const x=player.x-camX-12, y=player.y-camY-22+bob*0.4;
   const legSwing = player.moving ? Math.sin(player.walkPhase)*4 : 0;
   ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(player.x-camX,player.y-camY+13,11,4,0,0,7); ctx.fill();
+  if(sprReady){
+    let img = SPR['lapjai-stand'];
+    if(player.moving) img = (player.running ? SPR['lapjai-run']
+      : (Math.sin(player.walkPhase)>0 ? SPR['lapjai-walkA'] : SPR['lapjai-walkB']));
+    if(sprDraw(img, player.x-camX, player.y-camY+15+bob*0.4, 46)) return;
+  }
   // legs + shoes
   ctx.fillStyle='#23232e';
   ctx.fillRect(x+4, y+24+Math.max(0,legSwing), 6, 8-Math.max(0,legSwing));
@@ -3390,6 +4287,11 @@ function drawGhost(){
   const x=ghost.x-camX-12, y=ghost.y-camY-26+hov;
   const chase=ghost.mode==='chase';
   ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(ghost.x-camX,ghost.y-camY+13,12,4,0,0,7); ctx.fill();
+  if(sprReady){
+    const set = chase ? 'lamchase' : 'lam';
+    const img = SPR[set + (Math.sin(ghost.hover*2)>0 ? '-walkA' : '-walkB')] || SPR[set+'-stand'];
+    if(sprDraw(img, ghost.x-camX, ghost.y-camY+15+hov, 50)) return;
+  }
   // dress (faded crimson trapezoid, hem sways)
   const sway=Math.sin(ghost.hover*1.4)*2;
   ctx.fillStyle= chase ? '#82222f' : '#6e1f2b';
@@ -3431,6 +4333,12 @@ function lightRadius(){
   if(ghost.f===player.f){
     const d=distTiles(ghost,player);
     if(d < base/TILE) r *= 0.86 + Math.random()*0.09; // her presence dims the torch
+  }
+  if(player.f===3) r *= 0.5; // B1: the dark down there swallows half the beam
+  if(liftRideT>0 && liftBlackout && player.f===0) r *= 0.35; // Ch4 step 19: the lift dies mid-ride
+  if(player.f===0 && prog.hallBlackout){
+    const pt=tileOf(player);
+    if(inHallTile(pt.tx,pt.ty)) r *= 0.55; // Ch2: the hall lights are all out
   }
   return r;
 }
@@ -3494,6 +4402,21 @@ function render(){
       ctx.fillStyle='#a33327'; ctx.fillRect(sx-7,cy-5,14,10); // red paper packet
       ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-7,cy-1,14,2);  // gold band
       ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-1,cy-9,2,4);   // fuse string
+    } else if(p.kind==='fragment'){
+      ctx.save(); ctx.translate(sx,cy); ctx.rotate(0.3);
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(-8,-6,16,12); // torn photo shard
+      ctx.fillStyle='#8a8f9d'; ctx.beginPath(); ctx.moveTo(-8,6); ctx.lineTo(2,-6); ctx.lineTo(8,6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle='#5a5142'; ctx.beginPath(); ctx.arc(-2,-1,2.5,0,7); ctx.fill(); // half a face, torn away
+      ctx.restore();
+    } else if(p.kind==='tape'){
+      ctx.fillStyle='#1d1d26'; ctx.fillRect(sx-9,cy-6,18,12); // cassette shell
+      ctx.fillStyle='#e8e4d2'; ctx.fillRect(sx-6,cy-3,12,6);
+      ctx.fillStyle='#a33327'; ctx.fillRect(sx-6,cy-3,12,2);
+      ctx.fillStyle='#222'; ctx.beginPath(); ctx.arc(sx-3,cy,2,0,7); ctx.arc(sx+3,cy,2,0,7); ctx.fill();
+    } else if(p.kind==='masterkey'){
+      ctx.fillStyle='#d8a84a'; ctx.beginPath(); ctx.arc(sx-3,cy-2,4,0,7); ctx.fill();
+      ctx.fillRect(sx,cy-3,10,3); ctx.fillRect(sx+7,cy,3,4); // old brass master key
+      ctx.fillStyle='#8a6f1f'; ctx.fillRect(sx-5,cy-4,4,2);
     } else if(p.kind==='musicbox'){
       ctx.fillStyle='#5a3b7a'; ctx.fillRect(sx-9,cy-5,18,11); // lacquered box
       ctx.fillStyle='#d8b84a'; ctx.fillRect(sx-9,cy-5,18,3);  // gilt lid
@@ -3541,8 +4464,11 @@ function render(){
     ctx.fillStyle='#08080b'; ctx.fillRect(txp-8,typ-28,16,15);
   }
   ctx.globalAlpha=1;
+  drawMannequins();
   if(ghost.f===player.f && ghost.mode!=='gone') drawGhost();
   drawHe();
+  drawLamStu();
+  drawKit();
   drawPlayer();
   /* ---- darkness mask ---- */
   dctx.globalCompositeOperation='source-over';
@@ -3559,9 +4485,14 @@ function render(){
   };
   const px=player.x-camX, py=player.y-camY;
   const lr=lightRadius();
-  cut(px,py,lr,0.99);
-  const [fx,fy]=DIRV[player.dir];
-  cut(px+fx*lr*0.185, py+fy*lr*0.185, lr*0.66, 0.75); // directional throw, scales with the light
+  if(player.hidden && player.hiddenLocker && player.hiddenLocker.f===player.f){
+    const lx=(player.hiddenLocker.x+0.5)*TILE-camX, ly=(player.hiddenLocker.y+0.5)*TILE-camY;
+    cut(lx,ly,Math.max(lr,120),0.99); // you are IN the locker — the light is there
+  } else {
+    cut(px,py,lr,0.99);
+    const [fx,fy]=DIRV[player.dir];
+    cut(px+fx*lr*0.185, py+fy*lr*0.185, lr*0.66, 0.75); // directional throw, scales with the light
+  }
   for(const L of LIGHTS){
     if(L.f!==player.f) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY;
@@ -3585,6 +4516,27 @@ function render(){
     cut((20+0.5)*TILE-camX, (10+0.5)*TILE-camY, 150, 0.4);
   }
   ctx.drawImage(darkCanvas,0,0);
+  // hand-crank progress (Chapter 3): hold E to wind the phone back to life
+  if(crankActive()){
+    const bw=180, bx=(VW-bw)/2, by=VH-64;
+    ctx.fillStyle='rgba(4,6,16,.72)'; ctx.fillRect(bx-8,by-8,bw+16,34);
+    ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-8.5,by-8.5,bw+16,34);
+    ctx.fillStyle='#e8c832'; ctx.font='bold 11px monospace'; ctx.textAlign='center';
+    ctx.fillText('手搖充電…㩒住 E', VW/2, by+2);
+    ctx.fillStyle='#2c2f38'; ctx.fillRect(bx,by+8,bw,8);
+    ctx.fillStyle='#3ddc5a'; ctx.fillRect(bx,by+8,bw*Math.min(1,crankT/10),8);
+  }
+  // B1 emergency lights bleed red into the dark
+  if(player.f===3){
+    for(const L of LIGHTS){
+      if(L.f!==3||L.type!=='red') continue;
+      const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY;
+      const rg=ctx.createRadialGradient(sx,sy,0,sx,sy,L.r);
+      rg.addColorStop(0,'rgba(255,40,50,0.10)');
+      rg.addColorStop(1,'rgba(255,40,50,0)');
+      ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(sx,sy,L.r,0,7); ctx.fill();
+    }
+  }
   // warm torch tint over the lit area (the light feels like a phone torch)
   const wg=ctx.createRadialGradient(px,py,0,px,py,lr);
   wg.addColorStop(0,'rgba(255,186,92,0.13)');
@@ -3602,7 +4554,16 @@ function render(){
   ctx.globalAlpha=1;
   // EXIT sign glow dots (drawn over darkness so they read as light sources)
   for(const L of LIGHTS){
-    if(L.f!==player.f||L.type!=='exit') continue;
+    if(L.f!==player.f||(L.type!=='exit'&&L.type!=='red')) continue;
+    if(L.type==='red'){ // B1 emergency lamp: small red beacon, pulsing
+      const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
+      if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
+      const pulse=0.6+0.4*Math.sin(state.time*2.4+L.x);
+      ctx.fillStyle='rgba(255,59,70,'+(0.25+0.45*pulse)+')';
+      ctx.beginPath(); ctx.arc(sx,sy,7+2*pulse,0,7); ctx.fill();
+      ctx.fillStyle='#ff3b46'; ctx.beginPath(); ctx.arc(sx,sy,3,0,7); ctx.fill();
+      continue;
+    }
     if(state.finale && !(L.f===0&&L.y===20)) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
     if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
@@ -3659,9 +4620,13 @@ function drawHUD(){
   ctx.fillStyle='#e8eaf4'; ctx.font='11px monospace'; ctx.textAlign='left';
   ctx.fillText(Math.ceil(battery)+'%', bx+58, by+13);
   ctx.font='10px monospace'; ctx.fillStyle='#9aa0bd';
-  ctx.fillText(player.f===0?'G/F':(player.f===2?'天台':'1/F'), bx, by+26);
+  ctx.fillText(player.f===0?'G/F':(player.f===2?'天台':(player.f===3?'B1':(player.f===4?'3/F':'1/F'))), bx, by+26);
   if(inv.torch) ctx.fillText('🔦', bx+28, by+26);
   ctx.fillText('📝 '+prog.notes.size+'/'+loreTotal(), bx+50, by+26);
+  ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(bx-4,by+34,118,18);
+  ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-4.5,by+33.5,118,18);
+  ctx.fillStyle='#e8c832'; ctx.font='11px monospace'; ctx.textAlign='left';
+  ctx.fillText('🕐 '+clockText()+' · 第 '+prog.chapter+' 章', bx, by+47);
   // objective (top-centre)
   ctx.font='14px "PingFang HK","Microsoft JhengHei",sans-serif';
   const txt=getObjective();
@@ -3689,6 +4654,8 @@ function drawInventory(){
   if(inv.torch) slots.push({k:'torch',label:'電筒'});
   if(inv.screwdriver) slots.push({k:'screw',label:'螺絲批'});
   if(inv.spareKey) slots.push({k:'key',c:'#c8ccd8',label:'後備鎖匙'});
+  if(inv.musicKey) slots.push({k:'key',c:'#7ac74f',label:'音樂室鎖匙'});
+  if(inv.oldPhone) slots.push({k:'phone',label:'舊電話'});
   for(const b of inv.books) slots.push({k:'book',cls:b,label:'《'+BOOK_DEFS[b].title+'》'});
   if(inv.scoreA) slots.push({k:'score',label:'樂譜·上'});
   if(inv.scoreB) slots.push({k:'score',label:'樂譜·下'});
@@ -3698,6 +4665,12 @@ function drawInventory(){
   if(inv.keycard) slots.push({k:'card',label:'匙卡'});
   if(inv.fuse) slots.push({k:'fuse',label:'保險絲'});
   if(inv.gateKey) slots.push({k:'key',c:'#ffe9a8',label:'大門鎖匙'});
+  if(inv.innerKey) slots.push({k:'key',c:'#9fb8c8',label:'內閘鎖匙'});
+  if(inv.masterKey) slots.push({k:'key',c:'#d8a84a',label:'總掣鎖匙'});
+  if(inv.hallKey && !prog.hallKeyUsed) slots.push({k:'key',c:'#b8c8d8',label:'後門鎖匙'});
+  if(inv.walkie) slots.push({k:'phone',label:'對講機'});
+  if(inv.tape) slots.push({k:'tape',label:'錄音帶'});
+  if(inv.fragments>0) slots.push({k:'frag',label:'相碎片 '+inv.fragments+'/4'});
   if(inv.crackers>0) slots.push({k:'cracker',label:'爆竹×'+inv.crackers});
   if(inv.musicBox) slots.push({k:'musicbox',label:'音樂盒'});
   if(inv.batteries>0) slots.push({k:'battery',label:'電池×'+inv.batteries});
@@ -3720,6 +4693,8 @@ function drawInventory(){
     else if(s.k==='battery'){ ctx.fillStyle='#2fbf4a'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8ffd8'; ctx.fillRect(cx-2,cy-8,4,3); }
     else if(s.k==='cracker'){ ctx.fillStyle='#a33327'; ctx.fillRect(cx-7,cy-5,14,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-7,cy-1,14,2); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-1,cy-9,2,4); }
     else if(s.k==='musicbox'){ ctx.fillStyle='#5a3b7a'; ctx.fillRect(cx-8,cy-4,16,10); ctx.fillStyle='#d8b84a'; ctx.fillRect(cx-8,cy-4,16,3); ctx.fillStyle='#c8ccd8'; ctx.beginPath(); ctx.arc(cx+4,cy-7,2.4,0,7); ctx.fill(); }
+    else if(s.k==='tape'){ ctx.fillStyle='#1d1d26'; ctx.fillRect(cx-8,cy-5,16,10); ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-5,cy-2,10,5); ctx.fillStyle='#a33327'; ctx.fillRect(cx-5,cy-2,10,2); }
+    else if(s.k==='frag'){ ctx.fillStyle='#e8e4d2'; ctx.fillRect(cx-8,cy-6,16,12); ctx.fillStyle='#8a8f9d'; ctx.beginPath(); ctx.moveTo(cx-8,cy+6); ctx.lineTo(cx+2,cy-6); ctx.lineTo(cx+8,cy+6); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle='#c9cede'; ctx.textAlign='center';
     ctx.fillText(s.label, cx, y+33);
   };
@@ -3732,6 +4707,534 @@ function drawInventory(){
 }
 
 /* ---------------- main loop ---------------- */
+
+/* ---------------- Chapter 2: 禮堂 systems ----------------
+   41 mannequins stand in the hall in rows (9/9/9/9/5); one head
+   turns as you approach. The master key triggers the blackout +
+   the escort chase (step 11): she runs at you to push you into a
+   locker and hide you from HIM — never a catch. The blackboard
+   message (step 12) closes the chapter and powers the lift. */
+function inHallTile(tx,ty){ return tx>=20 && tx<=38 && ty>=13 && ty<=20; }
+const MANNEQUINS=[];
+for(let r=0;r<4;r++) for(let i=0;i<9;i++) MANNEQUINS.push([21+i*2, 14+r]);
+for(let i=0;i<5;i++) MANNEQUINS.push([21+i*2, 18]);
+let turnedMann=-1;
+function nearestLockerTile(){
+  const pt=tileOf(player); let best=null, bd=1e9;
+  for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){
+    if(tileAt(player.f,x,y)!==T.LOCKER) continue;
+    const d=Math.hypot(x-pt.tx, y-pt.ty);
+    if(d<bd){ bd=d; best=[x,y]; }
+  }
+  return best;
+}
+function drawMannequins(){
+  if(player.f!==0) return;
+  for(let i=0;i<MANNEQUINS.length;i++){
+    const mx=MANNEQUINS[i][0], my=MANNEQUINS[i][1];
+    const sx=(mx+0.5)*TILE-camX, sy=(my+0.5)*TILE-camY;
+    if(sx<-60||sy<-70||sx>VW+60||sy>VH+60) continue;
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx,sy+13,9,3,0,0,7); ctx.fill();
+    ctx.fillStyle='#c9c2b2'; // dusty white robe
+    ctx.beginPath(); ctx.moveTo(sx-7,sy+12); ctx.lineTo(sx-5,sy-16); ctx.lineTo(sx+5,sy-16); ctx.lineTo(sx+7,sy+12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#8d867a'; ctx.fillRect(sx-8,sy-16,16,4); // shoulders
+    const turned=(i===turnedMann);
+    const hx=turned ? sx+((player.x-(mx+0.5)*TILE)>0?4:-4) : sx;
+    ctx.fillStyle='#d8d2c2'; ctx.beginPath(); ctx.arc(hx,sy-22,6,0,7); ctx.fill(); // head
+    if(turned){ ctx.fillStyle='#111'; ctx.fillRect(hx-3,sy-24,2,2); ctx.fillRect(hx+1,sy-24,2,2); } // eyes on you
+    else { ctx.fillStyle='#6e675c'; ctx.fillRect(hx-4,sy-24,8,1); } // blank face
+  }
+}
+function startHallBlackout(){
+  if(prog.hallBlackout) return;
+  prog.hallBlackout=true;
+  HE.active=true; HE.f=0; HE.x=24.5*TILE; HE.y=14.5*TILE; HE.t=0; HE.awayT=0; HE.lit=false;
+  prog.heCount++;
+  ghost.f=0; ghost.x=33.5*TILE; ghost.y=19.5*TILE; ghost.mode='escort'; ghost.escortT=0;
+  ghost.path=[]; ghost.pathI=0; ghost.repath=0; ghost._enRoute=false;
+  ghost.lastSeen={f:0,x:player.x,y:player.y};
+  sndSting();
+  showToast('禮堂啲燈……全部熄晒。舞台上面，有個身影企起身——佢向你跑過嚟！',3600);
+  saveGame();
+}
+function completeEscort(){
+  if(prog.escortDone) return;
+  prog.escortDone=true;
+  if(HE.active) despawnHe(false);
+  ghost.mode='patrol'; ghost._enRoute=false; ghost.path=[]; ghost.pathI=0; ghost.escortT=0;
+  saveGame();
+  showToast('櫃門外面，腳步聲停咗。佢企喺櫃前面，擋住門口——擋住外面嗰個。',3600);
+}
+function showBlackboard(){
+  if(prog.blackboardShown || prog.ch2Done) return;
+  prog.blackboardShown=true; prog.hallBlackout=false;
+  saveGame();
+  showNote(NOTES.blackboard, ()=>completeChapter(2));
+}
+function updateCh2(dt){
+  if(!prog.mannequinTurned) turnedMann=-1;
+  if(prog.chapter!==2) return;
+  // Step 7: first sighting of HIM — fuse in hand, on the G/F corridor.
+  if(!prog.heCh2Done && inv.fuse && player.f===0 && !HE.active && !player.hidden
+     && state.mode==='playing' && !paActive){
+    const pt=tileOf(player);
+    if(pt.ty>=9 && pt.ty<=11 && trySpawnHe()) prog.heCh2Done=true;
+  }
+  // Step 9: count the mannequins on first entry; one head turns as you approach.
+  if(player.f===0){
+    const pt=tileOf(player);
+    if(inHallTile(pt.tx,pt.ty)){
+      if(!prog.mannequinsCounted){
+        prog.mannequinsCounted=true; saveGame();
+        showToast('禮堂入面……企滿晒人偶。你數咗一次：41 個。',3600);
+      }
+      let best=-1, bd=1e9;
+      for(let i=0;i<MANNEQUINS.length;i++){
+        const m=MANNEQUINS[i];
+        const d=Math.hypot(m[0]+0.5-player.x/TILE, m[1]+0.5-player.y/TILE);
+        if(d<bd){ bd=d; best=i; }
+      }
+      if(prog.mannequinTurned && turnedMann<0 && best>=0) turnedMann=best;
+      if(!prog.mannequinTurned && best>=0 && bd<3.5){
+        prog.mannequinTurned=true; turnedMann=best; saveGame();
+        showToast('有一個人偶……個頭轉向你。',3200);
+      }
+    }
+  }
+  // Step 12 (fallback for a reloaded run): the blackboard waits until you are out of the locker.
+  if(prog.escortDone && !prog.ch2Done && !prog.blackboardShown
+     && !player.hidden && state.mode==='playing' && !paActive) showBlackboard();
+}
+
+
+/* ---------------- Chapter 3: 地庫 systems ----------------
+   The basement has no power — emergency red lights only, torch
+   halved (foundation). Lam never comes down here (GHOST_BANNED);
+   the basement's own hazard is the man half in a photo: the 1985
+   gatekeeper. He never chases. Touch him and your phone dies on
+   the spot; in normal mode you crank it back by HOLDING E for 10s
+   (+10%). In HARD there is no crank — a spare battery is the only
+   way back (see the auto-swap guard in update()). The locked iron
+   door at the east end only ever knocks: it is Part II's door. */
+const KIT = { active:false, f:3, x:28.5*TILE, y:10.5*TILE };
+let crankT = 0, crankToasted = false;
+function crankActive(){
+  return gameMode!=='hard' && prog.kitDrained && !prog.cranked
+    && battery<10 && state.mode==='playing' && !state.paused
+    && !state.mapOpen && !player.hidden && !paActive && !sosActive;
+}
+function updateCh3(dt){
+  // Step 13: first step onto B1.
+  if(player.f===3 && !prog.b1Entered){
+    prog.b1Entered=true; saveGame();
+    showToast('落到地庫——呢度黑過上面好多，電筒得返一半光。緊急燈紅光，一閃一閃。',3600);
+  }
+  // The iron door knocks as you approach it (foreshadow only).
+  if(player.f===3 && !prog.ironDoorHeard){
+    const d=Math.hypot(player.x-38.5*TILE, player.y-11.5*TILE)/TILE;
+    if(d<2.5){
+      prog.ironDoorHeard=true; saveGame();
+      blip(90,0.12,'square',0.06);
+      setTimeout(()=>blip(90,0.12,'square',0.06),420);
+      setTimeout(()=>blip(90,0.12,'square',0.06),840);
+      showToast('東邊盡頭……有道生鏽鐵門。入面，好似有人喺度敲門——三下，停一停，再三下。',3800);
+    }
+  }
+  // Step 17: he appears in the corridor once the tape has played.
+  KIT.active = prog.tapePlayed && !prog.kitDrained;
+  if(KIT.active && player.f===3 && !player.hidden){
+    const d=Math.hypot(KIT.x-player.x, KIT.y-player.y);
+    if(!prog.kitSeen && d < 4.5*TILE){
+      prog.kitSeen=true; saveGame();
+      showToast('走廊嗰邊……企住一個人影。佢半邊身，仲喺一幅相入面。唔好掂佢。',3600);
+    }
+    if(d < 30){
+      // Touched him: the phone dies on the spot.
+      battery=0; prog.kitDrained=true; KIT.active=false; crankT=0; crankToasted=false;
+      state._warnedBattery=true; // the drain toast explains it — no second warning
+      sndSting(); saveGame();
+      showToast(gameMode==='hard'
+        ? '你掂到佢——電話即刻冇電！（困難模式冇手搖充電，剩返後備電池先救到你）'
+        : '你掂到佢——電話即刻冇電！㩒住 E 手搖充電，10 秒充返 10%。',4200);
+    }
+  }
+  // Hand-crank: hold E for 10s -> +10% (normal mode only).
+  if(crankActive()){
+    if(!crankToasted){ crankToasted=true; showToast('手搖充電中……㩒住 E 唔好放手',2600); }
+    if(keys['e'] || touchEHold){
+      crankT+=dt;
+      if(crankT>=10){
+        crankT=0; prog.cranked=true; battery=10; saveGame();
+        showToast('手搖充電完成——電話返返 10% 電 🔋',3000);
+      }
+    }
+  } else if(crankT>0){
+    crankT=0; // let go (or left the state) — the crank unwinds
+  }
+}
+function drawKit(){
+  if(!KIT.active || KIT.f!==player.f) return;
+  const x=KIT.x-camX, y=KIT.y-camY;
+  if(x<-60||y<-110||x>VW+60||y>VH+60) return;
+  ctx.fillStyle='rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x,y+16,13,4,0,0,7); ctx.fill();
+  // half-trapped in a photo: a gilt frame swallows his lower half
+  ctx.fillStyle='#4a3820'; ctx.fillRect(x-14,y-6,28,26);
+  ctx.fillStyle='#8a8f9d'; ctx.fillRect(x-11,y-3,22,20); // grey photo paper
+  ctx.fillStyle='#c9c2b2'; ctx.fillRect(x-8,y-46,16,40); // pale torso, leaning out
+  ctx.fillStyle='#d8d2c2'; ctx.beginPath(); ctx.arc(x,y-52,7,0,7); ctx.fill(); // head
+  ctx.fillStyle='#111'; ctx.fillRect(x-4,y-54,2,2); ctx.fillRect(x+2,y-54,2,2); // eyes
+  ctx.fillStyle='rgba(200,210,255,.12)'; ctx.fillRect(x-11,y-3,22,2);
+}
+
+
+/* ---------------- Chapter 4: 3/F 封鎖層 systems ----------------
+   Steps 19–24. The lift ride up is scripted (power cut, Lam holds
+   the door against HIM); the old music room replays the Chapter 1
+   melody as a duet with a second hand on the bass side — stop and
+   the duet breaks; reassembling her photo is the first time anyone
+   sees her face clearly, which by the story's rule means HE can see
+   her too — so he upgrades to an active patrol, the wall of photos
+   falls, and she speaks for the first time. The patrol's gaze is
+   the threat: if he looks at you clearly for ~2.5s (1.8s hard), he
+   takes you. Ah Chung gets trapped in the security room a second
+   time; a firecracker (or the music box) lures HE away, and the
+   maintenance ladder — the chapter's shortcut — is the way down. */
+let liftRideT = 0, liftBlackout = false;
+let piano2Mode = false, piano2T = 0;
+function startLiftRide(){
+  liftRideT = 0.001; liftBlackout = false;
+  showToast('升降機門閂上……「叮」一聲，向上行。', 2600);
+}
+function hePatrolList(){
+  const list = [{ f:4, x:5, y:10 }, { f:4, x:35, y:10 }];
+  if(prog.chungTrapped2 && !prog.heLured) list.push({ f:0, x:13, y:17, pause:8 });
+  return list;
+}
+function hePatrolStart(){
+  if(HE.patrol) return;
+  HE.patrol = true; HE.active = true; HE.f = 4;
+  HE.x = 34.5*TILE; HE.y = 10.5*TILE; HE.t = 0; HE.awayT = 0; HE.lit = false;
+  HE.wp = 0; HE.gaze = 0; HE.lureT = 0; HE.pauseT = 0; HE.fadeT = 0;
+  prog.hePatrol = true;
+  showToast('走廊盡頭……有個身影，開始行喇。佢唔再企定定——佢巡緊樓。', 3600);
+}
+function heLure(f, tx, ty){
+  // A bang (firecracker) or the music box pulls HIM toward the noise.
+  // If he was standing guard outside the security room, the lure
+  // breaks the guard — that is how Ah Chung gets rescued.
+  if(!HE.patrol || !HE.active) return false;
+  const d = Math.hypot((tx+0.5)*TILE-HE.x, (ty+0.5)*TILE-HE.y)/TILE;
+  if(d > 14) return false;
+  HE.lureT = 6; HE.lureTarget = { f, tx, ty }; HE.gaze = 0;
+  if(prog.chungTrapped2 && !prog.heLured && HE.f===0
+     && Math.hypot(HE.x-13.5*TILE, HE.y-17.5*TILE)/TILE < 5){
+    prog.heLured = true; saveGame();
+    showToast('「佢」聽到聲，行開咗——保安室門口，空咗。', 3000);
+  }
+  return true;
+}
+function reassemblePhoto(){
+  prog.photoDone = true; saveGame();
+  readNote('lamface', ()=>{
+    // Step 23: the whole wall comes down; she takes the photo and speaks.
+    prog.wallFell = true;
+    hePatrolStart();
+    ghost.f = 4; ghost.x = 24.5*TILE; ghost.y = 13.5*TILE;
+    ghost.mode = 'sighting'; ghost.path = []; ghost.trail = [];
+    sndSting(); saveGame();
+    readNote('lamspeak', ()=>{
+      // She withdraws; the walkie crackles — Ah Chung is trapped (step 24).
+      ghost.f = 0; ghost.x = 33.5*TILE; ghost.y = 16.5*TILE;
+      ghost.mode = 'patrol'; ghost.wpIndex = 0; ghost._enRoute = false; ghost.path = [];
+      prog.lamSpoke = true; prog.chungTrapped2 = true;
+      prog.ladderOpen = true; prog.cctv2Shown = true;
+      saveGame();
+      readNote('cctv2', ()=>{
+        showToast('🪜 維修梯開咗 — 3/F 東邊盡頭，直落 1/F', 3200);
+      });
+    });
+  });
+}
+function openPiano2(){
+  piano2Mode = true; pianoProg = 0; piano2T = 0;
+  state.mode = 'piano'; updatePianoUI();
+  document.getElementById('pianoOverlay').classList.remove('hidden');
+}
+function bassHand(){
+  // The second hand on the bass side: a low note + the lowest key flashes.
+  blip(PIANO_FREQS[0]/2, 0.5, 'triangle', 0.12);
+  const kids = document.getElementById('pianoKeys').children;
+  if(kids && kids[0]){ kids[0].classList.add('hit'); setTimeout(()=>kids[0].classList.remove('hit'), 220); }
+}
+function piano2ProgReset(){
+  pianoProg = 0; piano2T = 0; updatePianoUI();
+  showToast('你停低咗——低音嗰邊隻手都停埋。由頭彈過。', 3000);
+}
+function updateHePatrol(dt){
+  if(prog.heFinale){ updateHeFinale(dt); return; }
+  heDrainActive = HE.fadeT>0 ? false : heLitNow();
+  if(HE.fadeT > 0){
+    HE.fadeT -= dt;
+    if(HE.lureT > 0) HE.lureT -= dt;
+    if(HE.fadeT <= 0){
+      HE.f = HE._toF; HE.x = (HE._toX+0.5)*TILE; HE.y = (HE._toY+0.5)*TILE;
+      if(HE._fadeKind === 'wp'){
+        const list = hePatrolList();
+        const wp = list[HE.wp % list.length];
+        HE.pauseT = wp.pause || 0;
+        HE.wp = (HE.wp+1) % list.length;
+      } else if(HE.lureT <= 0) HE.lureTarget = null;
+    }
+    return;
+  }
+  if(HE.lureT > 0){
+    HE.lureT -= dt;
+    const lt = HE.lureTarget;
+    if(lt){
+      if(lt.f === HE.f){
+        const txp=(lt.tx+0.5)*TILE, typ=(lt.ty+0.5)*TILE;
+        const dx=txp-HE.x, dy=typ-HE.y, d=Math.hypot(dx,dy);
+        if(d > 6){ HE.x += dx/d*70*dt; HE.y += dy/d*70*dt; }
+      } else {
+        HE._toF = lt.f; HE._toX = lt.tx; HE._toY = lt.ty;
+        HE.fadeT = 0.8; HE._fadeKind = 'lure';
+      }
+    }
+    if(HE.lureT <= 0) HE.lureTarget = null;
+    return; // lured: no gaze while he walks to the noise
+  }
+  if(HE.pauseT > 0){ HE.pauseT -= dt; }
+  else {
+    const list = hePatrolList();
+    if(HE.wp >= list.length) HE.wp = 0;
+    const wp = list[HE.wp];
+    if(wp.f !== HE.f){
+      HE._toF = wp.f; HE._toX = wp.x; HE._toY = wp.y;
+      HE.fadeT = 1.2; HE._fadeKind = 'wp';
+      return; // arrival (pause + advance) happens when the fade completes
+    }
+    const txp = (wp.x+0.5)*TILE, typ = (wp.y+0.5)*TILE;
+    const dx = txp-HE.x, dy = typ-HE.y, d = Math.hypot(dx,dy);
+    const sp = gameMode==='hard' ? 70 : 55;
+    if(d < 8){
+      HE.pauseT = wp.pause || 0;
+      HE.wp = (HE.wp+1) % list.length;
+    } else {
+      HE.x += dx/d*sp*dt; HE.y += dy/d*sp*dt;
+    }
+  }
+  // Gaze: he looks at you clearly — and the rule says that is how he
+  // takes you. Break line of sight, hide, or get out of range and the
+  // gaze drains away again.
+  const gazeLim = gameMode==='hard' ? 1.8 : 2.5;
+  if(HE.f===player.f && !player.hidden && !HE.fadeT){
+    const dd = Math.hypot(HE.x-player.x, HE.y-player.y)/TILE;
+    const pt = tileOf(player);
+    const ht = { x:Math.floor(HE.x/TILE), y:Math.floor(HE.y/TILE) };
+    if(dd < 6 && losClear(player.f, pt.tx, pt.ty, ht.x, ht.y)){
+      HE.gaze += dt;
+      if(HE.gaze > 1 && !HE._gazeWarned){
+        HE._gazeWarned = true;
+        showToast('佢望住你——唔可以俾佢睇清你塊面！匿埋或者行開！', 3000);
+      }
+      if(HE.gaze >= gazeLim){
+        HE.gaze = 0;
+        onCaught();
+        return;
+      }
+    } else {
+      HE.gaze = Math.max(0, HE.gaze - dt*2);
+      if(HE.gaze < 0.5) HE._gazeWarned = false;
+    }
+  } else {
+    HE.gaze = Math.max(0, HE.gaze - dt*2);
+    if(HE.gaze < 0.5) HE._gazeWarned = false;
+  }
+}
+/* ---------------- Chapter 5: 掛章．逃出 systems ----------------
+   Hang the badge and she wakes; HE comes out from behind the
+   photo for the last chase. The photo holds his gaze first
+   (that stare IS the escape window — hanging the badge pins
+   his attention while her face heals). Then he hunts: BFS on
+   the player's floor, fade-hops between floors, gaze to catch
+   — the same rule as always, he takes whoever he sees clearly.
+   Twice, Lam holds a door for you. */
+function relockHallDoors(){
+  MAPS[0][12*MW+24]=T.DOOR_LOCKED; MAPS[0][12*MW+33]=T.DOOR_LOCKED;
+}
+function hangBadge(){
+  prog.badgeHung=true; inv.badge=false;
+  prog.hallBlackout=true; // the hall dies down to one lamp
+  ghost.mode='gone'; ghost.path=[]; ghost.pathI=0;
+  sndBell(); saveGame();
+  readNote('hangbadge', ()=>{ chungMsgT = 7; startHeFinale(); });
+}
+function startHeFinale(){
+  if(prog.heFinale) return;
+  prog.heFinale=true;
+  HE.patrol=true; HE.active=true; HE.f=0;
+  HE.x=33.5*TILE; HE.y=18.5*TILE; HE.t=0; HE.awayT=0; HE.lit=false;
+  HE.gaze=0; HE.fadeT=0; HE.lureT=0; HE.pauseT=0; HE.lureTarget=null;
+  HE.heldT=9; HE.pathF=null; HE.pathI=0; HE.repathT=0;
+  sndSting();
+  showToast('相後面，有個好高嘅身影慢慢企起身——但佢冇行過嚟。佢望住張相，望住嗰塊啱啱變返完整嘅面，唔郁。呢個空檔，唔會長。', 4200);
+  saveGame();
+}
+function finaleAnchor(){
+  // Where he re-forms when the player changes floor or gets too
+  // far ahead: a fixed point on the player's floor, never on top
+  // of the player — the farthest anchor from where they stand.
+  const anchors = { 0:[[24,10]], 1:[[24,10],[37,10]], 2:[[11,14]], 3:[[11,16]], 4:[[20,14]] };
+  const list = anchors[player.f] || [[24,10]];
+  let best=null, bd=-1;
+  for(const [ax,ay] of list){
+    const d=Math.hypot(ax*TILE-player.x, ay*TILE-player.y);
+    if(d>bd){ bd=d; best={f:player.f, x:ax, y:ay}; }
+  }
+  return best;
+}
+function updateHeFinale(dt){
+  heDrainActive = heLitNow();
+  if(HE.heldT > 0){ // the photo holds him — or Lam holds a door
+    HE.heldT -= dt;
+    HE.gaze = Math.max(0, HE.gaze - dt*2);
+    if(HE.gaze < 0.5) HE._gazeWarned = false;
+    return;
+  }
+  if(HE.fadeT > 0){
+    HE.fadeT -= dt;
+    if(HE.fadeT <= 0){ HE.f=HE._toF; HE.x=(HE._toX+0.5)*TILE; HE.y=(HE._toY+0.5)*TILE; HE.pathF=null; HE.gaze=0; HE._gazeWarned=false; }
+    return;
+  }
+  const sp = gameMode==='hard' ? 148 : 128;
+  if(HE.f !== player.f || distTiles(HE,player) > 16){
+    const a = finaleAnchor();
+    if(a){ HE._toF=a.f; HE._toX=a.x; HE._toY=a.y; HE.fadeT=0.9; }
+  } else {
+    HE.repathT -= dt;
+    if(HE.repathT<=0 || !HE.pathF || HE.pathI>=HE.pathF.length){
+      HE.repathT = 0.6;
+      const ht = { x:Math.floor(HE.x/TILE), y:Math.floor(HE.y/TILE) };
+      const pt = tileOf(player);
+      HE.pathF = bfsPath(HE.f, ht.x, ht.y, player.f, pt.tx, pt.ty, 'ghost') || [];
+      HE.pathI = 0;
+    }
+    if(HE.pathI < HE.pathF.length){
+      const [nf,nx,ny] = HE.pathF[HE.pathI];
+      if(nf!==HE.f){ HE.f=nf; HE.x=(nx+0.5)*TILE; HE.y=(ny+0.5)*TILE; HE.pathI++; }
+      else {
+        const txp=(nx+0.5)*TILE, typ=(ny+0.5)*TILE;
+        const dx=txp-HE.x, dy=typ-HE.y, d=Math.hypot(dx,dy);
+        if(d<5) HE.pathI++;
+        else { HE.x += dx/d*sp*dt; HE.y += dy/d*sp*dt; }
+      }
+    }
+  }
+  // The gaze, one last time — faster now. He takes whoever he
+  // can see clearly; break his sight line or outrun the stare.
+  const gazeLim = gameMode==='hard' ? 2.2 : 3.0;
+  if(HE.f===player.f && !player.hidden){
+    const dd = Math.hypot(HE.x-player.x, HE.y-player.y)/TILE;
+    const pt = tileOf(player);
+    const ht = { x:Math.floor(HE.x/TILE), y:Math.floor(HE.y/TILE) };
+    if(dd < 7 && losClear(player.f, pt.tx, pt.ty, ht.x, ht.y)){
+      const fv = player.dir==='up' ? [0,-1] : player.dir==='left' ? [-1,0] : player.dir==='right' ? [1,0] : [0,1];
+      if(fv[0]*(HE.x-player.x) + fv[1]*(HE.y-player.y) > 0 || (dd < 2 && !player.moving)) HE.gaze += dt;
+      else HE.gaze = Math.max(0, HE.gaze - dt*2);
+      if(HE.gaze > 0.8 && !HE._gazeWarned){
+        HE._gazeWarned = true;
+        showToast('佢望住你——唔可以俾佢睇清你塊面！跑，唔好停！', 3000);
+      }
+      if(HE.gaze >= gazeLim){ HE.gaze = 0; onCaught(); return; }
+    } else {
+      HE.gaze = Math.max(0, HE.gaze - dt*2);
+      if(HE.gaze < 0.5) HE._gazeWarned = false;
+    }
+  } else {
+    HE.gaze = Math.max(0, HE.gaze - dt*2);
+    if(HE.gaze < 0.5) HE._gazeWarned = false;
+  }
+  checkDoorBlocks();
+}
+function checkDoorBlocks(){
+  if(!prog.heFinale || player.f!==0 || player.hidden) return;
+  const pt = tileOf(player);
+  // Block 1: the hall doors — she holds the hall side as you slip out.
+  if(!prog.doorBlock1 && pt.ty<=11 && pt.tx>=20 && pt.tx<=38){
+    prog.doorBlock1=true; HE.heldT=4.5; HE.gaze=0;
+    lamStu.active=true; lamStu.f=0; lamStu.x=28.5*TILE; lamStu.y=12.6*TILE; lamStu.t=5;
+    blip(330,0.5,'sine',0.10);
+    showToast('「走！」——佢企喺禮堂門口，撐住門框，擋住後面嗰個。着住校服，好似一個普通學生咁。', 3800);
+    saveGame();
+    return;
+  }
+  // Block 2: the last doorway before the gate.
+  if(prog.doorBlock1 && !prog.doorBlock2 && pt.ty>=15 && pt.tx>=1 && pt.tx<=14){
+    prog.doorBlock2=true; HE.heldT=4.5; HE.gaze=0;
+    lamStu.active=true; lamStu.f=0; lamStu.x=8.5*TILE; lamStu.y=14.6*TILE; lamStu.t=5;
+    blip(330,0.5,'sine',0.10);
+    showToast('佢又擋咗喺門口——今次，係大閘之前嗰道門。「行啦！唔好回頭！」', 3600);
+    saveGame();
+  }
+}
+function updateCh5(dt){
+  if(lamStu.t > 0){ lamStu.t -= dt; if(lamStu.t<=0) lamStu.active=false; }
+  if(chungMsgT > 0){
+    chungMsgT -= dt;
+    if(chungMsgT<=0 && !prog.chungGateMsg){
+      prog.chungGateMsg=true;
+      showToast('對講機：「喂？個 Mon……啲畫面變返正常喇，得返一個你。我……我好似行得出去喇？我去大閘等你！」', 4000);
+      saveGame();
+    }
+  }
+}
+function drawLamStu(){
+  if(!lamStu.active || lamStu.f!==player.f) return;
+  const sx=lamStu.x-camX, sy=lamStu.y-camY;
+  if(sprReady && sprDraw(SPR['lamstu-stand'], sx, sy+15, 46)) return;
+  // procedural fallback: a student in uniform, her face whole
+  ctx.fillStyle='rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(sx,sy+13,11,4,0,0,7); ctx.fill();
+  ctx.fillStyle='#dfe5ee'; ctx.fillRect(sx-7,sy-12,14,16); // uniform top
+  ctx.fillStyle='#31435f'; ctx.fillRect(sx-7,sy+4,14,9);   // skirt
+  ctx.fillStyle='#e8c39a'; ctx.beginPath(); ctx.arc(sx,sy-19,6.5,0,7); ctx.fill(); // face — whole at last
+  ctx.fillStyle='#1c1a22'; ctx.fillRect(sx-7,sy-26,14,6);  // hair
+  ctx.fillStyle='#c8b84a'; ctx.fillRect(sx+3,sy-9,3,4);    // the badge, catching the light
+}
+
+function updateCh4(dt){
+  // Step 19: the scripted lift ride.
+  if(liftRideT > 0){
+    liftRideT += dt;
+    if(liftRideT >= 1.0 && !liftBlackout){
+      liftBlackout = true;
+      HE.active = true; HE.f = 0; HE.x = 20.5*TILE; HE.y = 17.5*TILE;
+      HE.t = 0; HE.awayT = 0; HE.lit = false;
+      ghost.f = 0; ghost.x = 20.5*TILE; ghost.y = 14.5*TILE;
+      ghost.mode = 'sighting'; ghost.path = []; ghost.trail = [];
+      sndSting();
+      showToast('「啪」——升降機入面啲燈熄晒。門外面，企住一個好高嘅身影……但門口，有人頂住道門，唔俾佢入嚟。', 4200);
+    }
+    if(liftRideT >= 4.5){
+      liftRideT = 0; liftBlackout = false;
+      despawnHe(true);
+      ghost.f = 0; ghost.x = 33.5*TILE; ghost.y = 16.5*TILE;
+      ghost.mode = 'patrol'; ghost.wpIndex = 0; ghost._enRoute = false; ghost.path = [];
+      player.f = 4; player.x = 20.5*TILE; player.y = 14.5*TILE;
+      lastRoom = null;
+      prog.liftRideDone = true; prog.ch4Entered = true;
+      sndUnlock(); saveGame();
+      showToast('「叮」——3/F。上面黑過下面好多，空氣有陣舊味。', 3200);
+      if(gameMode==='hard') hePatrolStart(); // hard: he is already upgraded
+    }
+    return;
+  }
+  // NOTE: no updateHePatrol call here — updateHe() already runs it every
+  // frame when HE.patrol is set. Calling it here too ran the patrol at 2x
+  // speed (gaze caught in ~1.25s instead of 2.5s, fades finished in half
+  // the time) and let HE fade off the security-room door before a thrown
+  // firecracker's bang could lure him (step 24 broke).
+}
+
 function update(dt){
   if(bumpCooldown>0) bumpCooldown-=dt;
   if(stairCooldown>0) stairCooldown-=dt;
@@ -3744,13 +5247,23 @@ function update(dt){
     if(battery===0 && !state._warnedBattery){
       state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
     }
-    if(battery<=15 && inv.batteries>0){
+    if(battery<=15 && inv.batteries>0 && !(gameMode!=='hard' && prog.kitDrained && !prog.cranked)){
       inv.batteries--; battery=Math.min(100, battery+50);
       sndPickup(); showToast('自動換上新電池 🔋', 2000);
     }
   }
   state.survived+=dt;
+  if(state.mode==='playing' && !prog.sightingDone && prog.doorUnlocked
+     && player.f===1 && !player.hidden){
+    const ptx=Math.floor(player.x/TILE), pty=Math.floor(player.y/TILE);
+    if(pty>=9 && pty<=11) startSighting();
+  }
+  if(state.sighting) updateSighting(dt);
   updatePlayer(dt);
+  updateCh2(dt);
+  updateCh3(dt);
+  updateCh4(dt);
+  updateCh5(dt);
   updateGhost(dt);
 }
 let lastTs=0;
@@ -3761,6 +5274,13 @@ function frame(ts){
   if(state.mode==='playing' && !state.paused && !state.rotatePaused){
     state.time+=dt;
     update(dt);
+  }
+  // Chapter 4 duet: the second hand waits for no one — stop for 5s and
+  // the duet breaks (progress resets). Runs in frame(), not update(),
+  // because update() only ticks while mode==='playing'.
+  if(state.mode==='piano' && piano2Mode && pianoProg>0){
+    piano2T+=dt;
+    if(piano2T>5) piano2ProgReset();
   }
   render();
   if(state.mapOpen) drawMap(); // keep the marker blinking / pin pulsing
@@ -3861,6 +5381,16 @@ const NS = {
     else if(kind==='inhaler') inv.inhaler=true;
     else if(kind==='keycard') inv.keycard=true;
     else if(kind==='fuse'){ inv.fuse=true; }
+    else if(kind==='musicKey'){ inv.musicKey=true; }
+    else if(kind==='oldPhone'){ inv.oldPhone=true; prog.phoneGot=true; }
+    else if(kind==='chapter2'){ prog.chapter=2; prog.ch1Done=true; }
+    else if(kind==='tape'){ inv.tape=true; }
+    else if(kind==='chapter3'){ prog.chapter=3; prog.ch1Done=true; prog.ch2Done=true; }
+    else if(kind==='chapter4'){ prog.chapter=4; prog.ch1Done=true; prog.ch2Done=true; prog.ch3Done=true; prog.liftOpen=true; prog.freightOpen=true; }
+    else if(kind==='hallKey'){ inv.hallKey=true; prog.hallKeyGot=true; }
+    else if(kind==='chapter5'){ prog.chapter=5; prog.ch1Done=true; prog.ch2Done=true; prog.ch3Done=true; prog.ch4Done=true; prog.liftOpen=true; prog.freightOpen=true; prog.ladderOpen=true; }
+    else if(kind==='fragment'){ inv.fragments=4; for(const p of PICKUPS) if(p.kind==='fragment') p.taken=true; }
+    else if(kind==='cracker'){ inv.crackers++; }
   },
   /* Extended Cut hooks */
   get DESK_CODE(){ return RUN.deskCode; },
@@ -3872,6 +5402,30 @@ const NS = {
   get bottleProg(){ return bottleProg; },
   get bottlesOpen(){ return state.mode==='bottles'; },
   openSOS, closeSOS, sosDown, sosUp, SOS_SEQ,
+  completeChapter, clockText, startSighting,
+  getObjective,
+  get heActive(){ return HE.active; },
+  get paActive(){ return paActive; },
+  get escortMode(){ return ghost.mode; },
+  crankActive, updateCh3, updateCh4, updateCh5, startLiftRide, hePatrolStart, heLure, reassemblePhoto,
+  hangBadge, startHeFinale,
+  get heFinale(){ return { active:prog.heFinale, heldT:HE.heldT||0, block1:prog.doorBlock1, block2:prog.doorBlock2,
+    lamStu:{ active:lamStu.active, f:lamStu.f, x:lamStu.x, y:lamStu.y } }; },
+  get hePatrol(){ return { active:HE.patrol, f:HE.f, x:HE.x, y:HE.y, gaze:HE.gaze, wp:HE.wp,
+    lureT:HE.lureT, guard:prog.chungTrapped2 && !prog.heLured }; },
+  get liftRide(){ return { t:liftRideT, blackout:liftBlackout, done:prog.liftRideDone }; },
+  get piano2(){ return { mode:piano2Mode, prog:pianoProg, t:piano2T, solved:prog.piano2Solved }; },
+  get fragments(){ return PICKUPS.filter(p=>p.kind==='fragment').map(p=>({id:p.id,f:p.f,x:p.x,y:p.y,taken:p.taken})); },
+  setHePos(f,x,y){ HE.f=f; HE.x=x; HE.y=y; },
+  setHeWp(w){ HE.wp=w; },
+  setGhostMode(m){ ghost.mode=m; ghost.path=[]; ghost.pathI=0; },
+  setClock(m){ clockMin=m; },
+  get kit(){ return { active:KIT.active, f:KIT.f, x:KIT.x, y:KIT.y,
+    seen:prog.kitSeen, drained:prog.kitDrained, cranked:prog.cranked }; },
+  get crankT(){ return crankT; },
+  get crank(){ return { active:crankActive(), t:crankT }; },
+  get clockMin(){ return clockMin; },
+  get sighting(){ return !!state.sighting; },
   get sos(){ return { active:sosActive, idx:sosIdx }; },
   doRescue,
   /* Phase 3 hooks */
