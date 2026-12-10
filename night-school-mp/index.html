@@ -286,7 +286,11 @@
 /* Belt-and-braces: the lobby must always paint above the title screen
    (both are .overlay at z-index 60; the title comes later in the DOM,
    so it wins ties). mpOpenLobby() also hides the title screen. */
-#mpOverlay{ z-index:61; }
+#mpOverlay{ z-index:61; background:rgba(2,3,10,.94); }
+/* Game-over state: the lobby header chrome (title, name row, status,
+   返回 button) sits OUTSIDE #mpHome/#mpRoom/#mpOver, so mpGameOver() used
+   to leave it all visible behind the game-over message. .over hides it. */
+#mpOverlay.over .lobby-head{ display:none; }
 #mpOverlay .col{ max-width:520px; width:92vw; }
 #mpOverlay h3{ color:#e8c832; letter-spacing:.35em; margin:6px 0 2px; font-size:20px; }
 #mpOverlay .mpsub{ color:#9aa3c0; font-size:12px; letter-spacing:.2em; margin-bottom:14px; }
@@ -314,12 +318,20 @@
 #mpList .rdy{ font-size:12px; color:#7be495; }
 #mpList .notrdy{ font-size:12px; color:#8a8fa8; }
 .mpnote{ color:#767c99; font-size:12px; line-height:1.7; margin-top:10px; }
-#mpParty{ position:fixed; top:8px; left:50%; transform:translateX(-50%); z-index:40;
-  display:none; gap:6px; flex-wrap:wrap; justify-content:center; max-width:96vw; pointer-events:none; }
-#mpParty.show{ display:flex; }
-#mpParty .chip{ display:flex; align-items:center; gap:6px; background:rgba(6,7,16,.82);
-  border:1px solid #3a4066; border-radius:999px; padding:4px 11px 4px 7px; color:#e8e4d2; font-size:12.5px; }
-#mpParty .dot{ width:11px; height:11px; border-radius:50%; border:1px solid rgba(0,0,0,.5); }
+/* Party bar: was NEVER visible — CSS shows it only with .show, but the JS
+   only ever toggles .hidden, so the bar (team items + who is down/escaped)
+   rendered into the DOM and stayed display:none on every platform. Fixed
+   with :not(.hidden). Placed as a chip column top-left under the battery
+   HUD: top-centre would sit exactly on the canvas objective line. */
+#mpParty{ position:fixed; left:10px; top:56px; z-index:40;
+  display:none; flex-direction:column; gap:5px; align-items:flex-start;
+  max-width:46vw; pointer-events:none; }
+#mpParty:not(.hidden){ display:flex; }
+#mpParty .row{ display:flex; align-items:center; gap:6px; background:rgba(6,7,16,.82);
+  border:1px solid #3a4066; border-radius:999px; padding:3px 11px 3px 8px; color:#e8e4d2;
+  font-size:12px; white-space:nowrap; }
+#mpParty .row .dim{ color:#9aa3c0; }
+#mpParty .dot{ width:11px; height:11px; border-radius:50%; border:1px solid rgba(0,0,0,.5); flex:0 0 auto; }
 #mpParty .held{ color:#ffd94a; }
 #mpParty .none{ color:#767c99; }
 #mpParty .down{ color:#ff7b8a; }
@@ -335,12 +347,69 @@ select.mpinput{ width:230px; }
 .mpping{ background:rgba(10,12,26,.85); color:#f2ead8; border:1px solid #565d85; border-radius:999px;
   padding:7px 13px; font-size:13.5px; font-family:inherit; cursor:pointer; }
 .mpping:active{ border-color:#ffd94a; color:#ffd94a; }
-#mpNote .col, #mpEnd .col{ max-width:520px; width:92vw; }
-#mpNote h3, #mpEnd h3{ color:#e8c832; letter-spacing:.2em; margin:6px 0 10px; font-size:19px; }
+/* MP note / ending overlays: unlike the SP paper note they had NO backdrop
+   at all — on phones the lore text rendered straight over the live game,
+   the canvas HUD collided with the title and the joystick / ping / E
+   buttons showed through the text (iPhone landscape report). Opaque
+   backdrop + a real panel, same dark styling as the lobby. */
+#mpNote, #mpEnd{ background:rgba(2,3,10,.88); }
+#mpNote .col, #mpEnd .col{ max-width:520px; width:92vw; background:rgba(13,15,28,.97);
+  border:1px solid #3a4066; border-radius:12px; padding:20px 22px 16px;
+  max-height:calc(100dvh - 28px); overflow-y:auto; touch-action:pan-y; }
+#mpNote h3, #mpEnd h3{ color:#e8c832; letter-spacing:.2em; margin:2px 0 10px; font-size:19px; }
 #mpNoteBody, #mpEndText{ color:#e8e4d2; font-size:15px; line-height:1.85; white-space:pre-line; text-align:left; }
+/* short landscape viewports: tighten so the whole note + 知道喇 fits */
+@media (max-height: 500px){
+  #mpNote .col, #mpEnd .col{ padding:14px 18px 12px; }
+  #mpNote h3, #mpEnd h3{ font-size:17px; margin:0 0 6px; letter-spacing:.15em; }
+  #mpNoteBody, #mpEndText{ font-size:14px; line-height:1.7; }
+}
+@media (max-height: 400px){
+  #mpNoteBody, #mpEndText{ font-size:13.5px; line-height:1.65; }
+}
 #mpEndII{ margin:20px auto 6px; border:1px solid #8a744a; border-radius:10px; padding:16px 10px;
   color:#ffd94a; font-size:26px; letter-spacing:.4em; background:rgba(16,14,4,.7); }
 #mpEndII span{ font-size:14px; letter-spacing:.5em; color:#c9b458; }
+/* Touch layout: the music-box button sat UNDER the MP ping column on
+   phones (same x-range, overlapping y) — untappable and visually stacked
+   on top of each other. Move it into the small-button column left of E,
+   above the firecracker: RUN (bottom 26) / cracker (92) / box (150). */
+#btnBox{ right:calc(134px + env(safe-area-inset-right, 0px)); bottom:calc(150px + env(safe-area-inset-bottom, 0px)); }
+/* Puzzle overlays (keypad / piano / bottles / SOS) have no backdrop in the
+   SP engine, so the canvas objective line peeks over the top of their
+   panels on short screens. Give them the same dark backdrop as the rest. */
+#keypadOverlay, #pianoOverlay, #bottleOverlay, #sosOverlay{ background:rgba(2,3,10,.82); }
+/* ---------- short landscape viewports: compact the lobby so the whole
+   room view (code, roster, chapter/difficulty, 開始) fits in ~390px ----------
+   Without this the 開始（入校） button sat below the fold on phones. */
+@media (max-height: 500px){
+  #mpOverlay h3{ font-size:17px; margin:2px 0; }
+  #mpOverlay .mpsub{ font-size:11px; margin-bottom:8px; }
+  #mpOverlay .mprow{ margin:4px 0; }
+  #mpOverlay .mpinput{ padding:7px 10px; font-size:14px; }
+  #mpOverlay #mpStatus{ margin:4px 0; min-height:16px; font-size:12px; }
+  #mpCodeBig{ font-size:32px; margin:2px 0; }
+  #mpList{ margin:6px auto; }
+  #mpList li{ padding:6px 10px; margin:4px 0; font-size:14px; }
+  #mpOverlay .mpbtn{ padding:8px 14px; font-size:14px; }
+  #mpOverlay .mpnote{ margin-top:6px; font-size:11px; line-height:1.5; }
+  #mpOverlay select.mpinput{ width:210px; }
+}
+@media (max-height: 400px){
+  #mpOverlay .mpnote{ display:none; }
+  #mpCodeBig{ font-size:28px; }
+  /* SP paper note: at 390px tall the close hint fell below the fold.
+     Tighten the paper so the whole note fits without scrolling. */
+  #notePaper{ padding:16px 20px 12px; }
+  #notePaper h3{ margin-bottom:8px; }
+  #notePaper p{ font-size:14px; line-height:1.6; }
+  #notePaper .closehint{ margin-top:10px; }
+}
+/* Touch devices: the title screen's keyboard lines (WASD / Shift / F / G)
+   are dead weight on a phone — hide them so the title fits without
+   scrolling. The 手機 controls line stays. (Lines wrapped in .kb-only
+   by buildmp.py patch 16.) */
+body.touch #titleScreen .howto .kb-only{ display:none; }
 
 </style>
 </head>
@@ -382,10 +451,10 @@ select.mpinput{ width:230px; }
 
 <div id="mpOverlay" class="overlay hidden">
  <div class="col">
-  <h3>多人連線</h3>
-  <div class="mpsub">MULTIPLAYER · 合作逃出 · 最多 4 人</div>
-  <div class="mprow"><label>你嘅名字</label><input class="mpinput" id="mpName" maxlength="12" placeholder="同學"></div>
-  <div id="mpStatus">揀「建立房間」做房主，或者輸入朋友嘅房號加入。</div>
+  <h3 class="lobby-head">多人連線</h3>
+  <div class="mpsub lobby-head">MULTIPLAYER · 合作逃出 · 最多 4 人</div>
+  <div class="mprow lobby-head"><label>你嘅名字</label><input class="mpinput" id="mpName" maxlength="12" placeholder="同學"></div>
+  <div id="mpStatus" class="lobby-head">揀「建立房間」做房主，或者輸入朋友嘅房號加入。</div>
 
   <div id="mpHome">
     <div class="mprow"><button class="mpbtn primary" id="mpCreate">建立房間（做房主）</button></div>
@@ -426,7 +495,7 @@ select.mpinput{ width:230px; }
     <div class="mprow"><button class="mpbtn primary" id="mpBackTitle">返去標題</button></div>
   </div>
 
-  <div class="mprow" id="mpCloseRow"><button class="mpbtn" id="mpClose">返回</button></div>
+  <div class="mprow lobby-head" id="mpCloseRow"><button class="mpbtn" id="mpClose">返回</button></div>
  </div>
 </div>
 
@@ -455,9 +524,9 @@ select.mpinput{ width:230px; }
   </div>
   <div id="hardHint">困難模式未解鎖 — 先成功逃出夜校一次 🔒</div>
   <div class="howto">
-    <b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
+    <span class="kb-only"><b>WASD / 方向鍵</b> 移動 · <b>Shift</b> 跑（有聲，會引佢嚟）· <b>E</b> 互動<br>
     匿入<b>儲物櫃</b>避開巡樓嘅學姐 · 唔好俾佢見到你<br>
-    <b>F</b> 掟爆竹 · <b>G</b> 放音樂盒 — 引開佢（佢望住你嗰陣，爆竹唔會令佢分心）<br>
+    <b>F</b> 掟爆竹 · <b>G</b> 放音樂盒 — 引開佢（佢望住你嗰陣，爆竹唔會令佢分心）<br></span>
     <span style="color:#767c99">手機：橫置 + 左搖桿 + 右 E 掣</span>
   </div>
  </div>
@@ -4779,8 +4848,8 @@ function drawHUD(){
   if(state.mode==='title') return;
   // battery (top-left)
   const bx=14, by=12;
-  ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(bx-4,by-4,86,34);
-  ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-4.5,by-4.5,86,34);
+  ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(bx-4,by-4,96,34);
+  ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-4.5,by-4.5,96,34);
   ctx.fillStyle='#1c1e2c'; ctx.fillRect(bx,by,54,16);
   const bc = battery>50?'#3ddc5a':(battery>25?'#e8c832':'#e83a3a');
   ctx.fillStyle=bc; ctx.fillRect(bx+2,by+2, 50*(battery/100), 12);
@@ -4790,8 +4859,8 @@ function drawHUD(){
   ctx.fillText(player.f===0?'G/F':(player.f===2?'天台':(player.f===3?'B1':(player.f===4?'3/F':'1/F'))), bx, by+26);
   if(inv.torch) ctx.fillText('🔦', bx+28, by+26);
   ctx.fillText('📝 '+prog.notes.size+'/'+loreTotal(), bx+50, by+26);
-  ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(bx-4,by+34,118,18);
-  ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-4.5,by+33.5,118,18);
+  ctx.fillStyle='rgba(5,5,14,.72)'; ctx.fillRect(bx-4,by+34,130,18);
+  ctx.strokeStyle='#565d85'; ctx.strokeRect(bx-4.5,by+33.5,130,18);
   ctx.fillStyle='#e8c832'; ctx.font='11px monospace'; ctx.textAlign='left';
   ctx.fillText('🕐 '+clockText()+' · 第 '+prog.chapter+' 章', bx, by+47);
   // objective (top-centre)
@@ -4866,7 +4935,9 @@ function drawInventory(){
     ctx.fillText(s.label, cx, y+33);
   };
   if(TOUCH_MODE){
-    slots.forEach((s,i)=> drawSlot(VW-S-10, 64+i*(S+GAP), s));
+    // MP: right edge is taken by pings + E — bottom-centre row instead.
+    const wT=slots.length*(S+GAP)-GAP;
+    slots.forEach((s,i)=> drawSlot(VW/2-wT/2+i*(S+GAP), VH-S-8, s));
   } else {
     const w=slots.length*(S+GAP)-GAP;
     slots.forEach((s,i)=> drawSlot(VW/2-w/2+i*(S+GAP), VH-S-8, s));
@@ -5905,6 +5976,10 @@ function mpStartPlay(msg){
   mpStateBanner();
   mpRenderPartyBar();
   showToast(gameMode==='hard'? '🌙 多人合作 · 困難模式 — 唔好俾佢捉到！':'🌙 多人合作 — 一齊逃出夜校！', 2600);
+  // SP's startPlaying() calls this, but the MP start path never did:
+  // without it a portrait phone started an MP game with no rotate prompt
+  // and the world running (rotatePaused=false) behind a tiny letterbox.
+  checkOrientation();
 }
 function mpHideOverlays(){
   for(const id of ['titleScreen','noteOverlay','caughtOverlay','keypadOverlay','pianoOverlay',
@@ -6475,6 +6550,7 @@ function mpOpenLobby(){
   // mpCleanupToTitle() re-shows it when leaving the lobby.
   mpEl('titleScreen').classList.add('hidden');
   mpEl('mpOverlay').classList.remove('hidden');
+  mpEl('mpOverlay').classList.remove('over');
   mpEl('mpRoom').classList.add('hidden');
   mpEl('mpOver').classList.add('hidden');
   mpEl('mpHome').classList.remove('hidden');
@@ -6566,12 +6642,17 @@ function mpCleanupToTitle(){
   mpEl('mpOverlay').classList.add('hidden');
   mpEl('titleScreen').classList.remove('hidden');
   state.mode='title';
+  // Lift the rotate overlay off the title screen (same reason as SP's
+  // leaving-play path) — otherwise a portrait player who quit mid-game
+  // would find the title's buttons covered by the rotate prompt.
+  checkOrientation();
 }
 function mpGameOver(msg){
   if(NSMP.phase==='over') return;
   NSMP.phase='over';
   mpEl('mpOverMsg').textContent=msg;
   mpEl('mpOverlay').classList.remove('hidden');
+  mpEl('mpOverlay').classList.add('over');
   mpEl('mpHome').classList.add('hidden');
   mpEl('mpRoom').classList.add('hidden');
   mpEl('mpOver').classList.remove('hidden');
