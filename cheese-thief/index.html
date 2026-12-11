@@ -89,7 +89,6 @@
   .ghostbtn:disabled{opacity:.45}
   .iconbtn{background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:14px; padding:8px 14px; font-weight:900; font-size:14px}
   .iconbtn:disabled{opacity:.4}
-  .linkrow{display:flex; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap}
   .footer-note{text-align:center; color:var(--faint); font-weight:700; font-size:13px; margin-top:22px; line-height:1.7}
 
   /* lobby */
@@ -356,9 +355,6 @@
       </div>
     </div>
 
-    <div class="linkrow">
-      <button class="iconbtn" id="btn-download" type="button">⬇️ 下載 cheese-thief.html（擺上 hkgames.fun 用）</button>
-    </div>
     <p class="footer-note">連線經 PeerJS 配對服務建立，之後遊戲訊息直接喺玩家部機之間傳，秘密身份逐個私下派。<br/>原創老鼠圖案，唔係桌遊原圖。</p>
   </section>
 
@@ -694,16 +690,6 @@ $$("button", $("#seg-voice")).forEach(b => b.addEventListener("click", () => {
   if (S.voice) speak("主持人聲開咗");
   else if (window.speechSynthesis) speechSynthesis.cancel();
 }));
-$("#btn-download").addEventListener("click", () => {
-  const html = "<!doctype html>\n" + document.documentElement.outerHTML;
-  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "cheese-thief.html";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  toast("下載咗 cheese-thief.html，擺上 hkgames.fun 就玩得 🧀");
-});
 function myNameOrWarn(){
   const name = clampName($("#in-name").value);
   if (!name){ homeStatus("入咗你個名先啦 🐭", "err"); $("#in-name").focus(); return null; }
