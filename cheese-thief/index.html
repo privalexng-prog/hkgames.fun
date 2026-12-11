@@ -229,6 +229,7 @@
   .rcard .rmeta{color:var(--muted); font-weight:800; font-size:13.5px; line-height:1.6; margin-top:5px}
   .rcard.is-thief{border-color:var(--red); background:rgba(255,107,107,.10)}
   .rcard.is-follower{border-color:var(--pink)}
+  .rcard.is-accomplice{border-color:var(--cheese2); background:rgba(255,159,28,.10)}
   .rcard .votecount{display:inline-block; margin-top:8px; background:rgba(12,9,38,.55); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-weight:900; font-size:13px}
   .tlrow{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); align-items:flex-start}
   .tlrow:last-child{border-bottom:none}
@@ -322,6 +323,7 @@
       <span class="fact">約 <b>10</b> 分鐘</span>
       <span class="fact">每人一部機</span>
       <span class="fact">房號入房</span>
+      <span class="fact">🤝 天光前 <b>15 秒</b>揀共犯</span>
     </div>
 
     <div class="card">
@@ -421,6 +423,12 @@
     <div class="nightwrap" id="night-body" aria-live="polite"></div>
   </section>
 
+  <!-- ============ 天光前：揀共犯（15 秒） ============ -->
+  <section class="screen" id="screen-accomplice">
+    <div class="topbar"><span class="phase">🌅 天光前</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="nightwrap" id="accomplice-body" aria-live="polite"></div>
+  </section>
+
   <!-- ============ 天光討論 ============ -->
   <section class="screen" id="screen-day">
     <div class="topbar"><span class="phase">☀️ 天光 · 討論</span><button class="quit" data-leave type="button">離開</button></div>
@@ -503,6 +511,7 @@
       <li><b>大盜一定要喺自己嗰個鐘偷芝士</b>，就算有人望住都要偷。</li>
       <li>瞓覺鼠如果嗰個鐘<b>得自己一個醒</b>，可以<b>偷睇</b>一隻鼠個杯，知佢幾點醒。</li>
       <li>如果你<b>親眼見到大盜偷芝士</b>，你就變成佢嘅<b>跟隨者</b>——之後同大盜一齊贏一齊輸，要保護佢。</li>
+      <li><b>天光前揀共犯（限時！）</b>：6 點之後、天光之前，大盜得 <b>15 秒</b>喺好人（未變跟隨者嘅瞓覺鼠）入面揀一個做<b>共犯</b>。共犯會私下收到通知，知道自己係共犯，同埋知道邊個係大盜，目標係保住大盜唔好俾人投走。大盜揀得太慢或者唔揀，就<b>冇共犯</b>，要自己一個捱。其他人嗰陣只會見到瞓覺畫面，唔會知揀咗邊個。</li>
       <li>記住你醒嗰陣嚿芝士仲喺唔喺度，同埋邊個同你一齊醒。呢啲係天光捉人嘅線索。</li>
     </ul>
     <h3>3 · 天光討論 ☀️</h3>
@@ -511,7 +520,7 @@
     <p>每人秘密指一個嫌疑鼠，票數最高嗰隻開估：</p>
     <ul>
       <li>如果<b>大盜</b>票數最高（同票都算），<b>瞓覺鼠贏</b>。</li>
-      <li>否則——就算捉到跟隨者都好——<b>大盜同跟隨者贏</b>。</li>
+      <li>否則——就算捉到跟隨者或者共犯都好——<b>大盜、跟隨者同共犯贏</b>。</li>
     </ul>
     <p class="muted">中途斷線唔使驚：用返同一個房號同同一個名入返嚟，就會接返你嗰個位。</p>
     <button class="bigbtn" id="btn-closehowto" type="button">明晒 🐭</button>
@@ -617,7 +626,7 @@ const S = {
   code: "", myId: null, myName: "", phase: "home",
   roster: [], settings: { nightSecs: 12, discussMins: 3 }, voice: false,
   chat: [], claims: {}, secret: null, acked: [],
-  nightView: null, dayDeadline: 0, voteState: null, result: null,
+  nightView: null, accompliceView: null, dayDeadline: 0, voteState: null, result: null,
   myClaim: { hour: null, cheese: null }, token: 0, heartbeat: null,
   game: null /* 只限房主：完整遊戲狀態 */
 };
@@ -628,7 +637,7 @@ const nameOf = id => { const p = rosterById(id); return p ? p.name : "？"; };
 
 function showScreen(id){
   $$(".screen").forEach(s => s.classList.toggle("active", s.id === id));
-  document.body.classList.toggle("night", id === "screen-night");
+  document.body.classList.toggle("night", id === "screen-night" || id === "screen-accomplice");
   window.scrollTo({ top: 0 });
 }
 let toastTimer = null;
@@ -744,6 +753,7 @@ function createRoom(attempt){
     S.role = "host"; S.code = code; S.myId = "p1"; S.phase = "lobby";
     S.game = { players: [freshPlayer("p1", S.myName, 0, true, false)], hour: 0,
                cheeseStolen: false, stealHour: null, teamLieHour: null,
+               accompliceId: null, accompliceToken: 0, accompliceDeadline: 0,
                nightToken: 0, dayToken: 0, nextId: 1, hourEndsAt: 0,
                dayDeadline: 0, dayTimer: null };
     S.roster = publicRoster();
@@ -841,7 +851,8 @@ function leaveToHome(msg){
   S.token++;
   cleanupNet();
   S.phase = "home"; S.roster = []; S.chat = []; S.claims = {};
-  S.secret = null; S.nightView = null; S.result = null; S.voteState = null;
+  S.secret = null; S.nightView = null; S.accompliceView = null; S.result = null; S.voteState = null;
+  if (S._accInt){ clearInterval(S._accInt); S._accInt = null; }
   if (window.speechSynthesis) speechSynthesis.cancel();
   showScreen("screen-home");
   if (msg) homeStatus(msg, "err");
@@ -877,7 +888,7 @@ function toHost(msg){
 function freshPlayer(id, name, slot, host, bot){
   return { id, name, slot, host: !!host, bot: !!bot, ready: !!host || !!bot,
            conn: true, score: 0,
-           role: null, hour: null, follower: false, peek: null,
+           role: null, hour: null, follower: false, accomplice: false, peek: null,
            companions: [], observed: null, claim: null, vote: null, acked: false };
 }
 function publicRoster(){
@@ -963,6 +974,7 @@ function welcomeMsg(playerId){
     secret: S.phase === "lobby" ? null : secretFor(p),
     acked: ackedIds(),
     nightView: S.phase === "night" ? nightViewFor(p, S.game.hour) : null,
+    accompliceView: S.phase === "accomplice" ? accompliceViewFor(p) : null,
     daySeconds: S.phase === "day" ? Math.max(0, Math.round((S.game.dayDeadline - Date.now()) / 1000)) : 0,
     voteState: S.phase === "vote" ? voteStateMsg() : null,
     myVote: S.phase === "vote" ? p.vote : null,
@@ -977,10 +989,12 @@ function publicClaims(){
 function secretFor(p){
   if (!p.role) return null;
   const t = gThief();
-  return { role: p.role, hour: p.hour, follower: p.follower,
+  return { role: p.role, hour: p.hour, follower: p.follower, accomplice: p.accomplice,
     observed: p.observed, companions: p.companions.slice(),
     peek: p.peek ? { targetId: p.peek.targetId, targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
-    thiefName: (p.follower && t) ? t.name : null,
+    thiefName: ((p.follower || p.accomplice) && t) ? t.name : null,
+    accompliceName: (p.role === "thief" && S.game.accompliceId)
+      ? gp(S.game.accompliceId).name : null,
     followerNames: p.role === "thief"
       ? S.game.players.filter(x => x.follower).map(x => x.name) : [] };
 }
@@ -1002,7 +1016,7 @@ function hostHandle(id, msg){
       if (S.phase === "lobby" && !p.host){ p.ready = !!msg.ready; syncRoster(); }
       return;
     case "chat": {
-      if (S.phase === "night" || S.phase === "secret") return;
+      if (S.phase === "night" || S.phase === "secret" || S.phase === "accomplice") return;
       const text = String(msg.text || "").trim().slice(0, 200);
       if (text) playerChat(p, text);
       return;
@@ -1016,6 +1030,7 @@ function hostHandle(id, msg){
       return;
     case "steal": hostSteal(p); return;
     case "peek": hostPeek(p, msg.targetId); return;
+    case "pickAccomplice": hostPickAccomplice(p, msg.targetId); return;
     case "claim": hostClaim(p, msg); return;
     case "vote": hostVote(p, msg.targetId); return;
   }
@@ -1129,11 +1144,11 @@ function hostStartGame(){
   players.forEach((p, i) => {
     p.role = i === thiefIdx ? "thief" : "sleepy";
     p.hour = 1 + rand(6);
-    p.follower = false; p.peek = null; p.companions = [];
+    p.follower = false; p.accomplice = false; p.peek = null; p.companions = [];
     p.observed = null; p.claim = null; p.vote = null;
     p.acked = p.bot;
   });
-  S.game.cheeseStolen = false; S.game.stealHour = null;
+  S.game.cheeseStolen = false; S.game.stealHour = null; S.game.accompliceId = null;
   S.game.teamLieHour = null; S.game.hour = 0;
   S.phase = "secret";
   sysChat("🌙 夜幕低垂……每人睇自己嘅秘密，唔好俾人知！");
@@ -1164,7 +1179,7 @@ function nightViewFor(p, h){
     peekTargets: S.game.players.filter(x => x.id !== p.id)
       .map(x => ({ id: x.id, name: x.name, slot: x.slot })),
     follower: p.follower,
-    thiefName: (p.follower && t) ? t.name : null,
+    thiefName: ((p.follower || p.accomplice) && t) ? t.name : null,
     followerNames: p.role === "thief" ? companions.map(x => x.name) : []
   };
 }
@@ -1216,7 +1231,61 @@ async function startNight(){
     }
   }
   if (token !== S.game.nightToken || S.phase !== "night") return;
+  startAccomplicePhase();
+}
+/* 天光前 15 秒：大盜喺好人入面揀一個共犯，唔揀／揀唔切就冇。
+   成個階段永遠足 15 秒，其他人只見到瞓覺畫面，
+   唔會由天光時間估到大盜有冇揀到共犯。 */
+function accompliceEligible(){
+  return S.game.players.filter(p => p.role === "sleepy" && !p.follower);
+}
+function accompliceViewFor(p){
+  const remain = Math.max(0, (S.game.accompliceDeadline - Date.now()) / 1000);
+  if (p.role === "thief") return { isThief: true, seconds: remain,
+    targets: accompliceEligible().map(x => ({ id: x.id, name: x.name, slot: x.slot })),
+    pickedId: S.game.accompliceId,
+    pickedName: S.game.accompliceId ? gp(S.game.accompliceId).name : null };
+  if (p.accomplice){
+    const t = gThief();
+    return { isAccomplice: true, thiefName: t ? t.name : null, seconds: remain };
+  }
+  return { seconds: remain };
+}
+function sendAccompliceView(p){
+  if (!p.bot) sendTo(p.id, { t: "accomplicePhase",
+    view: accompliceViewFor(p), secret: secretFor(p) });
+}
+async function startAccomplicePhase(){
+  if (!isHost() || !S.game || S.phase !== "night") return;
+  S.game.accompliceId = null;
+  if (!accompliceEligible().length){ startDay(); return; }
+  S.phase = "accomplice";
+  const token = ++S.game.accompliceToken;
+  S.game.accompliceDeadline = Date.now() + 15000;
+  S.game.players.forEach(p => sendAccompliceView(p));
+  const t = gThief();
+  if (t.bot){
+    setTimeout(() => {
+      if (!S.game || token !== S.game.accompliceToken || S.phase !== "accomplice") return;
+      const pool = accompliceEligible();
+      if (pool.length) hostPickAccomplice(t, pick(pool).id);
+    }, 2500 + rand(4000));
+  }
+  await sleep(15000);
+  if (!S.game || token !== S.game.accompliceToken || S.phase !== "accomplice") return;
   startDay();
+}
+function hostPickAccomplice(p, targetId){
+  if (S.phase !== "accomplice" || !p || p.role !== "thief") return false;
+  if (S.game.accompliceId) return false;
+  if (Date.now() > S.game.accompliceDeadline) return false;
+  const target = gp(targetId);
+  if (!target || target.role !== "sleepy" || target.follower || target.accomplice) return false;
+  target.accomplice = true;
+  S.game.accompliceId = target.id;
+  sendAccompliceView(p);
+  sendAccompliceView(target);
+  return true;
 }
 function finalizeHour(h){
   const awake = awakeAt(h);
@@ -1272,8 +1341,8 @@ function renderSecret(){
     + '<div class="rolelabel">' + esc(S.myName) + '，你係</div>'
     + '<div class="rolename">' + (isThief ? "🧀 芝士大盜" : "😴 瞓覺鼠") + '</div>'
     + '<p class="roledesc">' + (isThief
-        ? "喺你醒嗰個鐘，你<b>一定要偷芝士</b>，就算有人望住都要偷。見到你偷嘢嘅鼠會變成你嘅跟隨者，同你一齊贏。"
-        : "喺你醒嗰個鐘留意嚿芝士。如果得你<b>一個人醒</b>，可以偷睇一隻鼠嘅醒覺時間。如果見到大盜偷芝士，你就會變成佢嘅跟隨者……") + '</p>'
+        ? "喺你醒嗰個鐘，你<b>一定要偷芝士</b>，就算有人望住都要偷。見到你偷嘢嘅鼠會變成你嘅跟隨者。天光前你仲得 <b>15 秒</b>喺好人入面揀一個<b>共犯</b>保你——唔揀就冇，要自己一個捱。"
+        : "喺你醒嗰個鐘留意嚿芝士。如果得你<b>一個人醒</b>，可以偷睇一隻鼠嘅醒覺時間。如果見到大盜偷芝士，你就會變成佢嘅跟隨者。天光前大盜仲可能會揀你做<b>共犯</b>——到時你會收到私下通知。") + '</p>'
     + '<div class="cupzone">'
     +   '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">' + dieHTML(sec.hour) + '</div>'
     +   '<button class="cup' + (S._cupLifted ? " lifted" : "") + '" id="sec-cup" type="button" aria-label="㩒開個杯睇醒覺時間">' + cupSVG() + '</button>'
@@ -1426,10 +1495,10 @@ function computeBotClaims(){
   const t = gThief();
   if (t.bot) S.game.teamLieHour = pick([1,2,3,4,5,6].filter(h => h !== t.hour));
   S.game.players.filter(p => p.bot).forEach(bot => {
-    if (bot.role === "thief" || bot.follower){
+    if (bot.role === "thief" || bot.follower || bot.accomplice){
       const lieHour = (t.bot && S.game.teamLieHour) ? S.game.teamLieHour
         : pick([1,2,3,4,5,6].filter(h => h !== bot.hour && h !== t.hour));
-      const mates = S.game.players.filter(p => p.id !== bot.id && p.bot && (p.role === "thief" || p.follower));
+      const mates = S.game.players.filter(p => p.id !== bot.id && p.bot && (p.role === "thief" || p.follower || p.accomplice));
       bot._botClaim = { hour: lieHour, cheese: lieHour < t.hour ? "present" : "gone",
         companions: mates.map(p => p.id), peekReveal: null };
     } else {
@@ -1471,8 +1540,8 @@ function suspicion(bot, target){
 }
 function botVoteChoice(bot){
   const others = S.game.players.filter(p => p.id !== bot.id);
-  if (bot.role === "thief" || bot.follower){
-    const goats = others.filter(p => p.role !== "thief" && !p.follower);
+  if (bot.role === "thief" || bot.follower || bot.accomplice){
+    const goats = others.filter(p => p.role !== "thief" && !p.follower && !p.accomplice);
     return pick(goats.length ? goats : others).id;
   }
   let best = others[0], bestScore = -Infinity;
@@ -1512,7 +1581,7 @@ function startDay(){
   setTimeout(() => {
     if (token !== S.game.dayToken || S.phase !== "day") return;
     let said = 0;
-    S.game.players.filter(p => p.bot && p.role !== "thief" && !p.follower).forEach(bot => {
+    S.game.players.filter(p => p.bot && p.role !== "thief" && !p.follower && !p.accomplice).forEach(bot => {
       if (said >= 2) return;
       let best = null, bestScore = 0;
       S.game.players.filter(p => p.id !== bot.id && p.claim).forEach(p => {
@@ -1540,7 +1609,7 @@ function hostClaim(p, msg){
   playerChat(p, "我凌晨 " + hour + " 點醒，嗰陣嚿芝士"
     + (msg.cheese === "present" ? "仲喺度 🧀。" : "已經唔見咗 💨。"));
   if (!p._reacted){
-    const catcher = S.game.players.find(x => x.bot && x.role !== "thief" && !x.follower
+    const catcher = S.game.players.find(x => x.bot && x.role !== "thief" && !x.follower && !x.accomplice
       && suspicion(x, p) >= 6);
     if (catcher){
       p._reacted = true;
@@ -1591,7 +1660,7 @@ function finishVote(){
   const maxVotes = Math.max.apply(null, Object.values(tally));
   const sleepyWin = tally[t.id] === maxVotes;
   players.forEach(p => {
-    const onThiefTeam = p.role === "thief" || p.follower;
+    const onThiefTeam = p.role === "thief" || p.follower || p.accomplice;
     if (sleepyWin !== onThiefTeam) p.score++;
   });
   const timeline = [];
@@ -1608,8 +1677,9 @@ function finishVote(){
     topVoted: players.filter(p => tally[p.id] === maxVotes).map(p => p.name),
     thiefName: t.name, thiefHour: t.hour,
     followerNames: players.filter(p => p.follower).map(p => p.name),
+    accompliceName: S.game.accompliceId ? gp(S.game.accompliceId).name : null,
     players: players.map(p => ({ id: p.id, name: p.name, slot: p.slot,
-      role: p.role, follower: p.follower, hour: p.hour,
+      role: p.role, follower: p.follower, accomplice: p.accomplice, hour: p.hour,
       peek: p.peek ? { targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
       claim: p.claim ? { hour: p.claim.hour } : null,
       voteName: p.vote ? gp(p.vote).name : null, votes: tally[p.id], score: p.score })),
@@ -1622,10 +1692,10 @@ function hostBackToLobby(){
   S.phase = "lobby";
   S.game.players.forEach(p => {
     p.ready = p.host || p.bot;
-    p.role = null; p.hour = null; p.follower = false; p.peek = null;
+    p.role = null; p.hour = null; p.follower = false; p.accomplice = false; p.peek = null;
     p.claim = null; p.vote = null; p.acked = false; p.observed = null; p.companions = [];
   });
-  S.result = null;
+  S.result = null; S.game.accompliceId = null;
   broadcast({ t: "lobby", roster: publicRoster(), settings: S.settings });
   sysChat("🐭 返到大堂，準備好就再嚟一局！");
 }
@@ -1664,13 +1734,19 @@ $$("[data-chat-send]").forEach(b => b.addEventListener("click", () =>
 /* ================= 天光介面 ================= */
 function enterDay(seconds){
   S.phase = "day";
+  if (S._accInt){ clearInterval(S._accInt); S._accInt = null; }
   S.dayDeadline = Date.now() + seconds * 1000;
   S.myClaim = { hour: null, cheese: null };
   showScreen("screen-day");
   const sec = S.secret || {};
   $("#day-sub").innerHTML = sec.role === "thief"
     ? "你偷咗嚿芝士。而家講大話啦，講到好似早餐靠晒佢咁——因為真係靠晒佢。🧀"
-    : sec.follower
+      + (sec.accompliceName
+          ? "<br>你嘅共犯係 <b>" + esc(sec.accompliceName) + "</b>，佢知道你係大盜，會保住你唔好俾人投走。"
+          : "<br>你天光前冇揀到共犯，要自己一個捱。")
+    : sec.accomplice
+      ? "你係共犯 🤝 大盜係 <b>" + esc(sec.thiefName || "大盜") + "</b>。你嘅目標係令佢唔好俾人投走——幫佢講大話掩護，引開啲票。"
+      : sec.follower
       ? "你見到 <b>" + esc(sec.thiefName || "大盜") + "</b> 偷芝士，你係佢嘅跟隨者。引開啲票，唔好俾人捉到佢。"
       : "邊個講嘢唔對路？對吓每人嘅醒覺時間同芝士仲喺唔喺度，捉大盜出嚟。";
   renderClaimBoard(); renderChat(); renderClaimBuilder(); renderDayControls();
@@ -1750,14 +1826,19 @@ $("#btn-say").addEventListener("click", () => {
 function secretPeekHTML(){
   const sec = S.secret || {};
   const roleTxt = sec.role === "thief" ? "🧀 芝士大盜"
-    : sec.follower ? "🤝 跟隨者" : "😴 瞓覺鼠";
+    : sec.accomplice ? "🤝 共犯"
+    : sec.follower ? "🐾 跟隨者" : "😴 瞓覺鼠";
   const color = sec.role === "thief" ? "var(--red)"
+    : sec.accomplice ? "var(--cheese2)"
     : sec.follower ? "var(--pink)" : "var(--mint)";
   return '<div class="rolename" style="color:' + color + ';font-size:30px">' + roleTxt + '</div>'
     + "你凌晨 <b>" + sec.hour + " 點</b>醒。"
     + (sec.role === "thief" && sec.followerNames && sec.followerNames.length
         ? "<br>你嘅跟隨者：" + esc(sec.followerNames.join("、")) : "")
-    + (sec.follower ? "<br>保護 <b>" + esc(sec.thiefName || "大盜") + "</b>，佢走得甩你先贏。" : "");
+    + (sec.role === "thief"
+        ? (sec.accompliceName ? "<br>你嘅共犯：" + esc(sec.accompliceName) : "<br>你冇共犯，要自己一個捱。") : "")
+    + ((sec.follower || sec.accomplice)
+        ? "<br>保護 <b>" + esc(sec.thiefName || "大盜") + "</b>，唔好俾人投走佢，佢走得甩你先贏。" : "");
 }
 (function wireHold(){
   const btn = $("#hold-secret"), info = $("#secret-peek");
@@ -1771,6 +1852,88 @@ function secretPeekHTML(){
 </script>
 <script>
 "use strict";
+/* ================= 天光前揀共犯介面 ================= */
+function renderAccomplice(fromMsg){
+  showScreen("screen-accomplice");
+  const v = S.accompliceView || { seconds: 15 };
+  if (fromMsg && typeof v.seconds === "number")
+    S._accDeadline = Date.now() + v.seconds * 1000;
+  if (!S._accDeadline) S._accDeadline = Date.now() + 15000;
+  const remain = Math.max(0, (S._accDeadline - Date.now()) / 1000);
+  const body = $("#accomplice-body");
+  if (v.isAccomplice && !S._accNotified){
+    S._accNotified = true;
+    squeak(); buzz([90, 60, 90, 60, 140]);
+  }
+  const timer = '<div class="timer" id="acc-timer" style="margin-top:14px">'
+    + Math.ceil(remain) + '</div>'
+    + '<div class="hourbar"><i id="acc-bar"></i></div>'
+    + '<p class="hourcall">🌅 天光就嚟到……</p>';
+  let main = "";
+  if (v.isThief && v.pickedId){
+    main = '<div style="font-size:52px;line-height:1">🤝</div>'
+      + '<h2 class="h-title">共犯揀好：' + esc(v.pickedName || "") + '</h2>'
+      + '<p class="nightmsg">佢已經收到私下通知，知道自己係共犯，同埋知道你係大盜。'
+      + '<br><span class="dim">佢嘅目標係保住你唔好俾人投走。天光記得扮唔熟。</span></p>';
+  } else if (v.isThief){
+    main = '<div style="font-size:52px;line-height:1">🤝⏰</div>'
+      + '<h2 class="h-title">揀一個共犯！</h2>'
+      + '<p class="nightmsg">你偷完芝士喇。天光前得返上面咁多秒，'
+      + '喺<span class="hl">好人</span>入面揀一個做共犯——佢會知道自己係共犯，'
+      + '同埋知道你係大盜，目標係保住你唔好俾人投走。'
+      + '<br><span class="bad">揀得太慢或者唔揀，就冇共犯，要自己一個捱。</span></p>'
+      + '<div class="peekgrid">' + (v.targets || []).map(p =>
+          '<button class="peekcard" type="button" data-accomplice="' + p.id + '"'
+          + (S._accPicking ? " disabled" : "") + '><span class="avatar" style="display:block">'
+          + mouseSVG(p.slot, "sleepy") + '</span>' + esc(p.name)
+          + '<br><span style="color:var(--faint);font-size:12px">揀佢做共犯 🤝</span></button>').join("")
+      + '</div>';
+  } else if (v.isAccomplice){
+    main = '<div style="font-size:52px;line-height:1">🤝</div>'
+      + '<h2 class="h-title">你俾大盜揀中做共犯！</h2>'
+      + '<p class="nightmsg">芝士大盜係 <span class="bad">' + esc(v.thiefName || "？") + '</span>。'
+      + '<br>你而家係佢嘅<span class="hl">共犯</span>——你嘅目標係令佢唔好俾人投走。'
+      + '<br><span class="dim">天光幫佢講大話掩護、引開啲票，扮到同佢唔熟咁。佢走得甩，你先贏。</span></p>';
+  } else {
+    main = '<div class="sleepmoon"><svg viewBox="0 0 120 120"><path d="M84 14a46 46 0 1 0 22 62A54 54 0 0 1 84 14Z" fill="#4a3fa3"/></svg></div>'
+      + '<p class="hourcall">你瞓緊覺…天光前嘅最後一陣。</p>'
+      + '<div class="zzz" style="font-size:36px">z z z</div>';
+  }
+  body.innerHTML = main + timer;
+  const bar = $("#acc-bar");
+  if (bar){
+    bar.style.transition = "none";
+    bar.style.width = Math.min(100, remain / 15 * 100) + "%";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      bar.style.transition = "width " + remain + "s linear";
+      bar.style.width = "0%";
+    }));
+  }
+  $$("[data-accomplice]", body).forEach(btn => btn.addEventListener("click", () => {
+    if (S._accPicking) return;
+    S._accPicking = btn.dataset.accomplice;
+    squeak(); buzz([50, 40, 90]);
+    toHost({ t: "pickAccomplice", targetId: S._accPicking });
+    renderAccomplice(false);
+  }));
+  if (S._accInt) clearInterval(S._accInt);
+  S._accLastBeep = null;
+  S._accInt = setInterval(() => {
+    const el = $("#acc-timer");
+    if (!el || S.phase !== "accomplice"){
+      clearInterval(S._accInt); S._accInt = null; return;
+    }
+    const left = Math.max(0, Math.ceil((S._accDeadline - Date.now()) / 1000));
+    el.textContent = left;
+    el.classList.toggle("low", left <= 5);
+    if (v.isThief && !v.pickedId && left <= 5 && left > 0 && S._accLastBeep !== left){
+      S._accLastBeep = left;
+      beep(1046, .12, 0, .07);
+    }
+    if (left <= 0){ clearInterval(S._accInt); S._accInt = null; }
+  }, 200);
+}
+
 /* ================= 投票介面 ================= */
 function enterVote(){
   S.phase = "vote";
@@ -1795,7 +1958,7 @@ function renderVote(){
     body.innerHTML = '<div class="center"><h2 class="h-title">邊個偷咗嚿芝士？</h2>'
       + '<p class="h-sub">'
       + (sec.role === "thief" ? "指一隻無辜嘅鼠，扮到好震驚咁 😱"
-        : sec.follower ? "保護 <b>" + esc(sec.thiefName || "大盜") + "</b>——指邊個都好，唔好指佢。"
+        : (sec.follower || sec.accomplice) ? "保護 <b>" + esc(sec.thiefName || "大盜") + "</b>——指邊個都好，唔好指佢。"
         : "一指定早餐。諗清楚先指。")
       + '<br>已投 ' + vs.voted.length + " / " + vs.total + '</p></div>'
       + '<div class="votegrid">' + S.roster.filter(p => p.id !== S.myId).map(p =>
@@ -1843,7 +2006,7 @@ function renderResult(){
   const body = $("#result-body");
   if (!r){ body.innerHTML = '<p class="waitnote">開估緊…</p>'; return; }
   const myCard = r.players.find(p => p.id === S.myId);
-  const iWon = myCard ? (r.sleepyWin !== (myCard.role === "thief" || myCard.follower)) : null;
+  const iWon = myCard ? (r.sleepyWin !== (myCard.role === "thief" || myCard.follower || myCard.accomplice)) : null;
   const banner =
     '<div class="banner ' + (r.sleepyWin ? "sleepywin" : "thiefwin") + '">'
     + '<div style="font-size:52px;line-height:1">' + (r.sleepyWin ? "🎉🧀" : "😏🧀") + '</div>'
@@ -1854,13 +2017,16 @@ function renderResult(){
     + (r.followerNames.length
         ? '，仲俾 <b>' + esc(r.followerNames.join("、")) + '</b> 睇到，變咗跟隨者幫佢掩護。'
         : '，<b>冇人睇到</b>。')
+    + (r.accompliceName
+        ? '佢天光前揀咗 <b>' + esc(r.accompliceName) + '</b> 做共犯保佢。'
+        : '佢天光前冇揀到共犯，要自己一個捱。')
     + (r.sleepyWin ? ' 早餐有公義 ⚖️' : ' 嚿芝士永遠消失咗 🫥')
     + '</p></div>';
   const cards = '<div class="card"><h2>🐭 全部開估</h2><div class="revealgrid">'
     + r.players.map(p => {
-        const roleTxt = p.role === "thief" ? "🧀 芝士大盜" : p.follower ? "🤝 跟隨者" : "😴 瞓覺鼠";
-        const roleColor = p.role === "thief" ? "var(--red)" : p.follower ? "var(--pink)" : "var(--mint)";
-        return '<div class="rcard' + (p.role === "thief" ? " is-thief" : p.follower ? " is-follower" : "") + '">'
+        const roleTxt = p.role === "thief" ? "🧀 芝士大盜" : p.accomplice ? "🤝 共犯" : p.follower ? "🐾 跟隨者" : "😴 瞓覺鼠";
+        const roleColor = p.role === "thief" ? "var(--red)" : p.accomplice ? "var(--cheese2)" : p.follower ? "var(--pink)" : "var(--mint)";
+        return '<div class="rcard' + (p.role === "thief" ? " is-thief" : p.accomplice ? " is-accomplice" : p.follower ? " is-follower" : "") + '">'
           + '<div class="avatar">' + mouseSVG(p.slot, p.role === "thief" ? "sneaky" : "awake") + '</div>'
           + '<b>' + esc(p.name) + '</b>' + (p.id === S.myId ? ' <span style="color:var(--cheese)">（你）</span>' : '')
           + '<div class="rrole" style="color:' + roleColor + '">' + roleTxt + '</div>'
@@ -1907,12 +2073,14 @@ function onServerMsg(msg){
       S.chat = msg.chat || []; S.claims = msg.claims || {};
       S.secret = msg.secret || null; S.acked = msg.acked || [];
       S.result = msg.result || null; S.voteState = msg.voteState || null;
+      S.accompliceView = msg.accompliceView || null;
       S._pendingMyVote = msg.myVote || null;
       S._cupLifted = S.acked.includes(S.myId);
       S._lastHour = null;
       if (msg.phase === "lobby") enterLobby();
       else if (msg.phase === "secret"){ S.phase = "secret"; renderSecret(); }
       else if (msg.phase === "night"){ S.phase = "night"; S.nightView = msg.nightView; renderNight(); }
+      else if (msg.phase === "accomplice"){ S.phase = "accomplice"; renderAccomplice(true); }
       else if (msg.phase === "day") enterDay(msg.daySeconds || 60);
       else if (msg.phase === "vote") enterVote();
       else if (msg.phase === "result") enterResult();
@@ -1935,8 +2103,9 @@ function onServerMsg(msg){
       S.secret = msg.secret; S.acked = msg.acked || [];
       if (msg.roster) S.roster = msg.roster;
       if (msg.settings) S.settings = msg.settings;
-      S.claims = {}; S.result = null; S.voteState = null;
+      S.claims = {}; S.result = null; S.voteState = null; S.accompliceView = null;
       S._cupLifted = false; S._lastHour = null;
+      S._accNotified = false; S._accPicking = null; S._accDeadline = 0;
       renderSecret();
       return;
     case "acked":
@@ -1952,6 +2121,12 @@ function onServerMsg(msg){
       if (S.secret) S.secret.peek = { targetId: msg.targetId, targetName: msg.targetName, hour: msg.hour };
       if (msg.view) S.nightView = msg.view;
       renderNight();
+      return;
+    case "accomplicePhase":
+      S.phase = "accomplice";
+      S.accompliceView = msg.view;
+      if (msg.secret) S.secret = msg.secret;
+      renderAccomplice(true);
       return;
     case "day":
       if (msg.roster) S.roster = msg.roster;
@@ -1980,7 +2155,7 @@ function onServerMsg(msg){
     case "lobby":
       S.roster = msg.roster || S.roster;
       if (msg.settings) S.settings = msg.settings;
-      S.secret = null; S.result = null; S.claims = {}; S.voteState = null;
+      S.secret = null; S.result = null; S.claims = {}; S.voteState = null; S.accompliceView = null;
       enterLobby();
       return;
   }
