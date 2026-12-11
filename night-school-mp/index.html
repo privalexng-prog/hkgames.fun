@@ -503,7 +503,7 @@ body.touch #titleScreen .howto .kb-only{ display:none; }
       <button class="mpbtn primary hidden" id="mpStart">開始（入校）</button>
       <button class="mpbtn" id="mpLeave">離開</button>
     </div>
-    <div class="mpnote">房主開始前，所有加入者要先撳「準備」。<br>玩法：WASD 移動 · Shift 跑 · E 互動 · F 爆竹 · G 音樂盒 · 1–4 求救訊號<br>俾佢捉到唔會即刻完 — 隊友可以用一粒電池救返你。</div>
+    <div class="mpnote">房主開始前，所有加入者要先撳「準備」。<br>玩法：WASD 移動 · Shift 跑 · E 互動 · F 爆竹 · G 音樂盒 · 1–4 求救訊號<br>俾佢捉到唔會完 — 你會返返去課室門口重新嚟過；電池係電筒燃料，冇電會自動換新。</div>
   </div>
 
   <div id="mpOver" class="hidden">
@@ -1213,6 +1213,15 @@ function buildPickups(){
     { id:'bat_lib2', f:1, x:26, y:2,  kind:'battery',     name:'電池', taken:false, dormant:true },
     // Extended Cut pickups
     { id:'inhaler',  f:inhalerSpot[0], x:inhalerSpot[1], y:inhalerSpot[2], kind:'inhaler', name:'吸入器', taken:false },
+    // (patch 178: the 自私精 un-gate — Chung's spare keycard, on his desk
+    // in the security room (G/F, next to the CCTV desk at 13,20). His
+    // sister the prefect left the electrical-room keycard with him; this
+    // is the spare. Taking it opens the electrical room without the Ch2
+    // canteen rescue — but escaping that way is the selfish ending. The
+    // rescue itself stays available afterwards. NOTE: pickupItem had no
+    // 'keycard' case — the keycard was only ever granted directly by the
+    // rescue code — so the pickup case is added here too.)
+    { id:'sparekeycard', f:0, x:12, y:20, kind:'keycard', name:'後備匙卡', taken:false },
     { id:'fuse',     f:1, x:13, y:14, kind:'fuse',        name:'保險絲', taken:false },
     { id:'bat_lab',  f:1, x:12, y:15, kind:'battery',     name:'電池', taken:false },
     // Distraction items (single-use noise-makers): firecrackers in
@@ -1370,7 +1379,12 @@ const CHAPTER_CARDS = {
   5:{ title:'第五章 · 完 — 掛章．逃出', body:'大閘開咗一條罅，晨光漏入嚟。\n\n阿聰由保安室嗰邊跑到嚟，書包都未孭好：「喂——等埋我！」\n\n佢送你到閘口。着住校服，好似一個普通學生咁，企喺門檻入面嗰一步，冇再行前。\n「嗰道閘，我出唔到去。」佢笑咗笑，「你哋走啦。」\n\n你臨出閘嗰陣，瞄到 1/F 走廊塊黑板——唔知幾時，上面多咗一行字。唔係警告，唔係命令：\n\n「我醒返喇。呢度，我守得住。返屋企啦。」\n\n—— 第五章完 ——\n校鐘響起，時間又行前咗一格。\n\n《夜校》第一集 · 完' },
 };
 function completeChapter(n){
-  prog.chapter = n+1;
+  // (patch 163: there is no chapter 6 — see the header. Completing
+  // Ch5 set prog.chapter=6 and saved before the chapter card showed,
+  // so reloading mid-card resumed a "第 6 章" run with no ending.
+  // Chapter 5 is the last chapter; completing it keeps the chapter
+  // at 5, and the card's close still finishes the escape.)
+  prog.chapter = n>=5 ? 5 : n+1;
   if(n===1) prog.ch1Done = true;
   if(n===2){ prog.ch2Done = true; prog.liftOpen = true; }
   if(n===3){ prog.ch3Done = true; prog.freightOpen = true; }
@@ -1421,7 +1435,9 @@ function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:
   ladderOpen:false, ch4Done:false, cctv2Shown:false,
   hallRelocked:false, hallKeyGot:false, hallKeyUsed:false, gatePowered:false,
   photoRevealed:false, heFinale:false, doorBlock1:false, doorBlock2:false,
-  chungGateMsg:false, ch5Done:false }; }
+  chungGateMsg:false, ch5Done:false,
+  classphotoRead:false, pumpnoteRead:false, portraitRead:false,
+  congpowerShown:false, photoCoveredShown:false }; }
 inv = freshInv(); prog = freshProg();
 /* Failsafe (Ch4 step 24): a spare cracker in the entrance hall. */
 function ensureRescueSpare(){
@@ -1461,7 +1477,7 @@ function getObjective(){
   if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗部舊電話出嚟，執返佢';
   if(!prog.badgeGot) return '目標：洗手間最後一格 — 水箱後面（要有螺絲批）';
   // ---- Chapter 2: 禮堂 (steps 6–12) ----
-  if(!prog.cardGot) return inv.inhaler
+  if(!prog.cardGot && !inv.keycard) return inv.inhaler
     ? (prog.powerBoxDone ? '目標：飯堂 — 將吸入器俾返阿聰' : '目標：飯堂 — 開埋西翼電箱，先俾吸入器阿聰')
     : '目標：飯堂 — 幫阿聰搵返支吸入器（醫療櫃隔籬），開埋西翼電箱';
   if(!prog.elecUnlocked) return '目標：用匙卡開電機房門';
@@ -1493,7 +1509,11 @@ function getObjective(){
   if(!prog.piano2Solved) return '目標：舊音樂室 — 彈返第一章嗰首旋律，低音有另一隻手陪你，唔可以停';
   if(!prog.photoDone) return '目標：相片房 — 用 4 塊碎片砌返阿琳張相';
   if(!prog.chungFreed2){
-    if(inv.crackers>0 || inv.musicBox) return '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰';
+    // (patch 164: a deployed music box counts as a lure — see the
+    // header. With the box out on the floor and no crackers, the
+    // objective still said to go find a lure. The box already down
+    // IS the lure.)
+    if(inv.crackers>0 || inv.musicBox || musicBoxEnt) return '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰';
     const sp=ensureRescueSpare();
     if(sp) return '目標：大堂 — 執返串爆竹，引開保安室門口嗰個';
     return '目標：搵返爆竹或者音樂盒 — 引開保安室門口嗰個';
@@ -1600,7 +1620,10 @@ function snapshot(){
       hallKeyUsed:prog.hallKeyUsed, gatePowered:prog.gatePowered,
       photoRevealed:prog.photoRevealed, heFinale:prog.heFinale,
       doorBlock1:prog.doorBlock1, doorBlock2:prog.doorBlock2,
-      chungGateMsg:prog.chungGateMsg, ch5Done:prog.ch5Done },
+      chungGateMsg:prog.chungGateMsg, ch5Done:prog.ch5Done,
+      classphotoRead:prog.classphotoRead, pumpnoteRead:prog.pumpnoteRead,
+      portraitRead:prog.portraitRead,
+      congpowerShown:prog.congpowerShown, photoCoveredShown:prog.photoCoveredShown },
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
@@ -1802,23 +1825,45 @@ addEventListener('keydown', e=>{
     if((e.key.toLowerCase()==='e' || e.key==='Enter') && !e.repeat) sosDown();
     return;
   }
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen){
+    const w=__NSMP.puzzleOpen, k=e.key.toLowerCase();
+    if(w==='keypad' && (/^[0-9]$/.test(k) || k==='backspace' || k==='enter' || k==='escape')){ __NSMP.sendPuzzleKey('kp:'+e.key); return; }
+    if(w==='piano'){
+      const pi='asdfghjk'.indexOf(k);
+      if(pi>=0){ __NSMP.sendPuzzleKey('piano:'+pi); return; }
+      if(k==='escape'){ __NSMP.sendPuzzleKey('piano:Escape'); return; }
+    }
+    if(w==='bottles' && (/^[1-5]$/.test(k) || k==='escape')){ __NSMP.sendPuzzleKey(k==='escape'?'bottle:Escape':'bottle:'+k); return; }
+    return;
+  }
   if(state.mode==='keypad'){ keypadKey(e); return; }
   if(state.mode==='piano'){ pianoKey(e); return; }
   if(state.mode==='bottles'){ bottleKey(e); return; }
-  if(state.mapOpen){
+  if(state.mapOpen || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.guestMapOpen)){
     if(e.key==='Escape' || e.key.toLowerCase()==='m') closeMap();
     else if(e.key==='ArrowLeft') setMapFloor((state.mapFloor+4)%5);
     else if(e.key==='ArrowRight') setMapFloor((state.mapFloor+1)%5);
     return;
   }
-  if(e.key.toLowerCase()==='m' && state.mode==='playing'){ openMap(); return; }
+  if(e.key.toLowerCase()==='m' && (state.mode==='playing' || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play'))){ openMap(); return; }
   keys[e.key.toLowerCase()] = true;
   if(state.mode==='playing' && !e.repeat){
     if(e.key.toLowerCase()==='f') throwCracker();
     if(e.key.toLowerCase()==='g') deployMusicBox();
   }
-  if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
+  if(e.key.toLowerCase()==='p' && (state.mode==='playing' || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play'))) togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
+    if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play'){
+      // MP guest: E closes their own note, and is swallowed while a
+      // puzzle / pause / map is open — otherwise it would queue an
+      // interact behind the overlay (bugs 1 + 2). Puzzle keys are
+      // forwarded by patch 177, not by this branch. The _eConsumed flag
+      // tells mpBoot (which runs after this handler) not to latch the
+      // same E as an interact — the E that closes a note must not also
+      // pick up the item next to it.
+      if(__NSMP.noteOpen && __NSMP.noteOpen()){ __NSMP.closeGuestNote(); __NSMP._eConsumed=true; return; }
+      if(__NSMP.puzzleOpen || __NSMP.guestPaused || __NSMP.guestMapOpen) return;
+    }
     // Caught screen (patch 109): E (or Enter) retries, same as the
     // button — one clear action — and it must NOT queue an interact
     // that would fire on respawn.
@@ -1909,6 +1954,11 @@ function setupTouch(){
   }
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
+    if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play'){
+      if(__NSMP.noteOpen && __NSMP.noteOpen()){ __NSMP.closeGuestNote(); return; }
+      if(__NSMP.puzzleOpen==='sos'){ __NSMP.sendPuzzleKey('sos:down'); return; }
+      if(__NSMP.puzzleOpen || __NSMP.guestPaused || __NSMP.guestMapOpen) return;
+    }
     if(sosActive){ sosDown(); return; }
     // (patch 116: the touch E button never handled a catch — tapping E
     // after being caught did nothing. Same retry as the keyboard.)
@@ -1916,7 +1966,7 @@ function setupTouch(){
     if(state.mode==='note') closeNote();
     else if(crankActive()){ touchEHold=true; }
     else interactQueued=true; }, {passive:false});
-  function releaseE(){ touchEHold=false; if(sosActive) sosUp(); }
+  function releaseE(){ touchEHold=false; if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='sos'){ __NSMP.sendPuzzleKey('sos:up'); return; } if(sosActive) sosUp(); }
   btnE.addEventListener('touchend', e=>{ releaseE(); }, {passive:false});
   // (patch 142: cancel releases exactly like lift — see the header.
   // Without this, a cancelled E press left the hand-crank charging and
@@ -1937,7 +1987,8 @@ function setupTouch(){
   const wrap=document.getElementById('wrap');
   wrap.addEventListener('touchstart', e=>{
     if(joy.active) return; // (patch 137: the first finger owns the stick.)
-    if(state.mode!=='playing' || state.paused || state.mapOpen || state.rotatePaused) return;
+    if(state.mode!=='playing' && !(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play' && !__NSMP.guestFrozen())) return;
+    if(state.paused || state.mapOpen || state.rotatePaused) return;
     const t=e.changedTouches[0];
     const zr=zone.getBoundingClientRect(); // #touchUI = the visual viewport rect
     if(t.clientX > zr.left + zr.width/2) return; // right half: the buttons live here
@@ -1961,7 +2012,12 @@ function checkOrientation(){
   // Rotate prompt (patch 110): portrait pauses the game on ANY device,
   // not just touch phones — a desktop window in portrait squeezed the
   // 16:9 stage into a thin strip with displaced UI and no warning at all.
-  const rot = portrait && state.mode!=='title';
+  // (patch 159: the rotate prompt must not cover a screen the
+  // player has to tap — see the header. It sits at z-90, above the
+  // caught screen (z-80) and the ending screen (z-85); rotating to
+  // portrait after being caught covered the retry button. Caught and
+  // ended are not playing, so the prompt has nothing to pause there.)
+  const rot = portrait && state.mode!=='title' && state.mode!=='caught' && state.mode!=='ended';
   /* The rotate overlay must use the SAME condition as rotatePaused:
      toggling the class on portrait alone also showed it over the TITLE
      screen, where it covered the Start button — on a portrait phone the
@@ -2068,13 +2124,22 @@ function closeNote(){
 }
 noteOverlay.addEventListener('click', closeNote);
 function togglePause(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest'){
+    if(__NSMP.phase!=='play') return;
+    __NSMP.guestPaused=!__NSMP.guestPaused;
+    document.getElementById('pauseOverlay').classList.toggle('hidden', !__NSMP.guestPaused);
+    document.getElementById('btnRestart').classList.add('hidden');
+    if(!__NSMP.guestPaused) showToast('▶ 繼續', 900);
+    return;
+  }
   if(state.mode!=='playing' || state.mapOpen) return;
   state.paused=!state.paused;
   document.getElementById('pauseOverlay').classList.toggle('hidden', !state.paused);
   if(!state.paused) showToast('▶ 繼續', 900);
 }
-document.getElementById('btnResume').addEventListener('click', ()=>{ if(state.paused) togglePause(); });
+document.getElementById('btnResume').addEventListener('click', ()=>{ if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest'){ if(__NSMP.guestPaused) togglePause(); } else if(state.paused) togglePause(); });
 document.getElementById('btnRestart').addEventListener('click', ()=>{
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest') return; // MP guests have no restart (button hidden)
   // Restart from the last milestone (patch 106): the same state as
   // dying and retrying — back to the classroom, chain progress kept.
   document.getElementById('pauseOverlay').classList.add('hidden');
@@ -2086,6 +2151,7 @@ document.getElementById('btnRestart').addEventListener('click', ()=>{
   showToast('由上個存檔點重新開始', 2000);
 });
 document.getElementById('btnQuitTitle').addEventListener('click', ()=>{
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest'){ mpCleanupToTitle(); return; }
   document.getElementById('pauseOverlay').classList.add('hidden');
   state.paused=false;
   gotoTitle();
@@ -2124,7 +2190,7 @@ function objectiveTarget(){
     return { f:1, x:36, y:1 }; }
   if(!prog.badgeGot) return { f:1, x:36, y:19 };                 // 最後一格 · 班長章
   // ---- Chapter 2: 禮堂 (steps 6–12) ----
-  if(!prog.cardGot){
+  if(!prog.cardGot && !inv.keycard){
     if(!prog.powerBoxDone) return { f:0, x:1, y:4 };            // 西翼電箱
     if(!inv.inhaler){
       const inh=PICKUPS.find(p=>p.id==='inhaler');
@@ -2145,6 +2211,11 @@ function objectiveTarget(){
   if(!prog.escortDone) return { f:0, x:28, y:8 };               // 最近儲物櫃
   if(player.hidden && player.hiddenLocker)
     return { f:player.hiddenLocker.f, x:player.hiddenLocker.x, y:player.hiddenLocker.y }; // 你匿緊嗰個櫃 — 出返嚟先
+  // (patch 160: the blackboard step — see the header. With the escort
+  // done but Ch2 not yet complete the objective names the blackboard,
+  // but the pin fell through to the Ch3 B1-stairs branch. Point at
+  // the hall locker, where the player just came out of hiding.)
+  if(prog.escortDone && !prog.ch2Done) return { f:0, x:28, y:8 };
   // ---- Chapter 3: 地庫 (steps 13–18) ----
   if(!prog.b1Entered) return { f:0, x:2, y:10 };                // B1 樓梯（G/F 西邊）
   if(!prog.pumpSolved) return prog.pumpMain ? { f:3, x:35, y:18 } : { f:3, x:30, y:15 }; // 排水掣 / 主水掣
@@ -2169,7 +2240,8 @@ function objectiveTarget(){
   if(!prog.piano2Solved) return { f:4, x:3, y:14 };             // 舊音樂室鋼琴
   if(!prog.photoDone) return { f:4, x:27, y:14 };               // 相片房 · 阿琳張相
   if(!prog.chungFreed2){
-    if(inv.crackers===0 && !inv.musicBox){
+    // (patch 164: see the header — a deployed music box counts.)
+    if(inv.crackers===0 && !inv.musicBox && !musicBoxEnt){
       const c3=PICKUPS.find(p=>p.id==='cracker3');
       if(c3 && !c3.taken) return { f:c3.f, x:c3.x, y:c3.y };    // 舊音樂室 · 爆竹
       const mb=PICKUPS.find(p=>p.id==='musicbox');
@@ -2190,6 +2262,16 @@ function objectiveTarget(){
   return { f:0, x:33, y:20 };                                   // 禮堂班相（第五章）
 }
 function openMap(){
+  if(window.__NSMP && __NSMP.engine){
+    if(__NSMP.role==='guest'){ if(__NSMP.guestMapOpen) return; __NSMP.guestMapOpen=true; }
+    else if(state.mapOpen) return;
+    initAudio();
+    state.mapOpen=true;
+    state.mapFloor=player.f;
+    mapOverlay.classList.remove('hidden');
+    drawMap();
+    return;
+  }
   if(state.mode!=='playing' || state.mapOpen) return;
   initAudio();
   state.mapOpen=true;
@@ -2200,13 +2282,20 @@ function openMap(){
   drawMap();
 }
 function closeMap(){
+  if(window.__NSMP && __NSMP.engine){
+    if(__NSMP.role==='guest'){ if(!__NSMP.guestMapOpen) return; __NSMP.guestMapOpen=false; }
+    else if(!state.mapOpen) return;
+    state.mapOpen=false;
+    mapOverlay.classList.add('hidden');
+    return;
+  }
   if(!state.mapOpen) return;
   state.mapOpen=false;
   state.paused=!!state._mapWasPaused;
   mapOverlay.classList.add('hidden');
 }
 function setMapFloor(f){
-  if(!state.mapOpen) return;
+  if(!state.mapOpen && !(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.guestMapOpen)) return;
   state.mapFloor=f; drawMap();
 }
 document.getElementById('btnMap').addEventListener('click', ()=>{
@@ -2372,26 +2461,46 @@ function rejoinPatrol(){
 
 /* ---------------- keypad (desk drawer + safe) ---------------- */
 let kpCtx=null, kpBuf='';
+function mpPuzzleOpened(which){
+  if(!(window.__NSMP && __NSMP.engine)) return;
+  const actor=__NSMP.swapPid;
+  if(actor){
+    if(__NSMP.puzzleFor && __NSMP.puzzleFor!==actor) privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'});
+    __NSMP.puzzleFor=actor; __NSMP.puzzleOpen=which;
+    privMsg(actor, {kind:'puzzle-open', which, buf:kpBuf, prog:pianoProg, bprog:bottleProg, idx:sosIdx, duet:piano2Mode, ctx:kpCtx});
+  } else if(__NSMP.puzzleFor){
+    privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'});
+    __NSMP.puzzleFor=null; __NSMP.puzzleOpen=null;
+  }
+}
+function mpPuzzleClosed(){
+  if(!(window.__NSMP && __NSMP.engine)) return;
+  if(__NSMP.puzzleFor){ privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'}); __NSMP.puzzleFor=null; __NSMP.puzzleOpen=null; }
+}
 function openKeypad(ctxName){
-  if(window.__NSMP && __NSMP.swapPid){ __NSMP.swapUIBlocked(); return; }
   kpCtx=ctxName; kpBuf=''; state.mode='keypad';
   document.getElementById('kpTitle').textContent =
     ctxName==='desk' ? '教師枱抽屜 — 密碼鎖' : '校務處保險箱 — 密碼鎖';
   updateKpDisplay();
   document.getElementById('keypadOverlay').classList.remove('hidden');
+  mpPuzzleOpened('keypad');
 }
 function closeKeypad(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='keypad'){ __NSMP.sendPuzzleKey('kp:Escape'); return; }
   document.getElementById('keypadOverlay').classList.add('hidden');
   if(state.mode==='keypad') state.mode='playing';
+  mpPuzzleClosed();
 }
 function updateKpDisplay(){
   document.getElementById('kpDisplay').textContent =
     kpBuf ? '●'.repeat(kpBuf.length) : '— — — —';
 }
 function kpPress(d){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='keypad'){ __NSMP.sendPuzzleKey('kp:'+d); return; }
   if(kpBuf.length<6){ kpBuf+=d; blip(880,0.05,'square',0.06); updateKpDisplay(); }
 }
 function kpSubmit(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='keypad'){ __NSMP.sendPuzzleKey('kp:Enter'); return; }
   const want = kpCtx==='desk' ? RUN.deskCode : RUN.safeCode;
   if(kpBuf===want){
     const ctxName=kpCtx; closeKeypad();
@@ -2412,6 +2521,7 @@ function keypadKey(e){
 document.querySelectorAll('.kpbtn').forEach(b=>{
   b.addEventListener('click', ()=>{
     const d=b.dataset.d;
+    if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='keypad'){ __NSMP.sendPuzzleKey(d==='C' ? 'kp:Backspace' : d==='OK' ? 'kp:Enter' : 'kp:'+d); return; }
     if(d==='C'){ kpBuf=''; updateKpDisplay(); }
     else if(d==='OK') kpSubmit();
     else kpPress(d);
@@ -2445,13 +2555,15 @@ function buildPianoKeys(){
   });
 }
 function openPiano(){
-  if(window.__NSMP && __NSMP.swapPid){ __NSMP.swapUIBlocked(); return; }
   pianoProg=0; state.mode='piano'; updatePianoUI();
   document.getElementById('pianoOverlay').classList.remove('hidden');
+  mpPuzzleOpened('piano');
 }
 function closePiano(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='piano'){ __NSMP.sendPuzzleKey('piano:Escape'); return; }
   document.getElementById('pianoOverlay').classList.add('hidden');
   if(state.mode==='piano') state.mode='playing';
+  mpPuzzleClosed();
   if(piano2Mode){
     // Leaving the old piano breaks the duet — progress resets.
     if(!prog.piano2Solved && pianoProg>0) showToast('你離開咗部琴——二重奏斷咗，要由頭彈過。', 3000);
@@ -2470,6 +2582,7 @@ function updatePianoUI(){
       : '照住彈 — 彈錯會好大聲…');
 }
 function pressPianoNote(i){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='piano'){ __NSMP.sendPuzzleKey('piano:'+i); return; }
   if(state.mode!=='piano') return;
   if(piano2Mode){
     // Old music room duet: the same run melody, with a second hand
@@ -2544,13 +2657,15 @@ buildPianoKeys();
 let bottleProg=0;
 const BOTTLE_COLS=['#a33327','#2e7d4f','#31517d','#7a6a2f','#5a3b7a'];
 function openBottles(){
-  if(window.__NSMP && __NSMP.swapPid){ __NSMP.swapUIBlocked(); return; }
   bottleProg=0; state.mode='bottles'; buildBottleRow();
   document.getElementById('bottleOverlay').classList.remove('hidden');
+  mpPuzzleOpened('bottles');
 }
 function closeBottles(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='bottles'){ __NSMP.sendPuzzleKey('bottle:Escape'); return; }
   document.getElementById('bottleOverlay').classList.add('hidden');
   if(state.mode==='bottles') state.mode='playing';
+  mpPuzzleClosed();
 }
 function buildBottleRow(){
   const row=document.getElementById('bottleRow');
@@ -2566,6 +2681,7 @@ function buildBottleRow(){
   });
 }
 function pressBottle(slot){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='bottles'){ __NSMP.sendPuzzleKey('bottle:'+slot); return; }
   if(state.mode!=='bottles') return;
   const num=RUN.bottleNums[slot];
   blip(300+num*60,0.12,'square',0.07);
@@ -2601,14 +2717,16 @@ document.getElementById('bottleClose').addEventListener('click', closeBottles);
 const SOS_SEQ=[0,0,0, 1,1,1, 0,0,0];
 let sosActive=false, sosIdx=0, sosPressT=0;
 function openSOS(){
-  if(window.__NSMP && __NSMP.swapPid){ __NSMP.swapUIBlocked(); return; }
   sosActive=true; sosIdx=0; sosPressT=0;
   document.getElementById('sosOverlay').classList.remove('hidden');
   updateSOSUI();
+  mpPuzzleOpened('sos');
 }
 function closeSOS(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='sos'){ __NSMP.sendPuzzleKey('sos:close'); return; }
   sosActive=false; sosPressT=0;
   document.getElementById('sosOverlay').classList.add('hidden');
+  mpPuzzleClosed();
 }
 function updateSOSUI(){
   const el=document.getElementById('sosPattern');
@@ -2620,11 +2738,13 @@ function updateSOSUI(){
   }).join(' ');
 }
 function sosDown(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='sos'){ __NSMP.sendPuzzleKey('sos:down'); return; }
   if(!sosActive || sosPressT) return;
   sosPressT=performance.now();
   blip(1200,0.05,'sine',0.05);
 }
 function sosUp(){
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.puzzleOpen==='sos'){ __NSMP.sendPuzzleKey('sos:up'); return; }
   if(!sosActive || !sosPressT) return;
   const held=(performance.now()-sosPressT)/1000;
   sosPressT=0;
@@ -2663,6 +2783,14 @@ function triggerFinale(){
 }
 function finishEscape(kind){
   if(window.__NSMP && __NSMP.engine){ __NSMP.spFinish(kind); return; }
+  // (patch 178: the 自私精 ending — escaping without the Ch2 canteen
+  // rescue (prog.cardGot) is the selfish ending, badge or no badge.
+  // The funnel lives here so both escape paths hit it: doEscape's
+  // direct call AND the Ch5 chapter card's callback, which calls
+  // finishEscape('true') directly. The SOS 'rescue' ending passes
+  // through unchanged. In MP, finishEscape is bypassed (spFinish),
+  // so the same rule is encoded in mpEscapeKind() in mp.js.)
+  if((kind==='true' || kind==='normal') && !prog.cardGot) kind='selfish';
   state.ending = kind;
   state.mode='ended';
   clearSave();
@@ -2695,6 +2823,9 @@ function showEnding(){
   } else if(state.ending==='rescue'){
     t.textContent='救 援 · 天 光';
     b.textContent='泛光燈熄咗嗰陣，樓下傳嚟警車聲，仲有權叔把聲。\n阿聰俾消防員包住條毛氈，坐喺救護車邊，冇事。\n你回頭望學校——天台門後面，紅色裙角一閃，就唔見咗。\n\n佢放你走嘅。呢一點，你好肯定。';
+  } else if(state.ending==='selfish'){
+    t.textContent='自 私 精';
+    b.textContent='你衝出大閘，跑到街口先敢回頭。\n\n你一個人出咗嚟。\n\n阿聰仲喺飯堂枱底，縮埋一舊。你見過佢嗰個樣——但你拎住佢家姐留低嘅後備匙卡，開咗電機房門，一路行到大閘，冇返過頭。\n\n學校黑沉沉咁企喺雨入面。走廊盡頭，好似有人望住你。\n\n你出咗嚟。但你知，今晚你唔係贏咗——你只係走先咗。';
   } else {
     t.textContent='你 逃 出 咗';
     b.textContent='你衝出大閘，跑到街口先敢回頭。\n學校黑沉沉咁企喺雨入面，咩都睇唔到。\n\n但你總覺得，走廊盡頭，仲有人望住你。\n禮堂張班相……同嗰枚班長章，你始終冇搞清楚。';
@@ -2703,6 +2834,7 @@ function showEnding(){
     '⏱ '+fmtTime(state.survived)+' · 📝 字條 '+prog.notes.size+'/'+loreTotal()
     +(state.ending==='true'?' · 🎖 真結局':'')
     +(state.ending==='rescue'?' · 🆘 天台結局':'')
+    +(state.ending==='selfish'?' · 💔 自私精':'')
     +(gameMode==='hard'?' · 🔴 HARD':'')
     +(justUnlocked?' · 🔓 困難模式解鎖！':'');
   document.getElementById('endOverlay').classList.remove('hidden');
@@ -2777,6 +2909,7 @@ const STING = {
   normal:'返到屋企，部手機成晚捱到 0%，臨天光自己熄咗。\n你冇理佢，瞓到朝早。\n\n你㩒著部電話——佢自己著返。電量：0%。\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，\n影住你企喺度嘅背脊。\n\n相底下，得一行字：\n「佢唔係唯一一個。」',
   true:'返到屋企，你沖咗個涼，瞓到唔知時。\n半夜，部電話震咗一下。\n\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚 1/F 嘅走廊，影住你企喺度嘅背影。\n\n相入面，你後面好近嘅地方，企住一個人。\n\n佢塊面，對住鏡頭。',
   rescue:'警車聲遠遠傳嚟。權叔企喺對面街，\n仰頭望住天台，塊面白晒。\n\n佢第一句唔係問你點解喺度。\n佢話：「十幾年冇人上到嚟喇……」\n停咗一停，先講埋下半句：\n\n「佢放你走咋。」',
+  selfish:'返到屋企，你沖咗個涼，瞓到唔知時。\n半夜，部電話震咗一下。\n\n一個訊息。冇寄件人，冇號碼。\n得一張相：今晚飯堂，\n枱底縮埋一個人。\n\n相入面，佢抬起頭，望住鏡頭。\n\n佢塊面，你認得。',
   shared:'1999 年嘅班相入面，\n企喺最後排嗰個——\n唔係學生。',
 };
 const stingOverlay=document.getElementById('stingOverlay');
@@ -2930,7 +3063,13 @@ function nearestInteractable(){
     else if(t===T.GATE) consider(x,y,{kind:'gate',label: inv.gateKey?'開大閘 — 走！':'大閘（鎖住）'});
     else if(t===T.DOOR_LOCKED){
       const d=lockedDoorAt(player.f,x,y);
-      if(d) consider(x,y,{kind:'lockeddoor',door:d,label: inv[d.key]?'開'+d.label:d.label+'（鎖住）'});
+      if(d){
+        // (patch 147: the relocked hall doors need the back-door key —
+        // label from the key that actually opens the door right now,
+        // not from the brass key the player still holds. See header.)
+        const effKey = (d.flag==='hallUnlocked' && prog.hallRelocked && !prog.hallKeyUsed) ? 'hallKey' : d.key;
+        consider(x,y,{kind:'lockeddoor',door:d,label: inv[effKey]?'開'+d.label:d.label+'（鎖住）'});
+      }
     }
     else if(t===T.DOOR){
       // Open doors (patch 118): no key needed, but no prompt either —
@@ -2957,43 +3096,43 @@ function nearestInteractable(){
 function propInteractable(p){
   switch(p.kind){
     case 'desk': return prog.deskOpen ? null : {kind:'desk', label:'開教師枱抽屜'}; // opened drawers stop prompting (patch 104)
-    case 'classphoto': return {kind:'classphoto', label:'睇班相'};
-    case 'shelf': return {kind:'shelf', cls:p.cls,
-      label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'};
-    case 'cabinet': return {kind:'cabinet', label: prog.cabinetOpened?'還書櫃（已開）':'開還書櫃'};
-    case 'instcab': return {kind:'instcab', label: prog.pianoSolved?(inv.brassKey?'樂器櫃（已空）':'拎黃銅鎖匙'):'樂器櫃（鎖住）'};
-    case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
-    case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':(prog.fuseInstalled?'開保險箱':'保險箱（冇電）')};
+    case 'classphoto': return prog.classphotoRead ? null : {kind:'classphoto', label:'睇班相'}; // (patch 176: one-time — see the header.)
+    case 'shelf': if(prog.booksShelved>=3) return null; return {kind:'shelf', cls:p.cls,
+      label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'}; // (patch 176: all books shelved stops prompting.)
+    case 'cabinet': return prog.cabinetOpened ? null : {kind:'cabinet', label: prog.booksShelved>=3?'開還書櫃':'還書櫃（鎖住 — '+prog.booksShelved+'/3）'}; // (patch 162: label shows the shelved count while locked — see the header. Patch 176: opened stops prompting.)
+    case 'instcab': return (prog.pianoSolved && inv.brassKey) ? null : {kind:'instcab', label: prog.pianoSolved?'拎黃銅鎖匙':'樂器櫃（鎖住）'}; // (patch 176: empty stops prompting.)
+    case 'piano': return prog.pianoSolved ? null : {kind:'piano', label:'彈鋼琴'}; // (patch 176: solved stops prompting.)
+    case 'safe': return prog.safeOpened ? null : {kind:'safe', label: prog.fuseInstalled?'開保險箱':'保險箱（冇電）'}; // (patch 176: opened stops prompting.)
     case 'lift': return {kind:'lift', label: prog.liftOpen?(prog.chapter>=4?'搭升降機':'升降機（3/F 仲封住）'):'禮堂後台升降機（冇電）'};
-    case 'piano2': return {kind:'piano2', label: prog.piano2Solved?'舊鋼琴（已彈啱）':'彈舊鋼琴（唔可以停）'};
-    case 'lamphoto': return {kind:'lamphoto', label: prog.photoDone?'阿琳張相（砌好咗）':(inv.fragments>=4?'砌返阿琳張相':'砌返阿琳張相（碎片 '+inv.fragments+'/4）')};
+    case 'piano2': return prog.piano2Solved ? null : {kind:'piano2', label:'彈舊鋼琴（唔可以停）'}; // (patch 176: solved stops prompting.)
+    case 'lamphoto': return prog.photoDone ? null : {kind:'lamphoto', label: inv.fragments>=4?'砌返阿琳張相':'砌返阿琳張相（碎片 '+inv.fragments+'/4）'}; // (patch 176: done stops prompting.)
     case 'ladder': return {kind:'ladder', label: prog.ladderOpen?'行維修梯':'維修梯（鎖住）'};
-    case 'powerbox': return {kind:'powerbox', label: prog.powerBoxDone?'西翼電箱（已開）':'開西翼電箱'};
-    case 'portrait': return {kind:'portrait', label:'舊校長肖像畫'};
-    case 'chart': return {kind:'chart', label: prog.chartRead?'後台企位表（已睇）':'睇後台企位表'};
-    case 'cctv': return {kind:'cctv', label: prog.cardGot?'保安室 CCTV（阿聰睇緊）':'保安室 CCTV'};
-    case 'valveMain': return {kind:'valveMain', label: prog.pumpMain?'主水掣（已開）':'開主水掣'};
-    case 'valveDrain': return {kind:'valveDrain', label: prog.pumpDrain?'排水掣（已開）':'開排水掣'};
-    case 'pumpnote': return {kind:'pumpnote', label:'睇泵房守則'};
-    case 'photo1972': return {kind:'photo1972', label: prog.photo1972?'1972 班相（已睇）':'睇 1972 年班相'};
-    case 'photo1985': return {kind:'photo1985', label: prog.photo1985?'1985 班相（已睇）':'睇 1985 年班相'};
-    case 'photo1999': return {kind:'photo1999', label: prog.photo1999?'1999 班相（已睇）':'睇 1999 年班相'};
-    case 'tapeplayer': return {kind:'tapeplayer', label: prog.tapePlayed?'舊錄音機（播完）':(inv.tape?'播陳婆婆錄音帶':'舊錄音機（冇帶）')};
-    case 'blackboard': return {kind:'blackboard', label: prog.blackboardRead?'黑板（寫滿字）':'睇黑板'};
-    case 'irondoor': return {kind:'irondoor', label:'鎖死鐵門'};
+    case 'powerbox': return prog.powerBoxDone ? null : {kind:'powerbox', label:'開西翼電箱'}; // (patch 176: done stops prompting.)
+    case 'portrait': return prog.portraitRead ? null : {kind:'portrait', label:'舊校長肖像畫'}; // (patch 176: one-time. 'portrait' is not in LORE_NOTES, so it needs its own flag — readNote does not register it.)
+    case 'chart': return prog.chartRead ? null : {kind:'chart', label:'睇後台企位表'}; // (patch 176: read stops prompting. The hint survives in the objective text.)
+    case 'cctv': if(!prog.cardGot) return {kind:'cctv', label:'保安室 CCTV'}; if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return prog.cctvMet ? null : {kind:'cctv', label:'保安室 CCTV'}; // (patch 176: the note is one-time; the rescue branch stays promptable.)
+    case 'valveMain': return prog.pumpMain ? null : {kind:'valveMain', label:'開主水掣'}; // (patch 176: done stops prompting.)
+    case 'valveDrain': return prog.pumpDrain ? null : {kind:'valveDrain', label:'開排水掣'}; // (patch 176: done stops prompting.)
+    case 'pumpnote': return prog.pumpnoteRead ? null : {kind:'pumpnote', label:'睇泵房守則'}; // (patch 176: one-time.)
+    case 'photo1972': return prog.photo1972 ? null : {kind:'photo1972', label:'睇 1972 年班相'}; // (patch 176: one-time.)
+    case 'photo1985': return prog.photo1985 ? null : {kind:'photo1985', label:'睇 1985 年班相'}; // (patch 176: one-time.)
+    case 'photo1999': return prog.photo1999 ? null : {kind:'photo1999', label:'睇 1999 年班相'}; // (patch 176: one-time.)
+    case 'tapeplayer': return prog.tapePlayed ? null : {kind:'tapeplayer', label: inv.tape?'播陳婆婆錄音帶':'舊錄音機（冇帶）'}; // (patch 176: played stops prompting.)
+    case 'blackboard': return prog.blackboardRead ? null : {kind:'blackboard', label:'睇黑板'}; // (patch 176: read stops prompting.)
+    case 'irondoor': return prog.ironDoorMet ? null : {kind:'irondoor', label:'鎖死鐵門'}; // (patch 176: one-time.)
     case 'freightlift': return {kind:'freightlift', label: prog.freightOpen?'搭地庫貨𨋢':'地庫貨𨋢（冇電）'};
-    case 'photo': return {kind:'photo', label: prog.chapter<5?'1999 班相（冚住紅布）':(prog.badgeHung?'1999 班相（班長章掛返好）':'1999 班相')};
-    case 'masterswitch': return {kind:'masterswitch', label: prog.gatePowered?'禮堂總掣（已開）':'禮堂總掣 — 外閘開關'};
-    case 'memorial': return {kind:'memorial', label:'睇紀念角'};
-    case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
+    case 'photo': if(prog.chapter<5) return prog.photoCoveredShown ? null : {kind:'photo', label:'1999 班相（冚住紅布）'}; if(prog.badgeHung) return prog.notes.has('photoafter') ? null : {kind:'photo', label:'1999 班相（班長章掛返好）'}; return {kind:'photo', label:'1999 班相'}; // (patch 176: the covered note and the after-note are one-time; the Ch5 reveal stays promptable until the badge goes up.)
+    case 'masterswitch': return prog.gatePowered ? null : {kind:'masterswitch', label:'禮堂總掣 — 外閘開關'}; // (patch 176: done stops prompting.)
+    case 'memorial': return prog.notes.has('memorial') ? null : {kind:'memorial', label:'睇紀念角'}; // (patch 176: lore note, one-time.)
+    case 'cistern': return prog.badgeGot ? null : {kind:'cistern', label:'擰開水箱蓋'}; // (patch 176: empty stops prompting.)
     case 'cubicle': return {kind:'cubicle', label:'廁格'};
-    case 'cong': return {kind:'cong', label: prog.cardGot?'阿聰（去咗保安室）':(inv.inhaler?'俾吸入器阿聰':'阿聰（枱底有人）')};
+    case 'cong': if(prog.cardGot) return null; if(inv.inhaler && !prog.powerBoxDone) return prog.congpowerShown ? null : {kind:'cong', label:'阿聰（先開西翼電箱）'}; if(inv.inhaler) return {kind:'cong', label:'俾吸入器阿聰'}; return prog.congMet ? null : {kind:'cong', label:'阿聰（枱底有人）'}; // (patch 162: no handover is promised until the power box is done — see the header. Patch 176: the rescue is done and both notes are one-time.)
     case 'clinic': return {kind:'clinic', label:'醫療櫃'};
-    case 'fusebox': return {kind:'fusebox', label: prog.fuseInstalled?'電掣箱（已裝保險絲）':(inv.fuse?'裝保險絲':'電掣箱')};
-    case 'lever': return {kind:'lever', label: prog.floodPowered?'泛光燈電閘（已通電）':'拉泛光燈電閘'};
-    case 'labbench': return {kind:'labbench', label: prog.bottlesSolved?'實驗枱（已排好）':'排試劑瓶'};
+    case 'fusebox': return prog.fuseInstalled ? null : {kind:'fusebox', label: inv.fuse?'裝保險絲':'電掣箱'}; // (patch 176: done stops prompting.)
+    case 'lever': return prog.floodPowered ? null : {kind:'lever', label:'拉泛光燈電閘'}; // (patch 176: done stops prompting.)
+    case 'labbench': return prog.bottlesSolved ? null : {kind:'labbench', label:'排試劑瓶'}; // (patch 176: solved stops prompting.)
     case 'phone': return {kind:'phone', label:'睇琳嘅舊手機'};
-    case 'floodlight': return {kind:'floodlight', label: prog.floodPowered?'泛光燈（打 SOS）':'泛光燈'};
+    case 'floodlight': return {kind:'floodlight', label: !prog.floodPowered?'泛光燈':(state.finale?'泛光燈（打 SOS）':'泛光燈（未係時候）')}; // (patch 162: SOS is only promised in the finale — see the header.)
   }
   return {kind:p.kind, label:p.label};
 }
@@ -3033,6 +3172,8 @@ function pickupItem(p){
       sndUnlock(); saveGame();
       showToast('獲得：禮堂後門鎖匙 🗝 — 校務處枱面，壓住一張字條：「後門嗰把，唔該。」',3200);
       break;
+    case 'keycard': inv.keycard=true;
+      showToast('獲得：後備匙卡 🪪 — 阿聰枱頭，佢家姐留低嘅電機房匙卡',2800); break;
     case 'tape': inv.tape=true;
       showToast('獲得：陳婆婆錄音帶 📼 — 舊飯堂廚房嗰部錄音機，應該播到',3200); break;
     case 'fragment': inv.fragments++;
@@ -3042,7 +3183,6 @@ function pickupItem(p){
   saveGame();
 }
 function doInteract(){
-  if(window.__NSMP && __NSMP.engine && __NSMP.reviveCheck()) return;
   if(player.hidden){ exitLocker(); return; }
   // Use the prompt on screen (patch 103) — it is the action the player
   // was told E would do. Fall back to a fresh scan if it went stale.
@@ -3097,7 +3237,7 @@ function doInteract(){
       if(prog.deskOpen) showToast('教師枱抽屜 — 鎖匙已經拎咗');
       else openKeypad('desk');
       break;
-    case 'classphoto': showNote(classphotoNote()); break;
+    case 'classphoto': prog.classphotoRead=true; saveGame(); showNote(classphotoNote()); break;
     case 'shelf': {
       const idx=inv.books.indexOf(it.cls);
       if(idx>=0){
@@ -3171,7 +3311,7 @@ function doInteract(){
         showToast('阿聰去咗保安室睇 CCTV——對講機聯絡，佢話：「你行邊，我都望到。」',2800);
       } else if(inv.inhaler && !prog.powerBoxDone){
         // Step 6: the rescue is one run — inhaler AND the west-wing power box.
-        showNote(NOTES.congpower);
+        prog.congpowerShown=true; saveGame(); showNote(NOTES.congpower);
       } else if(inv.inhaler){
         inv.inhaler=false; prog.cardGot=true; inv.keycard=true; inv.walkie=true;
         sndPickup(); saveGame();
@@ -3234,7 +3374,7 @@ function doInteract(){
       else { prog.powerBoxDone=true; sndUnlock(); saveGame();
         showToast('西翼電箱開咗——飯堂啲燈閃咗一下。阿聰嗰邊，應該收到風喇。',3000); }
       break;
-    case 'portrait': readNote('portrait'); break;
+    case 'portrait': prog.portraitRead=true; saveGame(); readNote('portrait'); break;
     case 'chart':
       if(prog.chartRead) showToast('企位表——第 4 排中間嗰塊地板，鬆咗');
       else {
@@ -3245,7 +3385,10 @@ function doInteract(){
       }
       break;
     case 'cctv':
-      if(!prog.cardGot){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
+      // (patch 178: the Ch4 freeing needs a keycard, not the rescue
+      // itself — a player who took the spare card can still free Ah Chung
+      // in Ch4, so skipping the Ch2 rescue never soft-locks the run.)
+      if(!prog.cardGot && !inv.keycard){ sndRattle(); showToast('保安室 CCTV——個 mon 黑晒，冇人睇住。',2600); }
       else if(prog.chungTrapped2 && !prog.chungFreed2){
         // Step 24 (rescue): he is standing outside the security room.
         // Lure him away with a firecracker (or the music box) first.
@@ -3275,7 +3418,7 @@ function doInteract(){
         showToast('排水掣開咗——檔案室門口啲積水，慢慢退走……入得去喇。',3400);
       }
       break;
-    case 'pumpnote': readNote('pumpnote'); break;
+    case 'pumpnote': prog.pumpnoteRead=true; saveGame(); readNote('pumpnote'); break;
     case 'photo1972': case 'photo1985': case 'photo1999': {
       const key = it.kind;
       prog[key]=true;
@@ -3321,7 +3464,7 @@ function doInteract(){
     case 'photo':
       // Ch2 rule: the hall photo stays covered by the red cloth — visible,
       // not touchable. The reveal (and the badge) belong to Chapter 5.
-      if(prog.chapter<5){ showNote(NOTES.photocovered); break; }
+      if(prog.chapter<5){ prog.photoCoveredShown=true; saveGame(); showNote(NOTES.photocovered); break; }
       if(prog.badgeHung){ readNote('photoafter'); break; }
       // Chapter 5: the reveal — 41 positions, 40 faces — then the
       // badge goes back onto its hook, and she wakes.
@@ -3372,7 +3515,8 @@ function tryUnlockDoor(door){
   if(door.needProg){
     // puzzle-gated door (lab prep room): opens only once its flag is set
     if(prog[door.needProg]){
-      MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
+      for(const d2 of LOCKED_DOORS) if(d2.flag===door.flag) MAPS[d2.f][d2.y*MW+d2.x]=T.DOOR;
+      prog[door.flag]=true;
       sndUnlock(); saveGame();
       showToast('咔嚓 — '+door.label+'開咗 🔓', 2600);
     } else {
@@ -3382,7 +3526,9 @@ function tryUnlockDoor(door){
     return;
   }
   if(inv[door.key]){
-    MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
+    // (patch 145: convert every door on this flag — see the header.)
+    for(const d2 of LOCKED_DOORS) if(d2.flag===door.flag) MAPS[d2.f][d2.y*MW+d2.x]=T.DOOR;
+    prog[door.flag]=true;
     sndUnlock(); saveGame();
     showToast('咔嚓 — '+door.label+'開咗 🔓 細聲啲…', 3000);
   } else {
@@ -3404,6 +3550,12 @@ function enterLocker(it){
 }
 function exitLocker(){
   player.hidden=false; player.hiddenLocker=null;
+  // (patch 157: a head start on the way out — see the header. She
+  // stares at the locker from the stand tile the player steps onto,
+  // so exiting while she stared was a catch within ~1s. Two seconds
+  // of grace — the window the catch checks already respect — lets
+  // the player get clear; she still chases once it lapses.)
+  state.graceT=Math.max(state.graceT||0, 2);
   noiseHit(0.05,0.12,900);
   // Step 12: out of the locker, the blackboard has a message for you.
   if(prog.chapter===2 && prog.escortDone && !prog.ch2Done) showBlackboard();
@@ -3436,7 +3588,9 @@ function checkStairs(ent, isPlayer){
 
 /* ---------------- player update ---------------- */
 function updatePlayer(dt){
-  if(window.__NSMP && __NSMP.engine && __NSMP.hostDowned()){ __NSMP.crawlHost(dt); return; }
+  if(window.__NSMP && __NSMP.engine && (state.mode!=='playing' || state.mapOpen)){
+    player.moving=false; player.running=false; currentPrompt=null; return;
+  }
   if(paActive){ // PA set-piece: stand still and listen
     player.moving=false; player.running=false;
     if(interactQueued){ interactQueued=false; advancePA(); }
@@ -3446,7 +3600,7 @@ function updatePlayer(dt){
     player.moving=false; player.running=false; currentPrompt=null;
     return;
   }
-  if(liftRideT>0){ // step 19: the lift ride — stand still, the doors are shut
+  if(liftRideT>0 && !(window.__NSMP && __NSMP.engine && __NSMP.liftRider && __NSMP.liftRider!==__NSMP.pid)){ // step 19: the lift ride — stand still, the doors are shut (MP: only the rider freezes)
     player.moving=false; player.running=false; currentPrompt=null;
     if(interactQueued) interactQueued=false;
     return;
@@ -3471,6 +3625,7 @@ function updatePlayer(dt){
     else player.dir = dy>0?'down':'up';
     const sp = player.running?player.speedRun:player.speedWalk;
     const yBefore = player.y;
+    const xBefore = player.x;
     let hit = moveEntity(player, dx*sp*dt, dy*sp*dt, true);
     if(hit && dy!==0 && player.y===yBefore){
       // Doorway assist: the vertical step was jammed against the wall
@@ -3488,6 +3643,24 @@ function updatePlayer(dt){
           if(Math.abs(player.x-cx) < TILE/2+6){
             player.x = cx;
             hit = moveEntity(player, 0, dy*sp*dt, true);
+            break;
+          }
+        }
+      }
+    }
+    // (patch 146: the mirror image — a jammed HORIZONTAL step into an
+    // east–west doorway. The column is where the leading edge would
+    // land AFTER the step; slide onto the door's centre row and retry,
+    // exactly as the vertical case does above.)
+    if(hit && dx!==0 && player.x===xBefore){
+      const col = Math.floor((player.x + (dx>0 ? P_HALF_W : -P_HALF_W) + dx*sp*dt) / TILE);
+      const tr = Math.floor(player.y / TILE);
+      for(let dty=tr-1; dty<=tr+1; dty++){
+        if(tileAt(player.f, col, dty)===T.DOOR){
+          const cy=(dty+0.5)*TILE;
+          if(Math.abs(player.y-cy) < TILE/2+6){
+            player.y = cy;
+            hit = moveEntity(player, dx*sp*dt, 0, true);
             break;
           }
         }
@@ -3960,7 +4133,12 @@ function followPath(dt, speed){
   const dx=txp-ghost.x, dy=typ-ghost.y, d=Math.hypot(dx,dy);
   if(d<4){ ghost.pathI++; return ghost.pathI>=ghost.path.length; }
   const vx=dx/d, vy=dy/d;
-  ghost.x+=vx*speed*dt; ghost.y+=vy*speed*dt;
+  // (patch 152: clamp the step to the remaining distance — see the
+  // header. An unclamped step overshoots the node at low frame rates
+  // and oscillates around it forever, never arriving.)
+  const _step=Math.min(speed*dt, d);
+  ghost.x+=vx*_step; ghost.y+=vy*_step;
+  if(_step>=d){ ghost.pathI++; return ghost.pathI>=ghost.path.length; }
   if(Math.abs(vx)>Math.abs(vy)) ghost.dir = vx>0?'right':'left';
   else ghost.dir = vy>0?'down':'up';
   return false;
@@ -3974,6 +4152,9 @@ function updateGhost(dt){
   if((state.graceT||0)>0 && !inClassroom) state.graceT-=dt; // respawn grace ticks down
   if(ghost.mode==='gone') return; // true-ending path: she has left
   if(ghost.mode==='sighting'){ ghost.hover += dt*2; return; } // Ch1 beat: she only watches
+  // (patch 151: a wait-at-door target only lives while she is chasing —
+  // any other mode drops it. See the header.)
+  if(ghost.mode!=='chase') ghost._waitTarget=null;
   if(paActive) return; // PA set-piece: she freezes mid-patrol — nobody is caught during the announcement
   ghost.hover += dt*2;
   // Watchdog: if she ever ends up on a tile she cannot path from
@@ -4032,7 +4213,7 @@ function updateGhost(dt){
       break;
     }
     case 'chase': {
-      if(sees){ ghost.loseT=0; ghost.lastSeen={f:player.f,x:player.x,y:player.y}; }
+      if(sees){ ghost.loseT=0; ghost.lastSeen={f:player.f,x:player.x,y:player.y}; ghost._waitTarget=null; }
       else ghost.loseT+=dt;
       ghost.repath-=dt;
       if(ghost.repath<=0 && ghost.lastSeen){
@@ -4044,21 +4225,40 @@ function updateGhost(dt){
           // (patch 119: the old test compared lastSeen.x in PIXELS
           // against 29 TILES, so it almost always picked the toilets
           // door even when the player was in the closet. Tile units.)
-          const door = Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12};
-          // (patch 119: wait one tile OUT in the corridor, not ON the
-          // door — standing on the door tile caught the player the
-          // instant they stepped out, with no chance to react.)
-          const wait = {x:door.x, y:door.y-1};
-          if(walkableGhost(ghost.f, wait.x, wait.y)) setGhostPath(wait.x, wait.y, ghost.f);
-          else setGhostPath(door.x, door.y, ghost.f);
+          // (patch 150: room-mapped wait door + corridor-side wait
+          // tile — see the header.)
+          const _lsTx = Math.floor(ghost.lastSeen.x/TILE), _lsTy = Math.floor(ghost.lastSeen.y/TILE);
+          const _lsRoom = roomAt(ghost.lastSeen.f, _lsTx, _lsTy);
+          const _roomDoor = _lsRoom ? { '4A 課室':{x:6,y:8}, '洗手間':{x:33,y:12}, '校工儲物室':{x:19,y:12} }[_lsRoom.zh] : null;
+          const door = _roomDoor || (Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12});
+          let _wait = null;
+          for(const _c of [{x:door.x,y:door.y-1},{x:door.x,y:door.y+1},{x:door.x-1,y:door.y},{x:door.x+1,y:door.y}]){
+            if(walkableGhost(ghost.f, _c.x, _c.y) && !ghostBanned(ghost.f, _c.x, _c.y)){ _wait = _c; break; }
+          }
+          if(_wait){ setGhostPath(_wait.x, _wait.y, ghost.f); ghost._waitTarget = _wait; }
         }
       }
       const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
+      // (patch 154: face the wait — see the header. Arriving at a
+      // wait-at-door target left her facing the corridor direction
+      // she arrived in, so a player slipping out could pass unseen.
+      // On arrival, face lastSeen so the stakeout watches the door.)
+      if(chased && ghost._waitTarget && ghost.lastSeen){
+        const _wdx = ghost.lastSeen.x-ghost.x, _wdy = ghost.lastSeen.y-ghost.y;
+        if(Math.abs(_wdx)>Math.abs(_wdy)) ghost.dir = _wdx>0?'right':'left';
+        else ghost.dir = _wdy>0?'down':'up';
+      }
       // Close the last gap (patch 114): the path ends at the player's
       // tile centre, up to ~34px from a player in the tile corner — so
       // she used to hover there forever, looking stuck, while the catch
       // needs <26px. Seen + path done => walk straight at the player.
-      if(chased && sees && !player.hidden && ghost.f===player.f){
+      // (patch 153: only steer onto a tile she can stand on — see the
+      // header. Steering straight at the player ignored walkableGhost,
+      // so in Ch2+ she walked into a banned safe room and caught the
+      // player inside it. A player in a banned room now gets the
+      // wait-at-door stakeout instead.)
+      const _pt = tileOf(player);
+      if(chased && sees && !player.hidden && ghost.f===player.f && walkableGhost(player.f, _pt.tx, _pt.ty)){
         const dd=Math.hypot(player.x-ghost.x, player.y-ghost.y);
         if(dd>=26){
           const sp=state.finale?GS.finaleChase:GS.chase;
@@ -4066,7 +4266,10 @@ function updateGhost(dt){
           ghost.y+=(player.y-ghost.y)/dd*sp*dt;
         }
       }
-      if(ghost.loseT>3){
+      // (patch 151: don't give up the wait — while she is en route
+      // to (or holding) a wait-at-door target, the 3s loseT timeout
+      // must not flip her to investigate. See the header.)
+      if(ghost.loseT>3 && !ghost._waitTarget){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
       }
@@ -4145,6 +4348,12 @@ function updateGhost(dt){
       break;
     }
   }
+  // (patch 149: any-mode catch net — see the header. A ghost that
+  // overlaps the player catches them, whatever mode she is in.)
+  if(state.mode!=='caught' && !player.hidden && (state.graceT||0)<=0
+    && ghost.f===player.f && ghost.mode!=='gone' && ghost.mode!=='sighting'
+    && ghost.mode!=='escort'
+    && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26) onCaught();
   // heartbeat audio scales with proximity
   if(AC && !muted && ghost.f===player.f && state.mode==='playing'){
     const d=distTiles(ghost,player);
@@ -4195,6 +4404,7 @@ function doRetryFromCaught(){
   lastRoom=null;
   state.mode='playing';
   showToast(retryMsg, 3200);
+  checkOrientation(); // (patch 159: re-evaluate the rotate prompt now that play resumes — if the phone is still portrait, the prompt must come back and pause the game again.)
 }
 document.getElementById('btnRetry').addEventListener('click', doRetryFromCaught);
 // (patch 136: the whole caught screen retries, not just the button —
@@ -5301,7 +5511,7 @@ function render(){
   }
   /* ---- interaction prompt: highlight + floating "E — name" label,
      drawn over the darkness so it is always readable ---- */
-  if(currentPrompt && state.mode==='playing'){
+  if(currentPrompt && (state.mode==='playing' || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play'))){
     const txp=currentPrompt.x*TILE-camX, typ=currentPrompt.y*TILE-camY;
     ctx.strokeStyle='rgba(255,233,168,'+(0.5+0.3*Math.sin(state.time*5))+')';
     ctx.lineWidth=2;
@@ -5328,7 +5538,7 @@ function render(){
   // Nearby interactables (patch 105): a faint gold edge on every usable
   // thing within ~3 tiles, so the player can see what is interactive
   // without sweeping the room tile by tile.
-  if(state.mode==='playing'){
+  if(state.mode==='playing' || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play')){
     const px0=Math.floor(player.x/TILE), py0=Math.floor(player.y/TILE);
     const mark=(x,y)=>{
       if(currentPrompt && currentPrompt.x===x && currentPrompt.y===y) return;
@@ -5562,8 +5772,12 @@ function completeEscort(){
   saveGame();
   showToast('櫃門外面，腳步聲停咗。佢企喺櫃前面，擋住門口——擋住外面嗰個。',3600);
 }
-function showBlackboard(){
-  if(prog.blackboardShown || prog.ch2Done) return;
+function showBlackboard(force){
+  // (patch 161: the force flag is for the reload orphan — see the
+  // header. showBlackboard is normally called once, from exitLocker;
+  // a reload while the note is open leaves blackboardShown set with
+  // Ch2 uncompleted and nothing left to re-trigger it.)
+  if(!force && (prog.blackboardShown || prog.ch2Done)) return;
   prog.blackboardShown=true; prog.hallBlackout=false;
   saveGame();
   showNote(NOTES.blackboard, ()=>completeChapter(2));
@@ -5571,6 +5785,14 @@ function showBlackboard(){
 function updateCh2(dt){
   if(!prog.mannequinTurned) turnedMann=-1;
   if(prog.chapter!==2) return;
+  // (patch 161: reload orphan — see the header. The blackboard note's
+  // close is what completes Ch2, and the save taken when the note
+  // opened already records blackboardShown. Reloading mid-note left
+  // the run in Ch2 with the objective naming the blackboard and no
+  // way to see it again — a soft-lock. Re-show the note; its close
+  // still completes the chapter.)
+  if(prog.escortDone && !prog.ch2Done && prog.blackboardShown
+     && state.mode==='playing' && !player.hidden && !paActive) showBlackboard(true);
   // Step 7: first sighting of HIM — fuse in hand, on the G/F corridor.
   if(!prog.heCh2Done && inv.fuse && player.f===0 && !HE.active && !player.hidden
      && state.mode==='playing' && !paActive){
@@ -5621,6 +5843,15 @@ function crankActive(){
     && !state.mapOpen && !player.hidden && !paActive && !sosActive;
 }
 function updateCh3(dt){
+  // (patch 165: reload orphan — see the header. The B101 blackboard
+  // note's close is what completes Ch3, and the save taken when the
+  // note opened already records blackboardRead. Reloading mid-note
+  // left the run in Ch3 with the chapter uncompletable — the freight
+  // lift never opened and Ch4 stayed shut. Re-show the note; its
+  // close still completes the chapter.)
+  if(prog.chapter===3 && prog.blackboardRead && !prog.ch3Done
+     && state.mode==='playing' && !player.hidden && !paActive)
+    showNote(NOTES.blackboard3, ()=>completeChapter(3));
   // Step 13: first step onto B1.
   if(player.f===3 && !prog.b1Entered){
     prog.b1Entered=true; saveGame();
@@ -5645,7 +5876,11 @@ function updateCh3(dt){
       prog.kitSeen=true; saveGame();
       showToast('走廊嗰邊……企住一個人影。佢半邊身，仲喺一幅相入面。唔好掂佢。',3600);
     }
-    if(d < 30){
+    // (patch 158: the drain radius was 30px in a 3-tile corridor —
+    // see the header. One tile off the centre line passed 48px away
+    // and never triggered him, so the crank beat could be sidestepped.
+    // 1.2 tiles covers the corridor's full height with a margin.)
+    if(d < 1.2*TILE){
       // Touched him: the phone dies on the spot.
       battery=0; prog.kitDrained=true; KIT.active=false; crankT=0; crankToasted=false;
       state._warnedBattery=true; // the drain toast explains it — no second warning
@@ -5700,6 +5935,7 @@ let liftRideT = 0, liftBlackout = false;
 let piano2Mode = false, piano2T = 0;
 function startLiftRide(){
   liftRideT = 0.001; liftBlackout = false;
+  if(window.__NSMP && __NSMP.engine) __NSMP.liftRider = __NSMP.swapPid || __NSMP.pid;
   showToast('升降機門閂上……「叮」一聲，向上行。', 2600);
 }
 function hePatrolList(){
@@ -5753,10 +5989,10 @@ function reassemblePhoto(){
   });
 }
 function openPiano2(){
-  if(window.__NSMP && __NSMP.swapPid){ __NSMP.swapUIBlocked(); return; }
   piano2Mode = true; pianoProg = 0; piano2T = 0;
   state.mode = 'piano'; updatePianoUI();
   document.getElementById('pianoOverlay').classList.remove('hidden');
+  mpPuzzleOpened('piano');
 }
 function bassHand(){
   // The second hand on the bass side: a low note + the lowest key flashes.
@@ -5893,6 +6129,13 @@ function finaleAnchor(){
 }
 function updateHeFinale(dt){
   heDrainActive = heLitNow();
+  // (patch 156: check the door blocks BEFORE the held-time early
+  // return — see the header. They only ran at the end of this
+  // function, after the heldT return, so during the 9s photo hold —
+  // exactly when the player runs through both trigger zones — they
+  // never fired. The blocks set heldT when they fire, so checking
+  // early is how the extensions were meant to chain.)
+  checkDoorBlocks();
   if(HE.heldT > 0){ // the photo holds him — or Lam holds a door
     HE.heldT -= dt;
     HE.gaze = Math.max(0, HE.gaze - dt*2);
@@ -5936,9 +6179,14 @@ function updateHeFinale(dt){
     const pt = tileOf(player);
     const ht = { x:Math.floor(HE.x/TILE), y:Math.floor(HE.y/TILE) };
     if(dd < 7 && losClear(player.f, pt.tx, pt.ty, ht.x, ht.y)){
-      const fv = player.dir==='up' ? [0,-1] : player.dir==='left' ? [-1,0] : player.dir==='right' ? [1,0] : [0,1];
-      if(fv[0]*(HE.x-player.x) + fv[1]*(HE.y-player.y) > 0 || (dd < 2 && !player.moving)) HE.gaze += dt;
-      else HE.gaze = Math.max(0, HE.gaze - dt*2);
+      // (patch 155: the finale gaze no longer needs the player to
+      // face him — see the header. The facing rule meant anyone who
+      // kept moving away never built gaze at all, and HE (128 px/s,
+      // slower than the player's walk) could never take them. Now any
+      // clear sight line inside 7 tiles builds the stare — walking
+      // away is caught in ~3s, sprinting away still breaks range in
+      // time, and breaking sight still clears it twice as fast.)
+      HE.gaze += dt;
       if(HE.gaze > 0.8 && !HE._gazeWarned){
         HE._gazeWarned = true;
         showToast('佢望住你——唔可以俾佢睇清你塊面！跑，唔好停！', 3000);
@@ -5959,8 +6207,8 @@ function checkDoorBlocks(){
   const pt = tileOf(player);
   // Block 1: the hall doors — she holds the hall side as you slip out.
   if(!prog.doorBlock1 && pt.ty<=11 && pt.tx>=20 && pt.tx<=38){
-    prog.doorBlock1=true; HE.heldT=4.5; HE.gaze=0;
-    lamStu.active=true; lamStu.f=0; lamStu.x=28.5*TILE; lamStu.y=12.6*TILE; lamStu.t=5;
+    prog.doorBlock1=true; HE.heldT=Math.max(HE.heldT, 4.5); HE.gaze=0;
+    lamStu.active=true; lamStu.f=0; lamStu.x=24.5*TILE; lamStu.y=12.6*TILE; lamStu.t=5;
     blip(330,0.5,'sine',0.10);
     showToast('「走！」——佢企喺禮堂門口，撐住門框，擋住後面嗰個。着住校服，好似一個普通學生咁。', 3800);
     saveGame();
@@ -5968,7 +6216,7 @@ function checkDoorBlocks(){
   }
   // Block 2: the last doorway before the gate.
   if(prog.doorBlock1 && !prog.doorBlock2 && pt.ty>=15 && pt.tx>=1 && pt.tx<=14){
-    prog.doorBlock2=true; HE.heldT=4.5; HE.gaze=0;
+    prog.doorBlock2=true; HE.heldT=Math.max(HE.heldT, 4.5); HE.gaze=0;
     lamStu.active=true; lamStu.f=0; lamStu.x=8.5*TILE; lamStu.y=14.6*TILE; lamStu.t=5;
     blip(330,0.5,'sine',0.10);
     showToast('佢又擋咗喺門口——今次，係大閘之前嗰道門。「行啦！唔好回頭！」', 3600);
@@ -5976,6 +6224,14 @@ function checkDoorBlocks(){
   }
 }
 function updateCh5(dt){
+  // (patch 168: reload orphan — see the header. The hang-badge note's
+  // close starts the HE finale, and the save taken when the badge
+  // went up already records badgeHung. Reloading mid-note left the
+  // run with the badge hung and the finale never started — HE never
+  // appeared. Restart the finale here, with Chung's radio message,
+  // as the note's close would have done.)
+  if(prog.chapter===5 && prog.badgeHung && !prog.heFinale && !prog.ch5Done
+     && state.mode==='playing' && !player.hidden && !paActive){ chungMsgT = 7; startHeFinale(); }
   if(lamStu.t > 0){ lamStu.t -= dt; if(lamStu.t<=0) lamStu.active=false; }
   if(chungMsgT > 0){
     chungMsgT -= dt;
@@ -6000,6 +6256,23 @@ function drawLamStu(){
 }
 
 function updateCh4(dt){
+  // (patch 166: reload orphan — see the header. The cong2 note's
+  // close is what completes Ch4, and the save taken at the rescue
+  // already records chungFreed2. Reloading mid-note left the run in
+  // Ch4 with Ah Chung freed and the chapter uncompletable — the hall
+  // never re-locked and Ch5 never opened. Re-show the note; its
+  // close still completes the chapter.)
+  if(prog.chapter===4 && prog.chungFreed2 && !prog.ch4Done
+     && state.mode==='playing' && !player.hidden && !paActive)
+    readNote('cong2', ()=>completeChapter(4));
+  // (patch 167: reload orphan — see the header. The photo chain's
+  // callbacks set wallFell, lamSpoke, chungTrapped2 and ladderOpen;
+  // reloading mid-chain left photoDone set with the beats lost and
+  // the photo room refusing to re-trigger — the ladder never opened
+  // and the rescue could never start. Re-run the reassembly; its
+  // steps are idempotent and the chain replays to completion.)
+  if(prog.chapter===4 && prog.photoDone && !prog.chungTrapped2
+     && state.mode==='playing' && !player.hidden && !paActive) reassemblePhoto();
   // Step 19: the scripted lift ride.
   if(liftRideT > 0){
     liftRideT += dt;
@@ -6010,18 +6283,23 @@ function updateCh4(dt){
       ghost.f = 0; ghost.x = 20.5*TILE; ghost.y = 14.5*TILE;
       ghost.mode = 'sighting'; ghost.path = []; ghost.trail = [];
       sndSting();
-      showToast('「啪」——升降機入面啲燈熄晒。門外面，企住一個好高嘅身影……但門口，有人頂住道門，唔俾佢入嚟。', 4200);
+      if(window.__NSMP && __NSMP.engine && __NSMP.liftRider) toastActor(__NSMP.liftRider, '「啪」——升降機入面啲燈熄晒。門外面，企住一個好高嘅身影……但門口，有人頂住道門，唔俾佢入嚟。', 4200);
+      else showToast('「啪」——升降機入面啲燈熄晒。門外面，企住一個好高嘅身影……但門口，有人頂住道門，唔俾佢入嚟。', 4200);
     }
     if(liftRideT >= 4.5){
       liftRideT = 0; liftBlackout = false;
       despawnHe(true);
       ghost.f = 0; ghost.x = 33.5*TILE; ghost.y = 16.5*TILE;
       ghost.mode = 'patrol'; ghost.wpIndex = 0; ghost._enRoute = false; ghost.path = [];
-      player.f = 4; player.x = 20.5*TILE; player.y = 14.5*TILE;
-      lastRoom = null;
+      const _riderPid = (window.__NSMP && __NSMP.engine) ? __NSMP.liftRider : null;
+      const _rider = (_riderPid && _riderPid!==__NSMP.pid) ? __NSMP.ents[_riderPid] : player;
+      if(_rider){ _rider.f = 4; _rider.x = 20.5*TILE; _rider.y = 14.5*TILE; }
+      if(_rider===player) lastRoom = null;
       prog.liftRideDone = true; prog.ch4Entered = true;
       sndUnlock(); saveGame();
-      showToast('「叮」——3/F。上面黑過下面好多，空氣有陣舊味。', 3200);
+      if(_riderPid) toastActor(_riderPid, '「叮」——3/F。上面黑過下面好多，空氣有陣舊味。', 3200);
+      else showToast('「叮」——3/F。上面黑過下面好多，空氣有陣舊味。', 3200);
+      if(window.__NSMP && __NSMP.engine) __NSMP.liftRider = null;
       if(gameMode==='hard') hePatrolStart(); // hard: he is already upgraded
     }
     return;
@@ -6066,11 +6344,15 @@ function update(dt){
   updateGhost(dt);
 }
 let lastTs=0;
+function worldLiveMode(){
+  return state.mode==='playing' || (window.__NSMP && __NSMP.engine
+    && (state.mode==='note' || state.mode==='keypad' || state.mode==='piano' || state.mode==='bottles'));
+}
 function frame(ts){
   requestAnimationFrame(frame);
   const dt=Math.min(0.05, lastTs? (ts-lastTs)/1000 : 0.016);
   lastTs=ts;
-  if(state.mode==='playing' && !state.paused && !state.rotatePaused){
+  if(worldLiveMode() && !state.paused && !state.rotatePaused){
     state.time+=dt;
     // School clock (patch 107): the clock must visibly tick inside a
     // chapter, not sit frozen at 23:47 — 1 game-minute per 60s of play,
@@ -6099,8 +6381,8 @@ function frame(ts){
   render();
   if(window.__NSMP && __NSMP.active) __NSMP.tick(dt);
   if(window.__NSMP && __NSMP.active) __NSMP.postRender();
-  if(state.mapOpen) drawMap(); // keep the marker blinking / pin pulsing
-  btnEEl.classList.toggle('glow', !!currentPrompt && state.mode==='playing');
+  if(state.mapOpen || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.guestMapOpen)) drawMap(); // keep the marker blinking / pin pulsing
+  btnEEl.classList.toggle('glow', !!currentPrompt && (state.mode==='playing' || (window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP.phase==='play')));
   btnCrackerEl.style.opacity = inv.crackers>0 ? '1' : '0.35';
   btnBoxEl.style.opacity = inv.musicBox ? '1' : '0.35';
 }
@@ -6166,9 +6448,14 @@ requestAnimationFrame(frame);
    snapshots (players + ghost/HE + the SP world snapshot on change + map
    tile diffs). Guests render the synced SP world with the SP renderer and
    predict their own movement (Water Polo interpolation for remotes).
-   Phase 3: Lam + HE hunt every player; a catch DOWNS a player (crawl, no
-   torch) — a teammate revives them with one spare battery; all-down ends
-   the run. Ghost/HE speeds scale gently with party size.
+   Phase 3: Lam + HE hunt every player; a catch RESPAWNS that player at
+   the classroom spawn (shared key items + story progress kept, personal
+   consumables follow the SP checkpoint rules) — the old downed/revive
+   flow was removed at the players' request (bugs 4). Ghost/HE speeds
+   scale gently with party size. Reading, maps, pauses and puzzles are
+   per-player: the host runs the real puzzle for whoever is at the keys
+   and mirrors it to them (bug 3), the world stays live while anyone
+   reads (bug 2), and a guest's map/pause is local (bug 1).
    Phase 4: the full 5-chapter chain, co-op variants (piano duet needs a
    partner at the keys, Ch4 rescue lure can be a teammate's cracker), MP
    endings matrix (true / normal / rescue / solo / caught).
@@ -6196,6 +6483,13 @@ const NSMP = {
   time:0, worldHash:'', mapSent:null, partySig:'', objText:'',
   swapPid:null, _sv:null, hostDown:false,
   pings:{}, _worldInit:false, _duetToast:0, _chungWatch:'',
+  // Per-player UI state (bugs 1-3): a guest's map/pause/note/puzzle and
+  // the host's pause are local, never shared. puzzleFor is the pid
+  // currently operating a puzzle on the host; puzzleOpen is its kind
+  // ('keypad'|'piano'|'bottles'|'sos'). liftRider is the pid on the
+  // first lift ride (patch 175). hostPaused mirrors the host's pause.
+  guestPaused:false, guestMapOpen:false, hostPaused:false,
+  puzzleFor:null, puzzleOpen:null, liftRider:null, _batLow:false,
 };
 window.__NSMP = NSMP;
 const mpEl = id => document.getElementById(id);
@@ -6203,7 +6497,6 @@ function mpMySlot(){ const me=NSMP.roster.find(p=>p.pid===NSMP.pid); return me? 
 function mpPlayerName(pid){ const p=NSMP.roster.find(q=>q.pid===pid); return p? p.name : '同學'; }
 function mpEntOf(pid){ return pid===NSMP.pid && NSMP.role==='host' ? player : (pid===NSMP.pid ? player : NSMP.ents[pid]); }
 function mpHostEntOf(pid){ return pid===NSMP.pid ? player : NSMP.ents[pid]; }
-function mpIsDown(pid){ const s=NSMP.pstat[pid]; return !!(s && s.down); }
 function mpIsEscaped(pid){ const s=NSMP.pstat[pid]; return !!(s && s.esc); }
 function mpEsc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 NSMP.partyMul=function(){
@@ -6250,12 +6543,6 @@ NSMP.swapNote=function(id){
 NSMP.swapNoteObj=function(note){
   privMsg(NSMP.swapPid, { kind:'note', id:'', title:(note&&note.title)||'', body:(note&&note.body)||'' });
 };
-NSMP.swapUIBlocked=function(){
-  privToast(NSMP.swapPid, '呢個機關要房主親手操作 — 嗌房主過嚟幫手！', 2800);
-  NSMP._swapBypass=true;
-  try{ showToast('「'+mpPlayerName(NSMP.swapPid)+'」想用機關（密碼鎖/鋼琴類要房主操作）', 2400); }
-  finally{ NSMP._swapBypass=false; }
-};
 /* Consumable pickups (cracker / music box / battery) are PERSONAL in MP:
    one copy per player per spot; they never enter the shared SP inventory. */
 NSMP.pickupFilter=function(p){
@@ -6270,35 +6557,18 @@ NSMP.pickupFilter=function(p){
   mi.looted.add(key);
   if(kind==='cracker'){ mi.crackers++; toastActor(pid, '獲得：爆竹 🧨（個人 · 共 '+mi.crackers+' 串）— 撳 F 掟出引開佢'); }
   if(kind==='musicbox'){ mi.musicBox=true; toastActor(pid, '獲得：音樂盒 🎵（個人物品）— 撳 G 放低'); }
-  if(kind==='battery'){ mi.batteries++; toastActor(pid, '獲得：電池 🔋（個人 · 共 '+mi.batteries+' 粒 · 用嚟救隊友）'); }
+  if(kind==='battery'){ mi.batteries++; toastActor(pid, '獲得：電池 🔋（個人 · 共 '+mi.batteries+' 粒 · 電筒冇電會自動換新）'); }
   sndPickup();
   return true;
 };
-/* Revive has priority over every other interact (host direct + guest swap). */
-NSMP.reviveCheck=function(){
-  if(!NSMP.engine || NSMP.phase!=='play') return false;
-  const actor=NSMP.swapPid || NSMP.pid;
-  if(mpIsDown(actor) || mpIsEscaped(actor)) return false;
-  for(const r of NSMP.roster){
-    if(r.pid===actor || !r.conn) continue;
-    if(!mpIsDown(r.pid) || mpIsEscaped(r.pid)) continue;
-    const e=mpHostEntOf(r.pid); if(!e || e.f!==player.f) continue;
-    if(Math.hypot(e.x-player.x, e.y-player.y) < 1.7*TILE){
-      const mi=NSMP.mpInv[actor];
-      if(mi && mi.batteries>0){ mi.batteries--; mpRevive(r.pid, actor); }
-      else toastActor(actor, '冇電池 — 救唔到！去搵粒電池先 🔋', 2600);
-      return true;
-    }
-  }
-  return false;
-};
-NSMP.hostDowned=function(){ return NSMP.engine && NSMP.phase==='play' && mpIsDown(NSMP.pid); };
-NSMP.crawlHost=function(dt){
-  const inp=mpReadInput();
-  mpStepEnt(player, inp, dt);
-  checkStairs(player, true);
-};
-NSMP.spCaught=function(){ mpDownPlayer(NSMP.pid, 'ghost'); };
+/* A catch respawns the player at the classroom spawn (bug 4) — the
+   downed/revive-with-battery flow was removed. Shared key items and
+   story progress are untouched (they live in the shared prog/inv);
+   personal consumables follow the SP checkpoint rules (patch 133):
+   a Ch1 catch tops personal crackers up to 1 if the player has none,
+   and the host's torch is restored to the last milestone's charge
+   (floored at the 12% co-op floor). The run never ends on a catch. */
+NSMP.spCaught=function(){ mpRespawnPlayer(NSMP.pid, 'ghost'); };
 NSMP.gateAttempt=function(pid, via, spKind){
   if(!NSMP.engine || NSMP.phase!=='play' || NSMP.endingBusy) return;
   if(mpIsEscaped(pid)) return;
@@ -6332,57 +6602,102 @@ function mpSwapOut(ent){
   NSMP.swapPid=null; NSMP._sv=null;
 }
 
-/* ---------------- downed / revive / endings ---------------- */
-function mpDownPlayer(pid, cause){
+/* ---------------- respawn / endings (bug 4: no downed state) ---------------- */
+/* A killed player respawns at their classroom spawn slot (the SP
+   equivalent — SP respawn is always the classroom via resetWorld).
+   Shared key items + story progress are kept; personal consumables
+   follow the SP checkpoint rules (patch 133). Any overlay the player
+   had open is cleared WITHOUT running its close callback — a catch
+   must not complete a chapter or fire a story beat. If the player was
+   operating (or riding) something shared, that is closed/cancelled too.
+   Batteries are torch fuel now (auto-swap), not a revive currency. */
+function mpRespawnPlayer(pid, cause){
   if(!NSMP.engine || NSMP.phase!=='play') return;
-  if(mpIsDown(pid) || mpIsEscaped(pid)) return;
-  NSMP.pstat[pid]=NSMP.pstat[pid]||{}; NSMP.pstat[pid].down=true;
-  const e=mpHostEntOf(pid);
-  if(e){ e.hidden=false; e.hiddenLocker=null; }
+  if(mpIsEscaped(pid)) return;
+  const slot=(NSMP.roster.find(r=>r.pid===pid)||{}).slot || 0;
+  const sp=MP_SPAWNS[slot%MP_SPAWNS.length] || MP_SPAWNS[0];
+  const grace= prog.chapter===1 ? 8 : 6;   // SP patches 100/130: 8s Ch1, 6s elsewhere
+  const mi=NSMP.mpInv[pid];
+  if(mi && prog.chapter===1 && mi.crackers<=0) mi.crackers=1;   // Ch1 cracker top-up
   if(pid===NSMP.pid){
     player.hidden=false; player.hiddenLocker=null;
-    player.speedWalk=42; player.speedRun=42; battery=0;
+    player.speedWalk=150; player.speedRun=225;
+    player.f=1; player.x=(sp[0]+0.5)*TILE; player.y=(sp[1]+0.5)*TILE; player.dir='down';
+    // Host torch: restore the last milestone's charge (SP checkpoint rule),
+    // floored at the 12% co-op floor. (The 25% mercy of patch 133 never
+    // triggers in MP — mpHostTick already floors the torch at 12%.)
+    if(milestoneSnap && typeof milestoneSnap.battery==='number')
+      battery=Math.max(milestoneSnap.battery, 12);
+    state.graceT=grace;
+    mpClearPlayerOverlays(pid);
+    if(NSMP.liftRider===pid){ liftRideT=0; liftBlackout=false; NSMP.liftRider=null; }
     mpStateBanner();
   } else {
-    if(e){ e.speedWalk=42; e.speedRun=42; }
-    privMsg(pid, { kind:'downed' });
+    const e=NSMP.ents[pid];
+    if(e){
+      e.hidden=false; e.hiddenLocker=null;
+      e.speedWalk=150; e.speedRun=225; e.gaze=0;
+      e.f=1; e.x=(sp[0]+0.5)*TILE; e.y=(sp[1]+0.5)*TILE; e.dir='down';
+      e.graceT=grace;   // per-ent grace, ticked in mpHostTick, respected by mpGhostLayer
+    }
+    mpClearPlayerOverlays(pid);
+    if(NSMP.liftRider===pid){ liftRideT=0; liftBlackout=false; NSMP.liftRider=null; }
+    privMsg(pid, { kind:'respawned' });
   }
-  mpBroadcastToast('💀 「'+mpPlayerName(pid)+'」俾'+(cause==='he'?'嗰個男人':'阿琳')+'捉到，倒下咗！隊友可以用一粒電池救返佢', 3400);
-  mpCheckAllDown();
+  mpBroadcastToast('💀 「'+mpPlayerName(pid)+'」俾'+(cause==='he'?'嗰個男人':'阿琳')+'捉到 — 返返去課室門口，重新嚟過！', 3000);
 }
-function mpRevive(pid, byPid){
-  NSMP.pstat[pid]=NSMP.pstat[pid]||{}; NSMP.pstat[pid].down=false;
+/* Clear every overlay the respawned player had open, host-side, without
+   invoking close callbacks (no chapter completes, no story beat fires).
+   A puzzle the player was operating closes for everyone (the guest
+   mirror gets a puzzle-close); the host's own map/pause close too. */
+function mpClearPlayerOverlays(pid){
+  if(NSMP.puzzleFor===pid || (pid===NSMP.pid && NSMP.puzzleFor)){
+    if(NSMP.puzzleFor && NSMP.puzzleFor!==NSMP.pid) privMsg(NSMP.puzzleFor, {kind:'puzzle-close'});
+    NSMP.puzzleFor=null; NSMP.puzzleOpen=null;
+    for(const id of ['keypadOverlay','pianoOverlay','bottleOverlay','sosOverlay'])
+      { const el=document.getElementById(id); if(el) el.classList.add('hidden'); }
+    if(state.mode==='keypad' || state.mode==='piano' || state.mode==='bottles') state.mode='playing';
+    kpBuf=''; pianoProg=0; piano2Mode=false; piano2T=0; bottleProg=0;
+    sosActive=false; sosPressT=0;
+  }
   if(pid===NSMP.pid){
-    player.speedWalk=150; player.speedRun=225; battery=55; mpStateBanner();
-  } else {
-    const e=NSMP.ents[pid]; if(e){ e.speedWalk=150; e.speedRun=225; }
-    privMsg(pid, { kind:'revived' });
+    if(state.mode==='note'){ noteOverlay.classList.add('hidden'); state.mode='playing'; noteOnClose=null; }
+    if(state.mapOpen){ mapOverlay.classList.add('hidden'); state.mapOpen=false; }
+    if(state.paused){ document.getElementById('pauseOverlay').classList.add('hidden'); state.paused=false; }
+    if(state.mode==='caught'){ caughtOverlay.classList.add('hidden'); state.mode='playing'; }
   }
-  mpBroadcastToast('🔋 「'+mpPlayerName(byPid)+'」用一粒電池救返「'+mpPlayerName(pid)+'」！', 3000);
 }
-function mpCheckAllDown(){
-  const living=NSMP.roster.filter(r=>r.conn && !mpIsEscaped(r.pid));
-  if(living.length && living.every(r=>mpIsDown(r.pid))){
-    for(const r of living) NSMP.results[r.pid]={ kind:'caught' };
-    mpEndRun();
-  }
+/* Guest-local helpers (used by the SP engine's MP-conditional branches). */
+NSMP.noteOpen=function(){ const el=mpEl('mpNote'); return !!(el && !el.classList.contains('hidden')); };
+NSMP.closeGuestNote=function(){ const el=mpEl('mpNote'); if(el) el.classList.add('hidden'); };
+NSMP.guestFrozen=function(){
+  return !!NSMP.guestPaused || !!NSMP.guestMapOpen || NSMP.noteOpen()
+    || !!NSMP.puzzleOpen || !!NSMP.hostPaused
+    || (NSMP.liftRider===NSMP.pid && NSMP.liftRideT>0);
+};
+NSMP.sendPuzzleKey=function(key){ mpSend({ type:'puzzle-key', key }); };
+function mpEscapeKind(){
+  // (patch 178: the 自私精 rule, same as the SP finishEscape funnel.
+  // spKind is NOT used here: in MP the SP finishEscape body is bypassed
+  // (spFinish), so spKind arrives unfunneled ('true'/'normal'). The
+  // funnel lives here instead — escaping without the Ch2 canteen rescue
+  // (prog.cardGot) is the selfish ending, badge or no badge. The SOS
+  // 'rescue' kind is handled by the caller, never by this helper.)
+  return !prog.cardGot ? 'selfish' : (prog.badgeHung ? 'true' : 'normal');
 }
 function mpResolveEscape(pid, via, spKind){
   if(NSMP.phase!=='play') return;
-  NSMP.pstat[pid]=NSMP.pstat[pid]||{}; NSMP.pstat[pid].esc=true; NSMP.pstat[pid].down=false;
+  NSMP.pstat[pid]=NSMP.pstat[pid]||{}; NSMP.pstat[pid].esc=true;
   if(pid===NSMP.pid){ player.speedWalk=150; player.speedRun=225; }
   const living=NSMP.roster.filter(r=>r.conn && !mpIsEscaped(r.pid));
-  const downedLeft=living.filter(r=>mpIsDown(r.pid));
-  const stillInside=living.filter(r=>!mpIsDown(r.pid));
+  const stillInside=living.filter(r=>!mpIsEscaped(r.pid) && r.pid!==pid);
   let myKind;
   if(via==='rescue'){ myKind='rescue'; NSMP.results[pid]={ kind:myKind }; }
-  else if(stillInside.length===0 && downedLeft.length===0){ myKind = prog.badgeHung ? 'true' : 'normal'; NSMP.results[pid]={ kind:myKind }; }
+  else if(stillInside.length===0){ myKind = mpEscapeKind(); NSMP.results[pid]={ kind:myKind }; }
   else { myKind='solo'; NSMP.results[pid]={ kind:'solo', prov:true }; }   // provisional: upgraded if everyone gets out
   if(stillInside.length===0){
-    for(const r of downedLeft) NSMP.results[r.pid]={ kind:'caught' };
-    if(downedLeft.length===0)
-      for(const pid2 in NSMP.results)
-        if(NSMP.results[pid2].prov) NSMP.results[pid2]={ kind: prog.badgeHung ? 'true' : 'normal' };
+    for(const pid2 in NSMP.results)
+      if(NSMP.results[pid2].prov) NSMP.results[pid2]={ kind: mpEscapeKind() };
     mpEndRun();
   } else {
     mpBroadcastToast('🚪 「'+mpPlayerName(pid)+'」逃出咗！仲有 '+stillInside.length+' 人喺入面…', 3200);
@@ -6394,15 +6709,16 @@ const MP_ENDINGS={
   true:  { t:'逃出夜校 🌅', x:'班長章掛返上 1999 年班相，阿琳醒返，笑笑口送你哋出大閘。\n天光之前，你哋全部人一齊離開咗呢間學校。', ii:true },
   normal:{ t:'逃出夜校', x:'你哋逃出咗 — 但班相上面，阿琳塊面仍然俾人刮花。\n07 號位，仲等緊下一個瞓過頭嘅人。', ii:false },
   rescue:{ t:'SOS 成功 📡', x:'天台泛光燈嘅訊號俾人見到 — 你俾人救咗出去。', ii:false },
+  selfish:{ t:'自私精 💔', x:'你哋逃出咗 — 但阿聰仲喺飯堂枱底。\n你哋拎住佢家姐留低嘅後備匙卡開咗電機房門，一路行到大閘，冇返過頭。\n\n今晚，你哋唔係贏咗——只係走先咗。', ii:false },
   solo:  { t:'自己一個走咗…', x:'你逃出咗。但你嘅隊友，仲喺入面。\n大閘喺你身後慢慢閂上。', ii:false },
   caught:{ t:'俾佢捉住咗 💀', x:'黑暗入面，有人企喺你面前。\n枱底多咗一張字條，日期係聽日——收字條嘅人，寫住：4A 07號。', ii:false },
 };
 function mpEndRun(){
   if(NSMP.phase==='over') return;
   NSMP.phase='over';
-  for(const r of NSMP.roster) if(!NSMP.results[r.pid]) NSMP.results[r.pid]={ kind: mpIsDown(r.pid)? 'caught':'solo' };
+  for(const r of NSMP.roster) if(!NSMP.results[r.pid]) NSMP.results[r.pid]={ kind:'solo' };
   for(const k in NSMP.results) delete NSMP.results[k].prov;
-  const anyEscape=Object.values(NSMP.results).some(r=>r.kind==='true'||r.kind==='normal'||r.kind==='rescue'||r.kind==='solo');
+  const anyEscape=Object.values(NSMP.results).some(r=>r.kind==='true'||r.kind==='normal'||r.kind==='rescue'||r.kind==='selfish'||r.kind==='solo');
   if(anyEscape && !meta.unlockedHard){ meta.unlockedHard=true; saveMeta(); }
   try{ clearSave(); }catch(e){}
   if(NSMP.role==='host') state.mode='ended';
@@ -6424,8 +6740,7 @@ function mpStateBanner(){
   const b=mpEl('mpState'); if(!b) return;
   let txt='', esc=false;
   if(NSMP.phase==='play' || NSMP.phase==='over'){
-    if(mpIsDown(NSMP.pid) && NSMP.phase!=='over'){ txt='💀 你倒下咗…等隊友用一粒電池救你'; }
-    else if(mpIsEscaped(NSMP.pid)){ txt='🚪 你已逃出 — 睇住隊友'; esc=true; }
+    if(mpIsEscaped(NSMP.pid)){ txt='🚪 你已逃出 — 睇住隊友'; esc=true; }
   }
   b.textContent=txt;
   b.classList.toggle('hidden', !txt);
@@ -6457,7 +6772,35 @@ function mpStepEnt(ent, inp, dt){
     if(Math.abs(dx)>Math.abs(dy)) ent.dir=dx>0?'right':'left';
     else ent.dir=dy>0?'down':'up';
     const sp=ent.running? (ent.speedRun||225) : (ent.speedWalk||150);
-    moveEntity(ent, dx*sp*dt, dy*sp*dt, true);
+    const yBefore=ent.y, xBefore=ent.x;
+    let hit=moveEntity(ent, dx*sp*dt, dy*sp*dt, true);
+    // Doorway assist (mirrors the SP updatePlayer assist, incl. patch
+    // 146's horizontal case). MP guests — and the MP host, who moves via
+    // mpStepEnt rather than SP updatePlayer — had no assist at all, so
+    // walking through the east-west prep-room door at a y-offset jammed
+    // them exactly like SP's B2. A step jammed against the wall beside
+    // an open door slides onto the door's centre line/row and retries,
+    // so a 1-tile doorway never needs pixel-perfect centring.
+    if(hit && dy!==0 && ent.y===yBefore){
+      const row=Math.floor((ent.y + (dy>0 ? P_BOT : P_TOP) + dy*sp*dt) / TILE);
+      const tc=Math.floor(ent.x / TILE);
+      for(let dtx=tc-1; dtx<=tc+1; dtx++){
+        if(tileAt(ent.f, dtx, row)===T.DOOR){
+          const cx=(dtx+0.5)*TILE;
+          if(Math.abs(ent.x-cx) < TILE/2+6){ ent.x=cx; hit=moveEntity(ent, 0, dy*sp*dt, true); break; }
+        }
+      }
+    }
+    if(hit && dx!==0 && ent.x===xBefore){
+      const col=Math.floor((ent.x + (dx>0 ? P_HALF_W : -P_HALF_W) + dx*sp*dt) / TILE);
+      const tr=Math.floor(ent.y / TILE);
+      for(let dty=tr-1; dty<=tr+1; dty++){
+        if(tileAt(ent.f, col, dty)===T.DOOR){
+          const cy=(dty+0.5)*TILE;
+          if(Math.abs(ent.y-cy) < TILE/2+6){ ent.y=cy; hit=moveEntity(ent, dx*sp*dt, 0, true); break; }
+        }
+      }
+    }
     ent.walkPhase+=dt*(ent.running?11:8);
   }
 }
@@ -6509,6 +6852,9 @@ function mpStartPlay(msg){
   NSMP.seed=msg.seed||1;
   NSMP.pstat={}; NSMP.results={}; NSMP.endingBusy=false; NSMP._pendingGate=null;
   NSMP.snapBuf=[]; NSMP.clockOff=null; NSMP.phase='play'; NSMP.engine=true;
+  // (bugs 1-3) a fresh run starts with no local map/pause/note/puzzle.
+  NSMP.guestPaused=false; NSMP.guestMapOpen=false; NSMP.hostPaused=false;
+  NSMP.puzzleFor=null; NSMP.puzzleOpen=null; NSMP.liftRider=null; NSMP._batLow=false;
   gameMode=msg.mode||'normal'; selMode=gameMode;
   newRun(NSMP.seed);
   resetWorld();
@@ -6527,7 +6873,7 @@ function mpStartPlay(msg){
     NSMP.ents={}; NSMP.inputs={}; NSMP.mpInv={};
     NSMP.worldHash=''; NSMP.mapSent=MAPS.map(m=>Uint8Array.from(m));
     for(const p of NSMP.roster){
-      NSMP.pstat[p.pid]={ down:false, esc:false };
+      NSMP.pstat[p.pid]={ esc:false };
       NSMP.mpInv[p.pid]={ crackers:0, musicBox:false, batteries:1, looted:new Set() };
       if(p.pid===NSMP.pid) continue;
       const s2=MP_SPAWNS[p.slot%MP_SPAWNS.length];
@@ -6568,43 +6914,80 @@ function mpPingsVisible(){
 /* ---------------- HOST: per-tick simulation of guests + danger layer ---------------- */
 function mpHostTick(dt){
   if(NSMP.phase!=='play') return;
-  const worldLive = state.mode==='playing' && !state.paused && !state.rotatePaused;
+  // (bug 2) the world stays live while anyone reads or puzzles — the
+  // shared worldLiveMode() set (playing/note/keypad/piano/bottles) plus
+  // the pause/rotate gates. A host pause still freezes everyone.
+  const worldLive = worldLiveMode() && !state.paused && !state.rotatePaused;
   // guests
   for(const r of NSMP.roster){
     if(r.pid===NSMP.pid || !r.conn) continue;
     const e=NSMP.ents[r.pid]; if(!e) continue;
+    if(e.graceT>0) e.graceT=Math.max(0, e.graceT-dt);   // per-ent respawn grace ticks down
     const inp=NSMP.inputs[r.pid]||{dx:0,dy:0,run:false};
     if(worldLive && !mpIsEscaped(r.pid)){
       mpStepEnt(e, inp, dt);
-      checkStairs(e, false);
-      if(inp.e && !mpIsDown(r.pid)){ inp.e=false; mpGuestInteract(e); }
-      if(inp.f && !mpIsDown(r.pid)){ inp.f=false; mpGuestUseItem(e,'f'); }
-      if(inp.g && !mpIsDown(r.pid)){ inp.g=false; mpGuestUseItem(e,'g'); }
+      mpGuestStairs(e);
+      if(inp.e){ inp.e=false; mpGuestInteract(e); }
+      if(inp.f){ inp.f=false; mpGuestUseItem(e,'f'); }
+      if(inp.g){ inp.g=false; mpGuestUseItem(e,'g'); }
+      // (bug 3) a guest running past the ghost makes noise, same as SP:
+      // patrol + <7 tiles + no grace -> she investigates (ghostInvestigate
+      // builds the path, exactly like the SP running-noise rule).
+      if(e.running && ghost.mode==='patrol' && !(e.graceT>0) && !e.hidden){
+        const dd=Math.hypot(ghost.x-e.x, ghost.y-e.y)/TILE;
+        if(dd<7 && ghost.f===e.f)
+          ghostInvestigate(e.f, Math.floor(e.x/TILE), Math.floor(e.y/TILE));
+      }
     }
   }
   if(worldLive){
     mpGhostLayer(dt);
     mpChungWatch();
-    if(mpIsDown(NSMP.pid)) battery=0; else battery=Math.max(battery, 12);  // co-op floor: never fully dark
+    battery=Math.max(battery, 12);  // co-op floor: never fully dark
+    // (bug 4) the host's torch is fuel: at <=15% a spare battery swaps
+    // in automatically (+50%), exactly like the SP auto-swap.
+    const mi=NSMP.mpInv[NSMP.pid];
+    if(battery<=15 && mi && mi.batteries>0){ mi.batteries--; battery=Math.min(100, battery+50); }
   }
   if(piano2Mode) mpDuetWatch(dt);   // the duet UI runs while mode==='piano', outside the world sim
   // snapshots at 20 Hz
   NSMP.snapT+=dt;
   if(NSMP.snapT>=0.05){ NSMP.snapT=0; mpBroadcastSnapshot(); }
 }
+/* A guest's stairs: the host owns the floors (bug 3). B1 is blocked
+   before Ch3, with the toast routed to the guest (SP's toast is
+   host-positioned, so it is skipped here); on success the guest gets
+   the arrival toast. The shared stairCooldown still gates all calls. */
+function mpGuestStairs(e){
+  if(!e) return;
+  const {tx,ty}=tileOf(e);
+  if(tileAt(e.f,tx,ty)!==T.STAIR) return;
+  const arr=STAIR_ARRIVE[e.f+','+tx+','+ty];
+  if(!arr) return;
+  if(arr[0]===3 && prog.chapter<3){
+    if(NSMP.time-(e._stT||0)>0.9){ e._stT=NSMP.time; privToast(e.pid, '下面鎖住咗 — 暫時落唔到去', 2200); }
+    return;
+  }
+  checkStairs(e, false);   // teleports the guest ent, no host toast/noise
+  privToast(e.pid, e.f===0 ? '落到地下 G/F' : (e.f===2 ? '上咗天台 ROOFTOP' : (e.f===3 ? '落咗地庫 B1' : (e.f===4 ? '上咗 3/F' : '去到一樓 1/F'))), 1400);
+}
 function mpGuestInteract(e){
+  // (bug 5) prompt ownership: the prompt must be THIS player's, not the
+  // host's stale one. nearestInteractable() is computed after the swap,
+  // and the host's currentPrompt is saved and restored around it.
+  const savedPrompt=currentPrompt;
   mpSwapIn(e);
   try{
-    if(NSMP.reviveCheck()) return;                    // downed teammate first (also patched into doInteract)
-    const it=nearestInteractable();
+    currentPrompt=nearestInteractable();
+    const it=currentPrompt;
     if(!it) return;
     if(it.kind==='gate' && inv.gateKey){ NSMP.gateAttempt(e.pid, 'gate'); return; }
-    if(it.kind==='lift' && !prog.liftRideDone && prog.liftOpen && prog.chapter>=4){
-      privToast(e.pid, '升降機第一次運行嗰陣，房主要喺場 — 嗌房主過嚟'); return;
-    }
+    // (bug 3) the first lift ride is per-player now (patch 175): the
+    // rider teleports, the host does not. The old "host must be here"
+    // block is gone.
     doInteract();
   }catch(err){ console.error('mp guest interact', err); }
-  finally{ mpSwapOut(e); }
+  finally{ mpSwapOut(e); currentPrompt=savedPrompt; }
 }
 function mpGuestUseItem(e, which){
   mpSwapIn(e);
@@ -6618,8 +7001,10 @@ function mpGhostLayer(dt){
   for(const r of NSMP.roster){
     if(r.pid===NSMP.pid || !r.conn) continue;
     const e=NSMP.ents[r.pid];
-    if(!e || mpIsDown(r.pid) || mpIsEscaped(r.pid)) continue;
-    if(ghost.mode!=='gone' && ghost.mode!=='sighting' && !e.hidden && !(ghost.distractT>0)){
+    if(!e || mpIsEscaped(r.pid)) continue;
+    // (bug 4) respawn grace: a freshly respawned player is safe from
+    // sight, catch and HE gaze until e.graceT runs out (SP patches 100/130).
+    if(ghost.mode!=='gone' && ghost.mode!=='sighting' && !e.hidden && !(ghost.distractT>0) && !(e.graceT>0)){
       mpSwapIn(e); let sees=false;
       try{ sees=ghostSeesPlayer(); }catch(err){}
       mpSwapOut(e);
@@ -6631,27 +7016,40 @@ function mpGhostLayer(dt){
         if(ghost.mode==='chase'){ ghost.lastSeen={ f:e.f, x:e.x, y:e.y }; ghost.loseT=0; }
       }
     }
-    if(ghost.mode==='chase' && ghost.f===e.f && !e.hidden &&
-       Math.hypot(ghost.x-e.x, ghost.y-e.y)<26) mpDownPlayer(r.pid, 'ghost');
-    if(HE.patrol && HE.active && !HE.fadeT && e.f===HE.f && !e.hidden){
+    // Any-mode catch net (mirrors SP patch 149). The old chase-only check
+    // let a distracted ghost walk straight through a guest without
+    // catching them — the same hole patch 149 closed for the host. Any
+    // overlap respawns a guest (bug 4), except in 'gone' / 'sighting' /
+    // 'escort' — and not while their respawn grace is up.
+    if(ghost.mode!=='gone' && ghost.mode!=='sighting' && ghost.mode!=='escort' &&
+       ghost.f===e.f && !e.hidden && !(e.graceT>0) &&
+       Math.hypot(ghost.x-e.x, ghost.y-e.y)<26) mpRespawnPlayer(r.pid, 'ghost');
+    if(HE.patrol && HE.active && !HE.fadeT && e.f===HE.f && !e.hidden && !(e.graceT>0)){
       const dd=Math.hypot(HE.x-e.x, HE.y-e.y)/TILE;
       const pt=tileOf(e), ht={ tx:Math.floor(HE.x/TILE), ty:Math.floor(HE.y/TILE) };
       if(dd<6 && losClear(e.f, pt.tx, pt.ty, ht.tx, ht.ty)){
         e.gaze=(e.gaze||0)+dt;
         if(e.gaze>1 && !e._gw){ e._gw=true; privToast(r.pid, '佢望住你 — 唔好俾佢睇清你塊面！', 2200); }
-        if(e.gaze>=(gameMode==='hard'?1.8:2.5)){ e.gaze=0; mpDownPlayer(r.pid, 'he'); }
+        if(e.gaze>=(gameMode==='hard'?1.8:2.5)){ e.gaze=0; mpRespawnPlayer(r.pid, 'he'); }
       } else { e.gaze=Math.max(0,(e.gaze||0)-dt*2); if(e.gaze<0.5) e._gw=false; }
     }
   }
 }
-/* Ch4 piano duet: with 2+ living players, the host needs a partner at the keys. */
+/* Ch4 piano duet: with 2+ living players, the pianist needs a partner at
+   the keys. The partner is measured from the PIANIST (whoever is playing
+   — the host, or the guest operating it via the mirror), not always
+   from the host (bug 3). */
 function mpDuetWatch(dt){
   if(!piano2Mode) return;
   const party=NSMP.roster.filter(r=>r.conn && !mpIsEscaped(r.pid));
   if(party.length<2) return;                            // solo fallback: SP behaviour
-  const partner=party.some(r=> r.pid!==NSMP.pid && !mpIsDown(r.pid) &&
-    mpHostEntOf(r.pid) && mpHostEntOf(r.pid).f===player.f &&
-    Math.hypot(mpHostEntOf(r.pid).x-player.x, mpHostEntOf(r.pid).y-player.y) < 3*TILE);
+  const pianist = (NSMP.puzzleFor && NSMP.puzzleFor!==NSMP.pid)
+    ? mpHostEntOf(NSMP.puzzleFor) : player;
+  const px = pianist ? pianist.x : player.x, py = pianist ? pianist.y : player.y;
+  const pf = pianist ? pianist.f : player.f;
+  const partner=party.some(r=> r.pid!==NSMP.puzzleFor &&
+    mpHostEntOf(r.pid) && mpHostEntOf(r.pid).f===pf &&
+    Math.hypot(mpHostEntOf(r.pid).x-px, mpHostEntOf(r.pid).y-py) < 3*TILE);
   if(!partner){
     piano2T+=dt*1.5;
     if(NSMP.time-NSMP._duetToast>4){ NSMP._duetToast=NSMP.time; showToast('二重奏要兩個人 — 叫隊友嚟琴邊陪你彈！', 2200); }
@@ -6674,7 +7072,7 @@ function mpPlayerLine(pid){
   return { pid, f:e.f, x:Math.round(e.x*10)/10, y:Math.round(e.y*10)/10, dir:e.dir,
     mv:e.moving?1:0, run:e.running?1:0, hid:e.hidden?1:0,
     lk:e.hiddenLocker? [e.hiddenLocker.f, e.hiddenLocker.x, e.hiddenLocker.y] : null,
-    down:mpIsDown(pid)?1:0, esc:mpIsEscaped(pid)?1:0,
+    esc:mpIsEscaped(pid)?1:0,
     bat:mi.batteries, crk:mi.crackers, box:mi.musicBox?1:0 };
 }
 function mpBroadcastSnapshot(){
@@ -6704,6 +7102,8 @@ function mpBroadcastSnapshot(){
     box:musicBoxEnt? { f:musicBoxEnt.f, x:musicBoxEnt.x, y:musicBoxEnt.y } : null,
     bang:bangFlash? { f:bangFlash.f, x:bangFlash.x, y:bangFlash.y } : null,
     clock:clockMin, obj:NSMP.objText, finale:state.finale?1:0,
+    paused: state.paused?1:0,   // (bug 1) guests freeze while the host pauses
+    liftPid: NSMP.liftRider || null,   // (bug 3) who is on the first lift ride
     world, tiles,
   }});
 }
@@ -6726,6 +7126,14 @@ function mpGuestApplySnapshot(st){
   if(st.world) mpApplyWorldState(st.world);
   if(st.tiles) for(const [f,i,t] of st.tiles) MAPS[f][i]=t;
   clockMin=st.clock; NSMP.objText=st.obj||''; state.finale=!!st.finale;
+  // (bug 1) the host's pause freezes guests locally, with a toast on flip.
+  if(st.paused!==undefined && !!st.paused!==!!NSMP.hostPaused){
+    NSMP.hostPaused=!!st.paused;
+    showToast(st.paused? '房主㩒咗暫停 ⏸' : '房主繼續返 ▶', 1800);
+  }
+  // (bug 3) the lift rider is frozen on their own screen too.
+  NSMP.liftRider = st.liftPid || null;
+  NSMP.liftRideT = (st.liftPid && st.liftPid===NSMP.pid) ? 0.001 : 0;
   ghost.f=st.ghost.f; ghost.x=st.ghost.x; ghost.y=st.ghost.y; ghost.dir=st.ghost.dir; ghost.mode=st.ghost.mode;
   HE.active=!!st.he.a; HE.patrol=!!st.he.p; HE.f=st.he.f; HE.x=st.he.x; HE.y=st.he.y; HE.gaze=st.he.gaze||0;
   lamStu.active=!!st.lam.a; lamStu.f=st.lam.f; lamStu.x=st.lam.x; lamStu.y=st.lam.y;
@@ -6738,19 +7146,17 @@ function mpGuestApplySnapshot(st){
   const pos={};
   for(const pl of st.players){
     pos[pl.pid]={ f:pl.f, x:pl.x, y:pl.y };
-    NSMP.pstat[pl.pid]={ down:!!pl.down, esc:!!pl.esc };
+    NSMP.pstat[pl.pid]={ esc:!!pl.esc };
     (NSMP._barLines=NSMP._barLines||{})[pl.pid]='🧨×'+pl.crk+' 🔋×'+pl.bat+(pl.box?' 🎵':'');
     if(pl.pid===NSMP.pid){
       NSMP.myInv={ crackers:pl.crk, musicBox:!!pl.box, batteries:pl.bat };
-      player.speedWalk= pl.down? 42:150; player.speedRun= pl.down? 42:225;
-      const wasDown=NSMP._wasDown; NSMP._wasDown=!!pl.down;
-      if(!!pl.down!==!!wasDown) mpStateBanner();
+      player.speedWalk=150; player.speedRun=225;
     } else {
       let e=NSMP.ents[pl.pid];
       if(!e){ e=NSMP.ents[pl.pid]={ pid:pl.pid, x:pl.x, y:pl.y, f:pl.f, dir:pl.dir, moving:false, running:false, walkPhase:0, hidden:false, hiddenLocker:null, speedWalk:150, speedRun:225 }; }
       e.dir=pl.dir; e.moving=!!pl.mv; e.running=!!pl.run; e.hidden=!!pl.hid;
       e.hiddenLocker= pl.lk? { f:pl.lk[0], x:pl.lk[1], y:pl.lk[2] } : null;
-      if(pl.down){ e.speedWalk=42; e.speedRun=42; } else { e.speedWalk=150; e.speedRun=225; }
+      e.speedWalk=150; e.speedRun=225;
     }
   }
   const now=performance.now();
@@ -6800,18 +7206,31 @@ function mpGuestTick(dt){
     state.time+=dt;
     const inp=mpReadInput();
     NSMP.myInput=inp;
-    if(mpIsDown(NSMP.pid)){
-      mpStepEnt(player, inp, dt); checkStairs(player, false);       // crawl
-    } else if(mpIsEscaped(NSMP.pid)){
+    if(mpIsEscaped(NSMP.pid)){
       const h=NSMP.ents[NSMP.roster.find(r=>r.host)?.pid];          // spectate: follow the host
       if(h){ player.x=h.x; player.y=h.y; player.f=h.f; }
+    } else if(NSMP.guestFrozen()){
+      // (bugs 1/2) frozen: a local map/pause, an open note, a puzzle
+      // mirror, the host's pause, or the lift ride. Own movement stops
+      // and the input sent to the host is zeroed, so the host ent does
+      // not move either. E closes the note / backs out of the puzzle.
+      player.moving=false; player.running=false;
+      if(inp.e){
+        if(NSMP.noteOpen()) NSMP.closeGuestNote();
+        else if(NSMP.puzzleOpen) NSMP.sendPuzzleKey('Escape');
+      }
+      inp.dx=0; inp.dy=0; inp.run=false;
     } else {
-      mpStepEnt(player, inp, dt); checkStairs(player, false);
+      mpStepEnt(player, inp, dt);
       currentPrompt=nearestInteractable();
     }
-    if(keys['f'] && !NSMP._fPrev) NSMP.fLatch=true; NSMP._fPrev=!!keys['f'];
-    if(keys['g'] && !NSMP._gPrev) NSMP.gLatch=true; NSMP._gPrev=!!keys['g'];
-    if(inp.e) NSMP.eLatch=true;
+    // (bug 1) latches are gated on !frozen: a frozen guest must not
+    // send E/F/G to the host.
+    if(!NSMP.guestFrozen()){
+      if(keys['f'] && !NSMP._fPrev) NSMP.fLatch=true; NSMP._fPrev=!!keys['f'];
+      if(keys['g'] && !NSMP._gPrev) NSMP.gLatch=true; NSMP._gPrev=!!keys['g'];
+      if(inp.e) NSMP.eLatch=true;
+    } else { NSMP._fPrev=!!keys['f']; NSMP._gPrev=!!keys['g']; }
     NSMP.sendT+=dt;
     if(NSMP.sendT>=0.05){
       NSMP.sendT=0;
@@ -6820,7 +7239,14 @@ function mpGuestTick(dt){
       NSMP.eLatch=NSMP.fLatch=NSMP.gLatch=false;
     }
     mpInterpolate();
-    battery=Math.max(battery-4*dt, mpIsDown(NSMP.pid)? 0 : 25);    // cosmetic; the host owns the real torch
+    battery=Math.max(battery-4*dt, 25);    // cosmetic; the host owns the real torch
+    // (bug 4) the guest's torch is fuel too: at the 25% floor, a spare
+    // battery swaps in automatically (+50%), via the host's per-player
+    // inventory. With no spare, the torch just stays dim at 25%.
+    if(battery<=25 && !NSMP._batLow && NSMP.myInv.batteries>0){
+      NSMP._batLow=true; mpSend({ type:'use-battery' });
+      battery=Math.min(100, battery+50);
+    } else if(battery>30){ NSMP._batLow=false; }
   }
 }
 
@@ -6847,14 +7273,14 @@ NSMP.drawRemotes=function(){
       if(r.pid===pid) break;
       vi++;
     }
-    mpDrawStudent(e, NSMP.roster.find(r=>r.pid===pid), mpIsDown(pid), vi%3);
+    mpDrawStudent(e, NSMP.roster.find(r=>r.pid===pid), false, vi%3);
   }
 };
 NSMP.cutRemotes=function(cut){
   for(const pid in NSMP.ents){
     if(NSMP.role==='host' && pid===NSMP.pid) continue;
     const e=NSMP.ents[pid];
-    if(!e || e.f!==player.f || mpIsDown(pid) || mpIsEscaped(pid)) continue;
+    if(!e || e.f!==player.f || mpIsEscaped(pid)) continue;
     cut(e.x-camX, e.y-camY, lightRadius()*0.92);
   }
 };
@@ -6882,7 +7308,7 @@ NSMP.postRender=function(){
   for(const r of NSMP.roster){
     const e= mpEntForRender(r.pid);
     if(!e || e.f!==player.f) continue;
-    drawTag(e, (r.pid===NSMP.pid? '你 · ':'')+r.name, mpIsDown(r.pid)? '倒下咗！':(mpIsEscaped(r.pid)? '已逃出':''), MP_COLORS[r.slot%4]);
+    drawTag(e, (r.pid===NSMP.pid? '你 · ':'')+r.name, (mpIsEscaped(r.pid)? '已逃出':''), MP_COLORS[r.slot%4]);
   }
 };
 function mpEntForRender(pid){
@@ -6941,10 +7367,10 @@ function mpRenderPartyBar(){
       invLine='🧨×'+mi.crackers+' 🔋×'+mi.batteries+(mi.musicBox?' 🎵':''); }
     else if(r.pid===NSMP.pid){ invLine='🧨×'+NSMP.myInv.crackers+' 🔋×'+NSMP.myInv.batteries+(NSMP.myInv.musicBox?' 🎵':''); }
     else { const pl=NSMP._barLines&&NSMP._barLines[r.pid]; invLine=pl||''; }
-    sig+=r.pid+(st.down?'D':'')+(st.esc?'E':'')+invLine+(r.conn?'':'X');
+    sig+=r.pid+(st.esc?'E':'')+invLine+(r.conn?'':'X');
     html+='<div class="row"><span class="dot" style="background:'+MP_COLORS[r.slot%4]+'"></span> '+
       mpEsc(r.name)+(r.pid===NSMP.pid?' (你)':'')+
-      (st.down? ' <span class="down">倒下</span>' : st.esc? ' <span class="esc">已逃出</span>' : (!r.conn? ' <span class="down">斷線</span>' : ''))+
+      (st.esc? ' <span class="esc">已逃出</span>' : (!r.conn? ' <span class="down">斷線</span>' : ''))+
       ' <span class="items">'+invLine+'</span></div>';
   }
   if(sig!==NSMP.partySig){ NSMP.partySig=sig; mpEl('mpParty').innerHTML=html; }
@@ -7002,8 +7428,10 @@ function mpOnMessage(m){
     if(m.to!==NSMP.pid) return;
     if(m.kind==='toast') showToast(m.msg, m.ms||2600);
     else if(m.kind==='note'){ mpEl('mpNoteTitle').textContent=m.title||'字條'; mpEl('mpNoteBody').textContent=m.body||''; mpEl('mpNote').classList.remove('hidden'); }
-    else if(m.kind==='downed'){ NSMP.pstat[NSMP.pid]=NSMP.pstat[NSMP.pid]||{}; NSMP.pstat[NSMP.pid].down=true; player.speedWalk=42; player.speedRun=42; mpStateBanner(); }
-    else if(m.kind==='revived'){ NSMP.pstat[NSMP.pid]=NSMP.pstat[NSMP.pid]||{}; NSMP.pstat[NSMP.pid].down=false; player.speedWalk=150; player.speedRun=225; mpStateBanner(); showToast('你俾隊友救返喇！', 2200); }
+    else if(m.kind==='respawned'){ mpRespawnGuestLocal(); }
+    else if(m.kind==='puzzle-open'){ mpMirrorPuzzleOpen(m); }
+    else if(m.kind==='puzzle-state'){ mpMirrorPuzzleState(m); }
+    else if(m.kind==='puzzle-close'){ mpMirrorPuzzleClose(); }
     else if(m.kind==='escaped'){ NSMP.pstat[NSMP.pid]=NSMP.pstat[NSMP.pid]||{}; NSMP.pstat[NSMP.pid].esc=true; mpShowEnding(m.outcome||'solo', true); }
     else if(m.kind==='start'){ mpStartPlay(m); }
     else if(m.kind==='error'){ showToast(m.msg||'加入失敗', 3000); }
@@ -7058,7 +7486,7 @@ function mpOnMessage(m){
         NSMP.ents[m.pid]=ent; delete NSMP.ents[oldPid];
         NSMP.mpInv[m.pid]=NSMP.mpInv[oldPid]||{ crackers:0, musicBox:false, batteries:1, looted:new Set() };
         delete NSMP.mpInv[oldPid];
-        NSMP.pstat[m.pid]=NSMP.pstat[oldPid]||{ down:false, esc:false }; delete NSMP.pstat[oldPid];
+        NSMP.pstat[m.pid]=NSMP.pstat[oldPid]||{ esc:false }; delete NSMP.pstat[oldPid];
         let save=null; try{ save=snapshot(); delete save.battery; delete save.survived; }catch(e){}
         privMsg(m.pid, { kind:'start', players:NSMP.roster, seed:NSMP.seed, chapter:prog.chapter,
           mode:gameMode, cont:true, save });
@@ -7090,6 +7518,50 @@ function mpOnMessage(m){
     mpSend({ type:'ping2', pid:m.pid, n:m.n });
     return;
   }
+  /* (bug 3) a guest's puzzle key: only the current operator drives the
+     puzzle, and only while it is open. The host applies the key inside
+     the guest's swap context (so position-dependent effects use the
+     guest ent), then mirrors the display state back to the operator. */
+  if(m.type==='puzzle-key'){
+    const pid=m.pid, key=String(m.key||'');
+    if(NSMP.puzzleFor!==pid) return;
+    const ent=NSMP.ents[pid];
+    mpSwapIn(ent||player);
+    try{
+      if(key==='kp:Escape'){ closeKeypad(); }
+      else if(key.startsWith('kp:')){
+        const d=key.slice(3);
+        if(d==='Enter') kpSubmit();
+        else if(d==='C'){ kpBuf=''; updateKpDisplay(); }
+        else if(d==='Backspace'){ kpBuf=kpBuf.slice(0,-1); updateKpDisplay(); }
+        else kpPress(d);
+      }
+      else if(key==='piano:Escape'){ closePiano(); }
+      else if(key.startsWith('piano:')){ pressPianoNote(parseInt(key.slice(6),10)); }
+      else if(key==='bottle:Escape'){ closeBottles(); }
+      else if(key.startsWith('bottle:')){ pressBottle(parseInt(key.slice(7),10)); }
+      else if(key==='sos:down'){ sosDown(); }
+      else if(key==='sos:up'){ sosUp(); }
+      else if(key==='sos:close'){ closeSOS(); }
+      else if(key==='Escape'){ mpPuzzleCloseHost(pid); }
+    }catch(err){ console.error('mp puzzle-key', err); }
+    finally{ mpSwapOut(ent||player); }
+    mpSendPuzzleState(pid);
+    return;
+  }
+  if(m.type==='puzzle-close'){
+    if(NSMP.puzzleFor===m.pid) mpPuzzleCloseHost(m.pid);
+    return;
+  }
+  /* (bug 4) a guest's torch is fuel: at <=15% a spare battery swaps in
+     automatically (+50%), exactly like the SP auto-swap. The guest's
+     local battery is cosmetic, so the swap is applied to the host's
+     per-player inventory here. */
+  if(m.type==='use-battery'){
+    const mi=NSMP.mpInv[m.pid];
+    if(mi && mi.batteries>0){ mi.batteries--; }
+    return;
+  }
   if(m.type==='peer_left'){
     const p=NSMP.roster.find(q=>q.pid===m.pid);
     if(NSMP.phase==='play'){
@@ -7097,7 +7569,6 @@ function mpOnMessage(m){
       delete NSMP.ents[m.pid]; delete NSMP.inputs[m.pid];
       if(p) mpBroadcastToast('「'+p.name+'」斷咗線 — 用返同一個房號同名字可以入返嚟', 3000);
       mpBroadcastRoster();
-      mpCheckAllDown();
     } else {
       NSMP.roster=NSMP.roster.filter(q=>q.pid!==m.pid);
       NSMP.roster.forEach((q,i)=>q.slot=i);
@@ -7105,6 +7576,68 @@ function mpOnMessage(m){
     }
     return;
   }
+}
+/* Close the puzzle the given player was operating, host-side. The
+   matching SP close function runs mpPuzzleClosed() (patch 174), which
+   sends the puzzle-close to the guest mirror. */
+function mpPuzzleCloseHost(pid){
+  if(NSMP.puzzleFor && NSMP.puzzleFor!==pid) return;
+  if(NSMP.puzzleOpen==='keypad') closeKeypad();
+  else if(NSMP.puzzleOpen==='piano') closePiano();
+  else if(NSMP.puzzleOpen==='bottles') closeBottles();
+  else if(NSMP.puzzleOpen==='sos') closeSOS();
+  NSMP.puzzleFor=null; NSMP.puzzleOpen=null;
+}
+/* Mirror the puzzle's display state back to its operator after a key. */
+function mpSendPuzzleState(pid){
+  if(!NSMP.puzzleFor || NSMP.puzzleFor!==pid) return;
+  const w=NSMP.puzzleOpen;
+  if(w==='keypad') privMsg(pid, {kind:'puzzle-state', which:'keypad', buf:kpBuf});
+  else if(w==='piano') privMsg(pid, {kind:'puzzle-state', which:'piano', prog:pianoProg, duet:piano2Mode});
+  else if(w==='bottles') privMsg(pid, {kind:'puzzle-state', which:'bottles', bprog:bottleProg});
+  else if(w==='sos') privMsg(pid, {kind:'puzzle-state', which:'sos', idx:sosIdx});
+}
+/* The guest's local response to being respawned (bug 4): back to their
+   classroom spawn slot, speeds restored, note + puzzle mirror closed. */
+function mpRespawnGuestLocal(){
+  const slot=mpMySlot();
+  const sp=MP_SPAWNS[slot%MP_SPAWNS.length] || MP_SPAWNS[0];
+  player.hidden=false; player.hiddenLocker=null;
+  player.speedWalk=150; player.speedRun=225;
+  player.f=1; player.x=(sp[0]+0.5)*TILE; player.y=(sp[1]+0.5)*TILE; player.dir='down';
+  NSMP.closeGuestNote(); mpMirrorPuzzleClose();
+  // (re-check: a guest caught with their own map or pause open respawned
+  // with it still open — and stayed frozen, because mpGuestTick freezes
+  // on guestMapOpen/guestPaused. closeMap/togglePause handle the guest
+  // branches, so the respawn clears those too.)
+  if(NSMP.guestMapOpen) closeMap();
+  if(NSMP.guestPaused) togglePause();
+  showToast('你俾捉到 — 返返去課室門口，重新嚟過！', 2600);
+}
+/* The guest's puzzle mirror (bug 3): DOM only — the guest's mode stays
+   'mp' and the SP engine never runs locally, so no close callback may
+   fire here (closePiano has a duet-reset side effect). */
+function mpMirrorPuzzleOpen(m){
+  NSMP.puzzleFor=m.by||null; NSMP.puzzleOpen=m.which||null;
+  if(m.which==='keypad'){ kpBuf=m.buf||''; updateKpDisplay(); const t=document.getElementById('kpTitle'); if(t) t.textContent = m.ctx==='desk' ? '教師枱抽屜 — 密碼鎖' : '校務處保險箱 — 密碼鎖'; mpEl('keypadOverlay').classList.remove('hidden'); }
+  else if(m.which==='piano'){ piano2Mode=!!m.duet; mpEl('pianoOverlay').classList.remove('hidden'); }
+  else if(m.which==='bottles'){ mpEl('bottleOverlay').classList.remove('hidden'); }
+  else if(m.which==='sos'){ sosActive=true; mpEl('sosOverlay').classList.remove('hidden'); }
+  mpMirrorPuzzleState(m);
+}
+function mpMirrorPuzzleState(m){
+  if(!NSMP.puzzleOpen) return;
+  if(m.which==='keypad'){ kpBuf=m.buf||''; updateKpDisplay(); }
+  else if(m.which==='piano'){ pianoProg=m.prog||0; piano2Mode=!!m.duet; if(typeof updatePianoUI==='function') updatePianoUI(); }
+  else if(m.which==='bottles'){ bottleProg=m.bprog||0; if(typeof buildBottleRow==='function') buildBottleRow(); }
+  else if(m.which==='sos'){ sosIdx=m.idx||0; }
+}
+function mpMirrorPuzzleClose(){
+  if(!NSMP.puzzleOpen) return;
+  NSMP.puzzleFor=null; NSMP.puzzleOpen=null;
+  for(const id of ['keypadOverlay','pianoOverlay','bottleOverlay','sosOverlay'])
+    { const el=mpEl(id); if(el) el.classList.add('hidden'); }
+  sosActive=false; sosPressT=0; piano2Mode=false;
 }
 function mpBroadcastRoster(){ mpSend({ type:'roster', players:NSMP.roster }); mpRenderList(); }
 
@@ -7293,9 +7826,19 @@ function deployMusicBox(){
     if(NSMP.phase!=='play') return;
     const ae=document.activeElement;
     if(ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+    // (bug 2) Escape closes the guest's own note (the SP handler only
+    // closes notes in mode 'note', which guests never hold).
+    if(e.key==='Escape' && NSMP.role==='guest' && NSMP.noteOpen()){ NSMP.closeGuestNote(); e.preventDefault(); return; }
     if(['1','2','3','4'].includes(e.key)) mpPing(+e.key-1);
     // latch F/G on the event itself: a tap shorter than one frame must not be lost
     if(NSMP.role==='guest'){
+      // (bug 1) frozen guests (note / puzzle / pause / map / host pause /
+      // lift ride) must not latch E/F/G — the E that closes a note would
+      // otherwise also queue an interact behind it. The SP handler sets
+      // _eConsumed when it closes a note, so the same keydown is not
+      // latched here after the note has already closed.
+      if(NSMP._eConsumed){ NSMP._eConsumed=false; return; }
+      if(NSMP.guestFrozen()) return;
       const k=e.key.toLowerCase();
       if(k==='f') NSMP.fLatch=true;
       if(k==='g') NSMP.gLatch=true;
@@ -7303,8 +7846,8 @@ function deployMusicBox(){
     }
   });
   const bc=mpEl('btnCracker'), bb=mpEl('btnBox');
-  if(bc) bc.addEventListener('touchstart', ()=>{ if(NSMP.phase==='play' && NSMP.role==='guest') NSMP.fLatch=true; }, { passive:true });
-  if(bb) bb.addEventListener('touchstart', ()=>{ if(NSMP.phase==='play' && NSMP.role==='guest') NSMP.gLatch=true; }, { passive:true });
+  if(bc) bc.addEventListener('touchstart', ()=>{ if(NSMP.phase==='play' && NSMP.role==='guest' && !NSMP.guestFrozen()) NSMP.fLatch=true; }, { passive:true });
+  if(bb) bb.addEventListener('touchstart', ()=>{ if(NSMP.phase==='play' && NSMP.role==='guest' && !NSMP.guestFrozen()) NSMP.gLatch=true; }, { passive:true });
 })();
 
 /* ---------------- debug hooks for the automated multi-client tests ---------------- */
@@ -7319,7 +7862,7 @@ NSMP.debug=function(){
     he:{ active:HE.active, patrol:HE.patrol, f:HE.f, x:Math.round(HE.x), y:Math.round(HE.y) },
     players:Object.keys(NSMP.ents).concat([NSMP.pid]).filter((v,i,a)=>a.indexOf(v)===i).map(pid=>{
       const e=mpEntForRender(pid); if(!e) return { pid };
-      return { pid, f:e.f, x:Math.round(e.x), y:Math.round(e.y), down:mpIsDown(pid), esc:mpIsEscaped(pid) };
+      return { pid, f:e.f, x:Math.round(e.x), y:Math.round(e.y), esc:mpIsEscaped(pid) };
     }),
     myInv: NSMP.role==='host'? (NSMP.mpInv[NSMP.pid]? { crackers:NSMP.mpInv[NSMP.pid].crackers, musicBox:NSMP.mpInv[NSMP.pid].musicBox, batteries:NSMP.mpInv[NSMP.pid].batteries } : null)
                              : { crackers:NSMP.myInv.crackers, musicBox:NSMP.myInv.musicBox, batteries:NSMP.myInv.batteries },
