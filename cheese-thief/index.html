@@ -1,0 +1,1993 @@
+<!--
+  芝士大盜 Cheese Thief — cheese-thief.html
+  放上 hkgames.fun：將呢個檔案改名做 cheese-thief.html，或者放入 cheese-thief/index.html。
+  真・線上多人（4–8 人，每人一部機，房號入房），唔使傳手機。
+  連線：PeerJS 點對點（房主部機做主持，秘密逐個私下派俾每位玩家），
+  所以 GitHub / 靜態 hosting 直接用得，唔使改 Cloudflare Worker。
+  （hkgames 現有 /ws/nsroom relay 上限 4 人，而且房主訊息係廣播俾所有人，
+    唔適合派秘密身份，所以呢隻 game 用點對點私下連線。）
+-->
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="芝士大盜 — 4至8人線上派對遊戲。每人一部機，房號入房，夜晚偷芝士，天光捉大盜。" />
+<link rel="icon" href="data:," />
+<title>芝士大盜 · Cheese Thief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#16113a; --bg-deep:#0c0926; --panel:#241d55; --panel2:#2e2570;
+    --ink:#fff7e6; --muted:#c7bfe9; --faint:#9a90cc;
+    --cheese:#ffc93c; --cheese2:#ff9f1c; --pink:#ff8fab; --mint:#7be0c3;
+    --red:#ff6b6b; --sky:#8ecbff; --line:rgba(255,247,230,.15);
+    --radius:22px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{background:#0c0926}
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Nunito",system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
+    background:
+      radial-gradient(1.5px 1.5px at 12% 8%, rgba(255,247,230,.8) 50%, transparent 51%),
+      radial-gradient(1px 1px at 82% 14%, rgba(255,247,230,.7) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 64% 4%, rgba(255,247,230,.55) 50%, transparent 51%),
+      radial-gradient(1px 1px at 34% 20%, rgba(255,247,230,.5) 50%, transparent 51%),
+      radial-gradient(1px 1px at 92% 34%, rgba(255,247,230,.45) 50%, transparent 51%),
+      radial-gradient(900px 520px at 50% -10%, #32257c 0%, transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-attachment:fixed;
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  body.night{background:linear-gradient(180deg,#07051a 0%,#05030f 100%); background-attachment:fixed}
+  h1,h2,h3,.display{font-family:"Fredoka","PingFang HK","Microsoft JhengHei",sans-serif}
+  button{font-family:inherit; cursor:pointer; border:none; min-height:44px}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--sky); outline-offset:2px}
+  input{font-family:inherit}
+  .wrap{max-width:640px; margin:0 auto; padding:18px 16px 40px}
+  .screen{display:none}
+  .screen.active{display:block; animation:rise .35s ease both}
+  @keyframes rise{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
+  @media (prefers-reduced-motion:reduce){ *{animation:none !important; transition:none !important} }
+
+  .hero{border-radius:28px; overflow:hidden; border:1px solid var(--line); background:linear-gradient(180deg,#1d1660,#120d3d)}
+  .hero svg{display:block; width:100%; height:auto}
+  .title{text-align:center; margin:18px 0 2px}
+  .title .zh{font-size:clamp(44px,11vw,64px); font-weight:700; letter-spacing:.06em; line-height:1.05}
+  .title .zh em{font-style:normal; color:var(--cheese)}
+  .title .en{font-family:"Fredoka",sans-serif; letter-spacing:.42em; font-size:14px; font-weight:600; color:var(--muted); margin-top:4px; text-indent:.42em}
+  .tagline{text-align:center; color:var(--muted); font-weight:700; margin:10px auto 0; max-width:48ch; line-height:1.6}
+  .facts{display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin:14px 0 4px}
+  .fact{background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-weight:800; font-size:13.5px}
+  .fact b{color:var(--cheese)}
+
+  .card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:var(--radius); padding:18px; margin-top:16px}
+  .card h2{margin:0 0 4px; font-size:20px; font-weight:600}
+  .card .sub{color:var(--muted); font-weight:700; font-size:14px; line-height:1.55; margin:0}
+  .fieldlabel{font-size:12px; font-weight:900; letter-spacing:.14em; color:var(--faint); margin:0 0 8px}
+  .textin{width:100%; background:rgba(12,9,38,.55); border:1.5px solid var(--line); border-radius:16px; color:var(--ink); font-size:18px; font-weight:900; padding:14px 16px}
+  .textin::placeholder{color:var(--faint); font-weight:700}
+  .textin.code{text-transform:uppercase; letter-spacing:.35em; text-align:center; font-family:"Fredoka",sans-serif; font-size:26px}
+  .joinrow{display:flex; gap:10px}
+  .joinrow .textin{flex:1; min-width:0}
+  .joinrow button{flex:none; padding:0 26px; border-radius:16px; background:var(--panel); border:1.5px solid var(--cheese); color:var(--cheese); font-weight:900; font-size:18px}
+  .divider{display:flex; align-items:center; gap:12px; color:var(--faint); font-weight:900; font-size:13px; margin:18px 0}
+  .divider::before,.divider::after{content:""; flex:1; height:1px; background:var(--line)}
+  .status{min-height:22px; text-align:center; font-weight:900; font-size:15px; margin-top:12px; line-height:1.5}
+  .status.err{color:var(--red)} .status.ok{color:var(--mint)}
+  .bigbtn{display:block; width:100%; margin-top:16px; background:linear-gradient(180deg,var(--cheese),var(--cheese2)); color:#3a2703; font-family:"Fredoka","PingFang HK",sans-serif; font-size:22px; font-weight:700; letter-spacing:.04em; border-radius:20px; padding:18px; box-shadow:0 10px 24px rgba(255,159,28,.28)}
+  .bigbtn:active{transform:scale(.985)}
+  .bigbtn:disabled{opacity:.45; box-shadow:none}
+  .ghostbtn{display:block; width:100%; margin-top:12px; background:transparent; border:1.5px solid var(--line); color:var(--ink); font-weight:900; font-size:16px; border-radius:18px; padding:14px}
+  .ghostbtn:active{transform:scale(.985)}
+  .ghostbtn:disabled{opacity:.45}
+  .iconbtn{background:var(--panel); border:1px solid var(--line); color:var(--ink); border-radius:14px; padding:8px 14px; font-weight:900; font-size:14px}
+  .iconbtn:disabled{opacity:.4}
+  .linkrow{display:flex; justify-content:center; gap:10px; margin-top:14px; flex-wrap:wrap}
+  .footer-note{text-align:center; color:var(--faint); font-weight:700; font-size:13px; margin-top:22px; line-height:1.7}
+
+  /* lobby */
+  .roomrow{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .roomcode{font-family:"Fredoka",sans-serif; font-size:38px; font-weight:700; letter-spacing:.24em; color:var(--cheese); line-height:1.1}
+  .roomlabel{font-size:12px; font-weight:900; letter-spacing:.18em; color:var(--faint)}
+  .players{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px}
+  @media (max-width:430px){ .players{grid-template-columns:minmax(0,1fr)} }
+  .prow{display:flex; align-items:center; gap:10px; min-width:0; background:rgba(12,9,38,.45); border:1px solid var(--line); border-radius:16px; padding:8px 12px 8px 8px}
+  .prow .avatar{width:46px; height:46px; flex:none}
+  .prow .pname{flex:1; min-width:0; font-weight:900; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .prow .pname small{display:block; font-size:12px; color:var(--faint); font-weight:800}
+  .tag{font-size:11px; font-weight:900; letter-spacing:.06em; color:var(--bg-deep); background:var(--mint); border-radius:999px; padding:3px 9px; flex:none}
+  .tag.wait{background:rgba(255,247,230,.16); color:var(--muted)}
+  .tag.bot{background:var(--sky)} .tag.host{background:var(--cheese)}
+  .tag.off{background:var(--red); color:#fff}
+  .settings{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px}
+  @media (max-width:430px){ .settings{grid-template-columns:minmax(0,1fr)} }
+  .setlabel{font-size:12px; font-weight:900; letter-spacing:.14em; color:var(--faint); margin-bottom:8px}
+  .seg{display:flex; background:rgba(12,9,38,.5); border:1px solid var(--line); border-radius:14px; padding:4px; gap:4px}
+  .seg button{flex:1; background:transparent; color:var(--muted); border-radius:10px; font-weight:900; font-size:14px; padding:8px 4px; min-height:40px}
+  .seg button.sel{background:var(--cheese); color:#3a2703}
+  .seg button:disabled{opacity:.55}
+  .botrow{display:flex; gap:10px; margin-top:14px}
+  .botrow button{flex:1}
+
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px}
+  .phase{font-family:"Fredoka","PingFang HK",sans-serif; font-size:15px; font-weight:600; letter-spacing:.18em; color:var(--muted)}
+  .quit{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:6px 14px; font-weight:900; font-size:13px; min-height:38px}
+  .center{text-align:center}
+  .h-title{font-size:clamp(28px,7vw,38px); font-weight:700; margin:8px 0 6px; line-height:1.2}
+  .h-sub{color:var(--muted); font-weight:700; line-height:1.6; margin:0 auto; max-width:50ch}
+  .avatar svg{display:block; width:100%; height:100%}
+
+  /* secret */
+  .secretcard{border-radius:26px; padding:24px 20px; margin-top:16px; border:2px solid var(--line); background:linear-gradient(180deg,var(--panel2),var(--panel)); text-align:center}
+  .secretcard.thief{border-color:var(--red); background:linear-gradient(180deg,#4a1f4d,#33173d)}
+  .secretcard.sleepy{border-color:var(--mint)}
+  .rolelabel{font-size:12px; font-weight:900; letter-spacing:.24em; color:var(--muted)}
+  .rolename{font-family:"Fredoka","PingFang HK",sans-serif; font-size:38px; font-weight:700; margin:4px 0 2px}
+  .secretcard.thief .rolename{color:var(--red)}
+  .secretcard.sleepy .rolename{color:var(--mint)}
+  .roledesc{color:var(--muted); font-weight:700; line-height:1.65; margin:6px auto 0; max-width:46ch}
+  .cupzone{position:relative; width:190px; height:190px; margin:18px auto 6px}
+  .cup{position:absolute; inset:0; background:none; padding:0; transition:transform .55s cubic-bezier(.3,1.4,.5,1), opacity .4s}
+  .cup svg{width:100%; height:100%}
+  .cup.lifted{transform:translateY(-96px) rotate(-14deg); opacity:0; pointer-events:none}
+  .cuphint{color:var(--cheese); font-weight:900; font-size:15px; animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)}}
+  .waketime{font-family:"Fredoka","PingFang HK",sans-serif; font-size:24px; font-weight:700; margin-top:8px}
+  .waketime b{color:var(--cheese); font-size:36px}
+  .die{width:104px; height:104px; background:linear-gradient(145deg,#fffdf4,#ffe9b8); border-radius:24px; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:16px; box-shadow:0 14px 28px rgba(0,0,0,.4), inset 0 -6px 0 rgba(255,159,28,.35)}
+  .die i{width:19px; height:19px; border-radius:50%; background:#2a2160; place-self:center; opacity:0}
+  .die i.on{opacity:1}
+
+  /* night */
+  .nightwrap{text-align:center; padding-top:6px}
+  .moonclock{font-family:"Fredoka",sans-serif; font-size:clamp(64px,17vw,96px); font-weight:700; line-height:1; margin:6px 0 0}
+  .moonclock small{font-size:.36em; color:var(--muted); letter-spacing:.08em}
+  .hourcall{color:var(--muted); font-weight:800; font-size:17px; margin-top:10px; line-height:1.6}
+  .hourcall b{color:var(--cheese)}
+  .hourbar{height:10px; background:rgba(255,247,230,.12); border-radius:999px; overflow:hidden; margin:18px 0 6px}
+  .hourbar i{display:block; height:100%; width:100%; background:linear-gradient(90deg,var(--sky),var(--cheese)); border-radius:999px}
+  .hourpips{display:flex; justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap}
+  .hourpips span{font-family:"Fredoka",sans-serif; font-weight:600; font-size:14px; color:var(--faint); border:1px solid var(--line); border-radius:999px; padding:4px 11px}
+  .hourpips span.now{color:#3a2703; background:var(--cheese); border-color:var(--cheese)}
+  .hourpips span.past{color:var(--muted); background:rgba(255,247,230,.08)}
+  .plate{margin:20px auto 4px; width:min(280px,78vw)}
+  .plate svg{display:block; width:100%; height:auto}
+  .awakerow{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:16px 0 4px}
+  .awakechip{display:flex; align-items:center; gap:8px; background:var(--panel); border:1.5px solid var(--cheese); border-radius:999px; padding:5px 14px 5px 6px; font-weight:900}
+  .awakechip .avatar{width:36px; height:36px}
+  .nightmsg{font-size:18px; font-weight:900; line-height:1.65; margin:14px auto 0; max-width:50ch}
+  .nightmsg .hl{color:var(--cheese)} .nightmsg .bad{color:var(--red)} .nightmsg .good{color:var(--mint)}
+  .nightmsg .dim{color:var(--muted); font-size:15px}
+  .peekgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; margin-top:16px}
+  .peekcard{background:var(--panel); border:1.5px solid var(--line); border-radius:18px; padding:12px 8px; color:var(--ink); font-weight:900; font-size:15px}
+  .peekcard .avatar{width:58px; height:58px; margin:0 auto 6px}
+  .peekcard:active{border-color:var(--cheese)}
+  .peekreveal{display:flex; flex-direction:column; align-items:center; gap:10px; margin-top:16px}
+  .zzz{font-family:"Fredoka",sans-serif; font-size:54px; font-weight:700; color:var(--faint); margin:26px 0 0; animation:bob 2.6s ease-in-out infinite}
+  .sleepmoon{width:120px; margin:18px auto 0; opacity:.9}
+  .sleepmoon svg{width:100%; height:auto; display:block}
+
+  /* day / chat */
+  .timer{font-family:"Fredoka",sans-serif; font-size:clamp(52px,14vw,76px); font-weight:700; line-height:1; text-align:center}
+  .timer.low{color:var(--red)}
+  .prompts{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px}
+  .prompt{background:rgba(12,9,38,.5); border:1px dashed var(--line); color:var(--muted); border-radius:999px; padding:7px 14px; font-weight:800; font-size:13.5px}
+  .chat{display:flex; flex-direction:column; gap:12px; margin-top:14px; max-height:46dvh; overflow-y:auto; padding-right:2px}
+  .msg{display:flex; gap:9px; align-items:flex-end; max-width:92%}
+  .msg .avatar{width:40px; height:40px; flex:none}
+  .msg .bubble{background:var(--panel); border:1px solid var(--line); border-radius:18px 18px 18px 6px; padding:10px 14px; font-weight:700; line-height:1.55; font-size:15.5px; word-break:break-word}
+  .msg .bubble b.name{display:block; font-size:12.5px; color:var(--sky); margin-bottom:2px}
+  .msg.me{align-self:flex-end; flex-direction:row-reverse}
+  .msg.me .bubble{background:linear-gradient(180deg,#8a6410,#6e4f0c); border-color:rgba(255,201,60,.5); border-radius:18px 18px 6px 18px}
+  .msg.me .bubble b.name{color:var(--cheese)}
+  .msg.sys{align-self:center; max-width:100%}
+  .msg.sys .bubble{background:rgba(255,107,107,.14); border-color:rgba(255,107,107,.45); border-radius:999px; text-align:center; font-weight:900; font-size:14px}
+  .chatrow{display:flex; gap:8px; margin-top:12px}
+  .chatrow input{flex:1; min-width:0; background:rgba(12,9,38,.55); border:1.5px solid var(--line); border-radius:16px; color:var(--ink); font-size:16px; font-weight:700; padding:12px 14px}
+  .chatrow button{flex:none; padding:0 20px; border-radius:16px; background:var(--cheese); color:#3a2703; font-weight:900; font-size:16px}
+  .claimrow{display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line)}
+  .claimrow:last-child{border-bottom:none}
+  .claimrow .who{display:flex; align-items:center; gap:9px; flex:1; min-width:0}
+  .claimrow .avatar{width:42px; height:42px; flex:none}
+  .claimrow .who b{font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .claimval{font-weight:900; font-size:14.5px; color:var(--muted); text-align:right; flex:none}
+  .claimval b{color:var(--cheese)}
+  .hourbtns{display:flex; gap:5px; flex-wrap:wrap}
+  .hourbtns button{width:44px; height:48px; border-radius:12px; background:rgba(12,9,38,.5); border:1.5px solid var(--line); color:var(--muted); font-family:"Fredoka",sans-serif; font-weight:700; font-size:18px; padding:0}
+  .hourbtns button.sel{background:var(--cheese); color:#3a2703; border-color:var(--cheese)}
+  .cheeseclaim{min-width:132px; border-radius:12px; border:1.5px solid var(--line); background:rgba(12,9,38,.5); color:var(--muted); font-weight:900; font-size:14.5px; padding:12px 8px}
+  .cheeseclaim.present{border-color:var(--mint); color:var(--mint)}
+  .cheeseclaim.gone{border-color:var(--red); color:var(--red)}
+  .builderrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:12px}
+  .holdbtn{width:100%; margin-top:14px; background:rgba(12,9,38,.55); border:2px dashed var(--cheese); color:var(--cheese); border-radius:18px; padding:18px; font-weight:900; font-size:16px; user-select:none; -webkit-user-select:none; touch-action:none}
+  .secretpeek{display:none; text-align:center; margin-top:14px; font-weight:800; line-height:1.7}
+  .secretpeek.show{display:block}
+
+  /* vote + result */
+  .votegrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:12px; margin-top:18px}
+  .votecard{background:var(--panel); border:2px solid var(--line); border-radius:20px; padding:16px 10px 14px; color:var(--ink); font-weight:900; font-size:16px; text-align:center}
+  .votecard .avatar{width:76px; height:76px; margin:0 auto 8px}
+  .votecard.sel{border-color:var(--red); background:rgba(255,107,107,.13)}
+  .votecard:active{transform:scale(.97)}
+  .banner{border-radius:26px; padding:26px 20px; text-align:center; margin-top:14px; border:2px solid}
+  .banner.sleepywin{background:linear-gradient(180deg,rgba(123,224,195,.20),rgba(123,224,195,.06)); border-color:var(--mint)}
+  .banner.thiefwin{background:linear-gradient(180deg,rgba(255,107,107,.22),rgba(255,107,107,.06)); border-color:var(--red)}
+  .banner .btitle{font-family:"Fredoka","PingFang HK",sans-serif; font-size:clamp(30px,8vw,42px); font-weight:700; line-height:1.25}
+  .banner p{font-weight:800; line-height:1.7; margin:10px auto 0; max-width:54ch}
+  .revealgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:12px; margin-top:16px}
+  .rcard{background:var(--panel); border:1.5px solid var(--line); border-radius:20px; padding:16px 12px; text-align:center}
+  .rcard .avatar{width:72px; height:72px; margin:0 auto 8px}
+  .rcard b{font-size:17px}
+  .rcard .rrole{font-family:"Fredoka","PingFang HK",sans-serif; font-weight:700; font-size:16px; margin-top:3px}
+  .rcard .rmeta{color:var(--muted); font-weight:800; font-size:13.5px; line-height:1.6; margin-top:5px}
+  .rcard.is-thief{border-color:var(--red); background:rgba(255,107,107,.10)}
+  .rcard.is-follower{border-color:var(--pink)}
+  .rcard .votecount{display:inline-block; margin-top:8px; background:rgba(12,9,38,.55); border:1px solid var(--line); border-radius:999px; padding:3px 12px; font-weight:900; font-size:13px}
+  .tlrow{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); align-items:flex-start}
+  .tlrow:last-child{border-bottom:none}
+  .tlhour{font-family:"Fredoka",sans-serif; font-weight:700; color:var(--cheese); min-width:52px; font-size:17px; padding-top:1px}
+  .tlrow p{margin:0; font-weight:700; line-height:1.6}
+  .tlrow p span{color:var(--muted)}
+  .scorechips{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+  .scorechip{display:flex; align-items:center; gap:8px; background:rgba(12,9,38,.5); border:1px solid var(--line); border-radius:999px; padding:5px 14px 5px 6px; font-weight:900}
+  .scorechip .avatar{width:34px; height:34px}
+  .scorechip b{color:var(--cheese)}
+  .waitnote{text-align:center; color:var(--muted); font-weight:900; margin-top:16px; line-height:1.6}
+
+  .overlay{position:fixed; inset:0; background:rgba(5,3,18,.78); backdrop-filter:blur(4px); display:none; align-items:flex-end; justify-content:center; z-index:50}
+  .overlay.open{display:flex}
+  .sheet{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:28px 28px 0 0; width:100%; max-width:640px; max-height:88dvh; overflow:auto; padding:24px 22px calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); animation:rise .3s ease both}
+  @media (min-width:680px){ .overlay{align-items:center; padding:24px} .sheet{border-radius:28px} }
+  .sheet h2{margin:0 0 6px; font-size:26px; font-weight:700}
+  .sheet h3{margin:20px 0 6px; font-size:18px; font-weight:600; color:var(--cheese)}
+  .sheet p, .sheet li{font-weight:700; line-height:1.7}
+  .sheet ul{margin:6px 0; padding-left:22px}
+  .sheet .muted{color:var(--muted)}
+  .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); background:#0c0926; border:1.5px solid var(--cheese); color:var(--ink); font-weight:900; border-radius:999px; padding:12px 20px; z-index:60; display:none; max-width:92vw; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ 首頁：開房／入房 ============ -->
+  <section class="screen active" id="screen-home">
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 640 300" role="img" aria-label="月亮底下兩隻老鼠望住嚿芝士">
+        <defs>
+          <radialGradient id="moonglow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="100%" stop-color="#ffe9a8" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="cheeseg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffd84d"/><stop offset="100%" stop-color="#ff9f1c"/>
+          </linearGradient>
+        </defs>
+        <rect width="640" height="300" fill="#17104a"/>
+        <g fill="#fff7e6">
+          <circle cx="60" cy="44" r="2.4"/><circle cx="150" cy="26" r="1.8"/><circle cx="250" cy="52" r="2"/>
+          <circle cx="420" cy="30" r="1.8"/><circle cx="540" cy="60" r="2.4"/><circle cx="600" cy="28" r="1.7"/>
+          <circle cx="330" cy="22" r="1.6"/><circle cx="96" cy="96" r="1.7"/><circle cx="580" cy="112" r="1.8"/>
+        </g>
+        <circle cx="512" cy="76" r="86" fill="url(#moonglow)"/>
+        <circle cx="512" cy="76" r="42" fill="#ffe9a8"/>
+        <circle cx="496" cy="62" r="8" fill="#f3d67c"/><circle cx="528" cy="90" r="6" fill="#f3d67c"/><circle cx="518" cy="58" r="4.5" fill="#f3d67c"/>
+        <path d="M0 252 Q160 214 320 240 T640 232 V300 H0 Z" fill="#0e0a33"/>
+        <ellipse cx="320" cy="262" rx="190" ry="17" fill="#241d55"/>
+        <g>
+          <path d="M252 258 L388 258 L388 196 Q320 168 252 196 Z" fill="url(#cheeseg)"/>
+          <path d="M252 196 Q320 168 388 196 L388 210 Q320 182 252 210 Z" fill="#ffe27a"/>
+          <circle cx="300" cy="228" r="15" fill="#e8890c" opacity=".65"/>
+          <circle cx="352" cy="240" r="10" fill="#e8890c" opacity=".65"/>
+          <circle cx="330" cy="212" r="7" fill="#e8890c" opacity=".55"/>
+        </g>
+        <g>
+          <circle cx="128" cy="196" r="27" fill="#a8b2d8"/><circle cx="128" cy="196" r="14" fill="#ffb3c6"/>
+          <circle cx="188" cy="196" r="27" fill="#a8b2d8"/><circle cx="188" cy="196" r="14" fill="#ffb3c6"/>
+          <ellipse cx="158" cy="232" rx="52" ry="46" fill="#c3cbf0"/>
+          <ellipse cx="158" cy="250" rx="30" ry="22" fill="#eef0ff"/>
+          <path d="M126 230 q9 8 18 0 M172 230 q9 8 18 0" stroke="#2a2160" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="158" cy="246" rx="8" ry="6" fill="#ff8fab"/>
+          <text x="206" y="176" font-family="Fredoka,sans-serif" font-size="30" font-weight="700" fill="#9a90cc">z</text>
+          <text x="228" y="152" font-family="Fredoka,sans-serif" font-size="22" font-weight="700" fill="#9a90cc">z</text>
+        </g>
+        <g>
+          <circle cx="452" cy="196" r="27" fill="#8a7a68"/><circle cx="452" cy="196" r="14" fill="#ffb3c6"/>
+          <circle cx="512" cy="196" r="27" fill="#8a7a68"/><circle cx="512" cy="196" r="14" fill="#ffb3c6"/>
+          <ellipse cx="482" cy="232" rx="52" ry="46" fill="#b3a08a"/>
+          <ellipse cx="482" cy="250" rx="30" ry="22" fill="#f2e7d5"/>
+          <circle cx="462" cy="230" r="6" fill="#2a2160"/><circle cx="502" cy="230" r="6" fill="#2a2160"/>
+          <circle cx="464" cy="228" r="2" fill="#fff"/><circle cx="504" cy="228" r="2" fill="#fff"/>
+          <path d="M446 216 q14 -8 28 -2 M490 214 q14 -6 28 2" stroke="#2a2160" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="482" cy="246" rx="8" ry="6" fill="#ff8fab"/>
+          <path d="M466 258 q16 10 32 0" stroke="#2a2160" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M436 252 q-30 4 -44 -12" stroke="#b3a08a" stroke-width="15" fill="none" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="title">
+      <div class="zh">芝士<em>大盜</em></div>
+      <div class="en">CHEESE THIEF</div>
+    </div>
+    <p class="tagline">夜晚有隻鼠偷咗嚿芝士。每人秘密喺凌晨 1 至 6 點其中一個鐘醒一醒，天光就靠講大話同推理，指出邊個係大盜。</p>
+    <div class="facts">
+      <span class="fact"><b>4–8</b> 人</span>
+      <span class="fact">約 <b>10</b> 分鐘</span>
+      <span class="fact">每人一部機</span>
+      <span class="fact">房號入房</span>
+    </div>
+
+    <div class="card">
+      <p class="fieldlabel">你個名</p>
+      <input class="textin" id="in-name" maxlength="12" placeholder="例如：阿芝" autocomplete="off" />
+      <button class="bigbtn" id="btn-create" type="button">🌙 開房做房主</button>
+      <div class="divider">或者入朋友間房</div>
+      <p class="fieldlabel">房號（6 個字）</p>
+      <div class="joinrow">
+        <input class="textin code" id="in-code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" />
+        <button id="btn-join" type="button">入房</button>
+      </div>
+      <p class="status" id="home-status" aria-live="polite"></p>
+      <p class="sub" style="text-align:center">朋友開同一個網頁，輸入房號就入到嚟，唔使傳手機。房主部機負責主持，開局之後唔好熄頁面。</p>
+    </div>
+
+    <div class="card">
+      <div class="settings" style="margin-top:0">
+        <div>
+          <div class="setlabel">主持人聲</div>
+          <div class="seg" id="seg-voice">
+            <button type="button" data-v="off" class="sel">🔇 唔出聲</button>
+            <button type="button" data-v="on">🔊 廣東話報時</button>
+          </div>
+        </div>
+        <div>
+          <div class="setlabel">玩法</div>
+          <button class="iconbtn" id="btn-howto" type="button" style="width:100%; padding:12px">📖 30 秒睇明玩法</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="linkrow">
+      <button class="iconbtn" id="btn-download" type="button">⬇️ 下載 cheese-thief.html（擺上 hkgames.fun 用）</button>
+    </div>
+    <p class="footer-note">連線經 PeerJS 配對服務建立，之後遊戲訊息直接喺玩家部機之間傳，秘密身份逐個私下派。<br/>原創老鼠圖案，唔係桌遊原圖。</p>
+  </section>
+
+  <!-- ============ 大堂 ============ -->
+  <section class="screen" id="screen-lobby">
+    <div class="topbar"><span class="phase">🐭 大堂</span><button class="quit" id="btn-leave" type="button">離開房間</button></div>
+    <div class="card" style="margin-top:6px">
+      <div class="roomrow">
+        <div>
+          <div class="roomlabel">房號 — 俾朋友入房用</div>
+          <div class="roomcode" id="lobby-code">------</div>
+        </div>
+        <button class="iconbtn" id="btn-copycode" type="button">📋 複製房號</button>
+      </div>
+      <p class="sub" id="lobby-hint" style="margin-top:8px"></p>
+      <div class="players" id="lobby-players"></div>
+      <div class="botrow" id="bot-row">
+        <button class="iconbtn" id="btn-addbot" type="button">＋ 加 Bot 補位</button>
+        <button class="iconbtn" id="btn-removebot" type="button">－ 減 Bot</button>
+      </div>
+      <div class="settings">
+        <div>
+          <div class="setlabel">夜晚節奏（每個鐘）</div>
+          <div class="seg" id="seg-night">
+            <button type="button" data-v="8">快 8 秒</button>
+            <button type="button" data-v="12" class="sel">正常 12 秒</button>
+            <button type="button" data-v="16">慢 16 秒</button>
+          </div>
+        </div>
+        <div>
+          <div class="setlabel">討論時間</div>
+          <div class="seg" id="seg-discuss">
+            <button type="button" data-v="2">2 分鐘</button>
+            <button type="button" data-v="3" class="sel">3 分鐘</button>
+            <button type="button" data-v="5">5 分鐘</button>
+          </div>
+        </div>
+      </div>
+      <button class="bigbtn" id="btn-start" type="button">🌙 開始遊戲</button>
+      <button class="ghostbtn" id="btn-ready" type="button">✅ 我準備好</button>
+      <p class="status" id="lobby-status" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>💬 大堂傾偈</h2>
+      <div class="chat" id="chat-lobby" style="max-height:32dvh"></div>
+      <div class="chatrow">
+        <input id="chat-in-lobby" maxlength="200" placeholder="打句嘢…" autocomplete="off" />
+        <button type="button" data-chat-send="lobby">傳送</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 秘密身份 ============ -->
+  <section class="screen" id="screen-secret">
+    <div class="topbar"><span class="phase">🤫 你嘅秘密</span><button class="quit" data-leave type="button">離開</button></div>
+    <div id="secret-body"></div>
+  </section>
+
+  <!-- ============ 夜晚 ============ -->
+  <section class="screen" id="screen-night">
+    <div class="topbar"><span class="phase">🌙 夜晚</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="nightwrap" id="night-body" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ 天光討論 ============ -->
+  <section class="screen" id="screen-day">
+    <div class="topbar"><span class="phase">☀️ 天光 · 討論</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="center">
+      <h2 class="h-title">嚿芝士唔見咗！🧀💨</h2>
+      <p class="h-sub" id="day-sub"></p>
+      <div class="timer" id="day-timer" style="margin-top:14px">3:00</div>
+      <div class="prompts">
+        <span class="prompt">「你幾點醒？」</span>
+        <span class="prompt">「嗰陣嚿芝士仲喺唔喺度？」</span>
+        <span class="prompt">「你嗰陣係咪一個人？」</span>
+        <span class="prompt">「邊個講嘢最唔對路？」</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 大家嘅講法</h2>
+      <p class="sub">呢度記低每個人<b>聲稱</b>嘅醒覺時間，唔代表係真。有人講緊大話。</p>
+      <div id="claim-board" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>🗣️ 講你嘅版本</h2>
+      <p class="sub">講真定講大話，你自己揀。Bot 會記住你講過乜。</p>
+      <div class="builderrow">
+        <span style="font-weight:900;color:var(--muted)">我喺</span>
+        <div class="hourbtns" id="my-hours"></div>
+        <span style="font-weight:900;color:var(--muted)">點醒</span>
+      </div>
+      <div class="builderrow">
+        <button type="button" class="cheeseclaim" id="my-cheese">🧀 芝士…？</button>
+        <button type="button" class="iconbtn" id="btn-say" style="flex:1;padding:13px">講出嚟 💬</button>
+      </div>
+      <p class="sub" id="claim-note" style="margin-top:10px"></p>
+      <button class="holdbtn" id="hold-secret" type="button">👁️ 㩒住睇返自己嘅秘密（放手即刻收埋）</button>
+      <div class="secretpeek" id="secret-peek"></div>
+    </div>
+
+    <div class="card">
+      <h2>💬 傾偈捉大盜</h2>
+      <div class="chat" id="chat-day"></div>
+      <div class="chatrow">
+        <input id="chat-in-day" maxlength="200" placeholder="質問佢哋…" autocomplete="off" />
+        <button type="button" data-chat-send="day">傳送</button>
+      </div>
+    </div>
+
+    <button class="bigbtn" id="btn-tovote" type="button">👉 開始投票 — 指出大盜</button>
+    <p class="waitnote" id="day-wait"></p>
+  </section>
+
+  <!-- ============ 投票 ============ -->
+  <section class="screen" id="screen-vote">
+    <div class="topbar"><span class="phase">👉 投票</span><button class="quit" data-leave type="button">離開</button></div>
+    <div id="vote-body"></div>
+  </section>
+
+  <!-- ============ 開估 ============ -->
+  <section class="screen" id="screen-result">
+    <div class="topbar"><span class="phase">🧀 開估</span><button class="quit" data-leave type="button">離開房間</button></div>
+    <div id="result-body"></div>
+    <button class="bigbtn" id="btn-again" type="button">↻ 再嚟一局（同一班鼠）</button>
+    <button class="ghostbtn" id="btn-backlobby" type="button">返大堂</button>
+    <p class="waitnote" id="result-wait"></p>
+  </section>
+</div>
+
+<!-- ============ 玩法 ============ -->
+<div class="overlay" id="overlay-howto" role="dialog" aria-modal="true" aria-label="玩法">
+  <div class="sheet">
+    <h2>點玩芝士大盜</h2>
+    <p class="muted">4–8 隻鼠，一嚿芝士，一個大盜。一個夜晚，一場討論，一次投票。</p>
+    <h3>開房入房</h3>
+    <p>一個人<b>開房做房主</b>，將 6 個字嘅<b>房號</b>俾朋友。朋友喺自己部電話或者電腦開同一個網頁，輸入房號就入到嚟——<b>唔使傳手機</b>。唔夠 4 人可以加 Bot 補位。房主部機負責主持成局，開局之後唔好熄頁面。</p>
+    <h3>1 · 秘密身份 🤫</h3>
+    <p>每人私下收到一個身份：一個<b>芝士大盜</b>，其餘係<b>瞓覺鼠</b>。再㩒開個杯，睇自己秘密嘅<b>醒覺時間</b>（凌晨 1 至 6 點其中一個鐘）。其他人唔會知。</p>
+    <h3>2 · 夜晚 🌙</h3>
+    <ul>
+      <li>主持人逐個鐘報時：<b>1 點、2 點……6 點</b>。你部機只會喺你嗰個鐘着燈震機，其餘時間黑屏瞓覺。</li>
+      <li><b>大盜一定要喺自己嗰個鐘偷芝士</b>，就算有人望住都要偷。</li>
+      <li>瞓覺鼠如果嗰個鐘<b>得自己一個醒</b>，可以<b>偷睇</b>一隻鼠個杯，知佢幾點醒。</li>
+      <li>如果你<b>親眼見到大盜偷芝士</b>，你就變成佢嘅<b>跟隨者</b>——之後同大盜一齊贏一齊輸，要保護佢。</li>
+      <li>記住你醒嗰陣嚿芝士仲喺唔喺度，同埋邊個同你一齊醒。呢啲係天光捉人嘅線索。</li>
+    </ul>
+    <h3>3 · 天光討論 ☀️</h3>
+    <p>嚿芝士唔見咗。每人講自己幾點醒、芝士仲喺唔喺度。瞓覺鼠應該講真話，推算偷竊發生喺邊個鐘；大盜同跟隨者就會講大話掩護。</p>
+    <h3>4 · 投票 👉</h3>
+    <p>每人秘密指一個嫌疑鼠，票數最高嗰隻開估：</p>
+    <ul>
+      <li>如果<b>大盜</b>票數最高（同票都算），<b>瞓覺鼠贏</b>。</li>
+      <li>否則——就算捉到跟隨者都好——<b>大盜同跟隨者贏</b>。</li>
+    </ul>
+    <p class="muted">中途斷線唔使驚：用返同一個房號同同一個名入返嚟，就會接返你嗰個位。</p>
+    <button class="bigbtn" id="btn-closehowto" type="button">明晒 🐭</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ================= 工具 ================= */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const rand = n => Math.floor(Math.random() * n);
+const pick = a => a[rand(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clampName = s => String(s || "").trim().slice(0, 12);
+
+/* ================= 原創老鼠圖 ================= */
+const FURS = [
+  {fur:"#c3cbf0", dark:"#a8b2d8", belly:"#eef0ff", acc:"bow"},
+  {fur:"#b3a08a", dark:"#8a7a68", belly:"#f2e7d5", acc:"cap"},
+  {fur:"#f4c6c6", dark:"#e0a3a3", belly:"#fff0f0", acc:"star"},
+  {fur:"#bfe3d0", dark:"#93c7ab", belly:"#eefaf3", acc:"glasses"},
+  {fur:"#f6ddae", dark:"#e2c184", belly:"#fff6e0", acc:"scarf"},
+  {fur:"#d9c7f2", dark:"#b9a3dd", belly:"#f3edff", acc:"flower"},
+  {fur:"#f9cfae", dark:"#e8b088", belly:"#fff1e4", acc:"chef"},
+  {fur:"#bcd9f7", dark:"#93bce4", belly:"#edf5ff", acc:"none"}
+];
+function accessorySVG(acc){
+  switch(acc){
+    case "bow": return '<g><path d="M100 30 L78 16 Q70 30 78 44 Z" fill="#ff8fab"/><path d="M100 30 L122 16 Q130 30 122 44 Z" fill="#ff8fab"/><circle cx="100" cy="30" r="8" fill="#ff6b8a"/></g>';
+    case "cap": return '<path d="M52 62 Q100 18 148 62 L148 70 Q100 44 52 70 Z" fill="#ff6b6b"/><ellipse cx="150" cy="70" rx="26" ry="8" fill="#e05252"/>';
+    case "star": return '<path d="M138 34 l5 12 13 1 -10 8 3 13 -11 -7 -11 7 3 -13 -10 -8 13 -1 Z" fill="#ffc93c"/>';
+    case "glasses": return '<g fill="none" stroke="#2a2160" stroke-width="5"><circle cx="76" cy="104" r="21"/><circle cx="124" cy="104" r="21"/><path d="M97 104 h6 M55 100 L38 92 M145 100 L162 92"/></g>';
+    case "scarf": return '<path d="M52 158 Q100 182 148 158 L148 176 Q100 200 52 176 Z" fill="#7be0c3"/><rect x="126" y="168" width="20" height="34" rx="7" fill="#5cc9a7"/>';
+    case "flower": return '<g><circle cx="140" cy="42" r="10" fill="#ff8fab"/><circle cx="156" cy="54" r="10" fill="#ff8fab"/><circle cx="148" cy="70" r="10" fill="#ff8fab"/><circle cx="130" cy="64" r="10" fill="#ff8fab"/><circle cx="128" cy="46" r="10" fill="#ff8fab"/><circle cx="142" cy="55" r="8" fill="#ffc93c"/></g>';
+    case "chef": return '<g><ellipse cx="100" cy="42" rx="42" ry="26" fill="#fffdf4"/><rect x="66" y="52" width="68" height="20" rx="8" fill="#f3ead2"/></g>';
+    default: return "";
+  }
+}
+function mouseSVG(slot, mood){
+  const style = FURS[((slot % 8) + 8) % 8];
+  const eyes = mood === "sleepy"
+    ? '<path d="M60 106 q10 9 20 0 M120 106 q10 9 20 0" stroke="#2a2160" stroke-width="6" fill="none" stroke-linecap="round"/>'
+    : '<circle cx="76" cy="104" r="8" fill="#2a2160"/><circle cx="124" cy="104" r="8" fill="#2a2160"/><circle cx="79" cy="101" r="2.6" fill="#fff"/><circle cx="127" cy="101" r="2.6" fill="#fff"/>';
+  const mouth = mood === "sneaky"
+    ? '<path d="M84 140 q16 12 32 0" stroke="#2a2160" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    : '<path d="M100 132 q0 8 -10 10 M100 132 q0 8 10 10" stroke="#2a2160" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 200 200" aria-hidden="true">'
+    + '<circle cx="48" cy="58" r="34" fill="' + style.dark + '"/><circle cx="48" cy="58" r="18" fill="#ffb3c6"/>'
+    + '<circle cx="152" cy="58" r="34" fill="' + style.dark + '"/><circle cx="152" cy="58" r="18" fill="#ffb3c6"/>'
+    + '<ellipse cx="100" cy="112" rx="66" ry="62" fill="' + style.fur + '"/>'
+    + '<ellipse cx="100" cy="136" rx="40" ry="32" fill="' + style.belly + '"/>'
+    + '<circle cx="58" cy="126" r="10" fill="#ff8fab" opacity=".55"/><circle cx="142" cy="126" r="10" fill="#ff8fab" opacity=".55"/>'
+    + eyes
+    + '<ellipse cx="100" cy="126" rx="10" ry="7.5" fill="#ff8fab"/>'
+    + mouth
+    + '<path d="M40 128 L8 120 M42 140 L12 144 M160 128 L192 120 M158 140 L188 144" stroke="' + style.belly + '" stroke-width="4" stroke-linecap="round" opacity=".85"/>'
+    + accessorySVG(style.acc)
+    + '</svg>';
+}
+function cheeseSVG(present){
+  if (!present) return '<svg viewBox="0 0 320 190" aria-hidden="true">'
+    + '<ellipse cx="160" cy="150" rx="140" ry="26" fill="#2e2570"/><ellipse cx="160" cy="142" rx="140" ry="26" fill="#3b2f8c"/>'
+    + '<ellipse cx="160" cy="140" rx="104" ry="18" fill="#2a2160"/>'
+    + '<circle cx="128" cy="138" r="5" fill="#ffc93c" opacity=".8"/><circle cx="182" cy="144" r="4" fill="#ffc93c" opacity=".7"/><circle cx="156" cy="134" r="3" fill="#ffc93c" opacity=".6"/>'
+    + '<text x="160" y="92" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="44" font-weight="700" fill="#9a90cc">?!</text></svg>';
+  return '<svg viewBox="0 0 320 190" aria-hidden="true">'
+    + '<ellipse cx="160" cy="156" rx="140" ry="24" fill="#2e2570"/><ellipse cx="160" cy="148" rx="140" ry="24" fill="#3b2f8c"/>'
+    + '<path d="M64 146 L256 146 L256 76 Q160 42 64 76 Z" fill="#ffc93c"/>'
+    + '<path d="M64 76 Q160 42 256 76 L256 92 Q160 58 64 92 Z" fill="#ffe27a"/>'
+    + '<circle cx="122" cy="116" r="17" fill="#e8890c" opacity=".6"/><circle cx="196" cy="130" r="12" fill="#e8890c" opacity=".6"/>'
+    + '<circle cx="162" cy="94" r="9" fill="#e8890c" opacity=".5"/><circle cx="226" cy="104" r="7" fill="#e8890c" opacity=".5"/></svg>';
+}
+function cupSVG(){
+  return '<svg viewBox="0 0 200 200" aria-hidden="true">'
+    + '<path d="M28 168 Q28 52 100 52 Q172 52 172 168 Z" fill="#4a3fa3"/>'
+    + '<path d="M28 168 Q28 52 100 52 Q172 52 172 168 L156 168 Q156 70 100 70 Q44 70 44 168 Z" fill="#5b4fc4" opacity=".65"/>'
+    + '<rect x="18" y="164" width="164" height="16" rx="8" fill="#ffc93c"/>'
+    + '<circle cx="100" cy="46" r="15" fill="#ffc93c"/><circle cx="100" cy="46" r="8" fill="#ff9f1c"/>'
+    + '<path d="M62 104 q6 -26 24 -36" stroke="#8ecbff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/></svg>';
+}
+const PIPS = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function dieHTML(n){
+  let cells = "";
+  for (let i = 0; i < 9; i++) cells += '<i class="' + (PIPS[n].includes(i) ? "on" : "") + '"></i>';
+  return '<div class="die" role="img" aria-label="骰仔 ' + n + ' 點">' + cells + '</div>';
+}
+</script>
+<script>
+"use strict";
+/* ================= 狀態 =================
+   房主部機係主持（host-authoritative）：身份、醒覺時間、偷竊、投票
+   全部由房主計，秘密逐個經點對點連線私下派俾每位玩家，
+   其他玩家部機唔會收到唔屬於自己嘅秘密。 */
+const BOT_NAMES = ["芝芝","灰灰","包包","糯米","芝麻","芋頭","花生","奶茶"];
+const PEER_PREFIX = "hkgames-cheese-thief-";
+const S = {
+  role: null, peer: null, conn: null, conns: {}, pendingConns: {},
+  code: "", myId: null, myName: "", phase: "home",
+  roster: [], settings: { nightSecs: 12, discussMins: 3 }, voice: false,
+  chat: [], claims: {}, secret: null, acked: [],
+  nightView: null, dayDeadline: 0, voteState: null, result: null,
+  myClaim: { hour: null, cheese: null }, token: 0, heartbeat: null,
+  game: null /* 只限房主：完整遊戲狀態 */
+};
+const isHost = () => S.role === "host";
+const rosterById = id => S.roster.find(p => p.id === id);
+const me = () => rosterById(S.myId);
+const nameOf = id => { const p = rosterById(id); return p ? p.name : "？"; };
+
+function showScreen(id){
+  $$(".screen").forEach(s => s.classList.toggle("active", s.id === id));
+  document.body.classList.toggle("night", id === "screen-night");
+  window.scrollTo({ top: 0 });
+}
+let toastTimer = null;
+function toast(msg){
+  const el = $("#toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
+}
+function homeStatus(msg, cls){
+  const el = $("#home-status");
+  el.textContent = msg || ""; el.className = "status " + (cls || "");
+}
+
+/* ================= 聲音 ================= */
+let audioCtx = null;
+function beep(freq, dur, delay, vol){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t = audioCtx.currentTime + (delay || 0);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.1, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){}
+}
+const chime = () => { beep(880, .5, 0, .09); beep(1318, .6, .12, .06); };
+const squeak = () => { beep(1560, .12, 0, .09); beep(1980, .16, .1, .09); };
+const drum = () => { beep(120, .25, 0, .2); beep(120, .25, .35, .2); beep(90, .5, .7, .24); };
+function buzz(p){ try{ if (navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+function speak(text){
+  if (!S.voice || !window.speechSynthesis) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-HK"; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function wakeLock(){
+  try{ if (navigator.wakeLock) navigator.wakeLock.request("screen").catch(() => {}); }catch(e){}
+}
+
+/* ================= 首頁 ================= */
+$("#btn-howto").addEventListener("click", () => $("#overlay-howto").classList.add("open"));
+$("#btn-closehowto").addEventListener("click", () => $("#overlay-howto").classList.remove("open"));
+$("#overlay-howto").addEventListener("click", e => { if (e.target.id === "overlay-howto") e.target.classList.remove("open"); });
+$$("button", $("#seg-voice")).forEach(b => b.addEventListener("click", () => {
+  $$("button", $("#seg-voice")).forEach(x => x.classList.toggle("sel", x === b));
+  S.voice = b.dataset.v === "on";
+  if (S.voice) speak("主持人聲開咗");
+  else if (window.speechSynthesis) speechSynthesis.cancel();
+}));
+$("#btn-download").addEventListener("click", () => {
+  const html = "<!doctype html>\n" + document.documentElement.outerHTML;
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cheese-thief.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("下載咗 cheese-thief.html，擺上 hkgames.fun 就玩得 🧀");
+});
+function myNameOrWarn(){
+  const name = clampName($("#in-name").value);
+  if (!name){ homeStatus("入咗你個名先啦 🐭", "err"); $("#in-name").focus(); return null; }
+  S.myName = name;
+  return name;
+}
+$("#btn-create").addEventListener("click", () => { if (myNameOrWarn()) createRoom(); });
+$("#btn-join").addEventListener("click", () => {
+  if (!myNameOrWarn()) return;
+  const code = $("#in-code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code.length !== 6){ homeStatus("房號係 6 個字，檢查吓打啱未", "err"); return; }
+  joinRoom(code);
+});
+$("#in-code").addEventListener("keydown", e => { if (e.key === "Enter") $("#btn-join").click(); });
+$("#in-name").addEventListener("keydown", e => { if (e.key === "Enter") $("#btn-create").click(); });
+
+/* ================= 連線（PeerJS 點對點） ================= */
+function peerReady(){
+  if (typeof Peer === "undefined"){
+    homeStatus("連線元件載入唔到，檢查吓網絡再重新整理頁面", "err");
+    return false;
+  }
+  return true;
+}
+function newCode(){
+  const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let c = ""; for (let i = 0; i < 6; i++) c += abc[rand(abc.length)];
+  return c;
+}
+function setBusy(busy){
+  $("#btn-create").disabled = busy;
+  $("#btn-join").disabled = busy;
+}
+function createRoom(attempt){
+  if (!peerReady()) return;
+  attempt = attempt || 0;
+  setBusy(true);
+  homeStatus("開緊房…");
+  const code = newCode();
+  const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
+  S.peer = peer;
+  const timeout = setTimeout(() => {
+    if (S.phase === "home"){ homeStatus("連線逾時，網絡可能唔穩定，再試一次", "err"); cleanupNet(); setBusy(false); }
+  }, 15000);
+  peer.on("open", () => {
+    clearTimeout(timeout);
+    S.role = "host"; S.code = code; S.myId = "p1"; S.phase = "lobby";
+    S.game = { players: [freshPlayer("p1", S.myName, 0, true, false)], hour: 0,
+               cheeseStolen: false, stealHour: null, teamLieHour: null,
+               nightToken: 0, dayToken: 0, nextId: 1, hourEndsAt: 0,
+               dayDeadline: 0, dayTimer: null };
+    S.roster = publicRoster();
+    S.chat = []; S.claims = {}; S.secret = null; S.result = null;
+    setBusy(false); homeStatus("");
+    enterLobby();
+    sysChat("🏠 房間開好喇！將房號 " + code + " 俾朋友入嚟。");
+    startHeartbeat();
+  });
+  peer.on("connection", conn => hostAccept(conn));
+  peer.on("error", err => {
+    clearTimeout(timeout);
+    if (err && err.type === "unavailable-id" && attempt < 5){
+      try{ peer.destroy(); }catch(e){}
+      createRoom(attempt + 1);
+      return;
+    }
+    if (S.phase === "home"){
+      homeStatus("開房失敗：" + peerErrText(err) + "，再試一次", "err");
+      cleanupNet(); setBusy(false);
+    } else {
+      toast("連線出咗問題：" + peerErrText(err));
+    }
+  });
+  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+}
+function joinRoom(code){
+  if (!peerReady()) return;
+  setBusy(true);
+  homeStatus("入緊房 " + code + "…");
+  const peer = new Peer({ debug: 0 });
+  S.peer = peer;
+  let settled = false;
+  const timeout = setTimeout(() => {
+    if (!settled){ homeStatus("搵唔到呢間房——房號啱唔啱？房主開咗房未？", "err"); cleanupNet(); setBusy(false); }
+  }, 15000);
+  peer.on("open", () => {
+    const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+    S.conn = conn;
+    conn.on("open", () => {
+      conn.send({ t: "hello", name: S.myName });
+    });
+    conn.on("data", msg => {
+      if (!settled && msg && msg.t === "welcome"){
+        settled = true; clearTimeout(timeout);
+        S.role = "guest"; S.code = code;
+        setBusy(false); homeStatus("");
+        startHeartbeat();
+      }
+      if (!settled && msg && msg.t === "error"){
+        settled = true; clearTimeout(timeout);
+        homeStatus(msg.msg || "入唔到房", "err");
+        cleanupNet(); setBusy(false);
+        return;
+      }
+      onServerMsg(msg);
+    });
+    conn.on("close", () => {
+      if (!settled){ clearTimeout(timeout); homeStatus("連線斷咗，再試一次", "err"); cleanupNet(); setBusy(false); }
+      else if (S.phase !== "home") leaveToHome("同房主斷咗線 😢 用返同一個房號同名可以入返嚟。");
+    });
+    conn.on("error", () => {
+      if (!settled){ clearTimeout(timeout); homeStatus("入房失敗，檢查吓房號再試", "err"); cleanupNet(); setBusy(false); }
+    });
+  });
+  peer.on("error", err => {
+    if (!settled){
+      clearTimeout(timeout);
+      homeStatus(err && err.type === "peer-unavailable"
+        ? "搵唔到呢間房——房號啱唔啱？房主開咗房未？"
+        : "入房失敗：" + peerErrText(err), "err");
+      cleanupNet(); setBusy(false);
+    }
+  });
+  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+}
+function peerErrText(err){
+  const map = {
+    "network": "網絡連唔到配對服務", "server-error": "配對服務出錯",
+    "peer-unavailable": "搵唔到對方", "unavailable-id": "房號撞咗",
+    "browser-incompatible": "呢個瀏覽器唔支援點對點連線",
+    "ssl-unavailable": "需要用 https 開呢版先連到線"
+  };
+  return (err && map[err.type]) || (err && err.type) || "未知錯誤";
+}
+function cleanupNet(){
+  if (S.heartbeat){ clearInterval(S.heartbeat); S.heartbeat = null; }
+  Object.values(S.conns).forEach(c => { try{ c.close(); }catch(e){} });
+  S.conns = {}; S.pendingConns = {};
+  if (S.conn){ try{ S.conn.close(); }catch(e){} S.conn = null; }
+  if (S.peer){ try{ S.peer.destroy(); }catch(e){} S.peer = null; }
+  S.role = null; S.game = null;
+}
+function leaveToHome(msg){
+  S.token++;
+  cleanupNet();
+  S.phase = "home"; S.roster = []; S.chat = []; S.claims = {};
+  S.secret = null; S.nightView = null; S.result = null; S.voteState = null;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  showScreen("screen-home");
+  if (msg) homeStatus(msg, "err");
+}
+$$("[data-leave]").forEach(b => b.addEventListener("click", () => leaveToHome("")));
+$("#btn-leave").addEventListener("click", () => leaveToHome(""));
+function startHeartbeat(){
+  if (S.heartbeat) clearInterval(S.heartbeat);
+  S.heartbeat = setInterval(() => {
+    if (isHost()) broadcast({ t: "ping" });
+    else if (S.conn && S.conn.open) { try{ S.conn.send({ t: "ping" }); }catch(e){} }
+  }, 20000);
+}
+/* 房主 -> 玩家（私下）／廣播 */
+function sendTo(id, msg){
+  if (id === S.myId){ onServerMsg(msg); return; }
+  const conn = S.conns[id];
+  if (conn && conn.open){ try{ conn.send(msg); }catch(e){} }
+}
+function broadcast(msg){
+  onServerMsg(msg);
+  Object.values(S.conns).forEach(conn => { if (conn.open){ try{ conn.send(msg); }catch(e){} } });
+}
+/* 玩家 -> 房主 */
+function toHost(msg){
+  if (isHost()) hostHandle(S.myId, msg);
+  else if (S.conn && S.conn.open){ try{ S.conn.send(msg); }catch(e){} }
+}
+</script>
+<script>
+"use strict";
+/* ================= 房主：玩家同大堂 ================= */
+function freshPlayer(id, name, slot, host, bot){
+  return { id, name, slot, host: !!host, bot: !!bot, ready: !!host || !!bot,
+           conn: true, score: 0,
+           role: null, hour: null, follower: false, peek: null,
+           companions: [], observed: null, claim: null, vote: null, acked: false };
+}
+function publicRoster(){
+  return S.game.players.map(p => ({ id: p.id, name: p.name, slot: p.slot,
+    host: p.host, bot: p.bot, ready: p.ready, conn: p.conn, score: p.score }));
+}
+function syncRoster(){ broadcast({ t: "roster", roster: publicRoster(), settings: S.settings }); }
+function gp(id){ return S.game.players.find(p => p.id === id); }
+function gThief(){ return S.game.players.find(p => p.role === "thief"); }
+
+function hostAccept(conn){
+  let playerId = null;
+  const helloTimeout = setTimeout(() => { if (!playerId){ try{ conn.close(); }catch(e){} } }, 10000);
+  conn.on("data", msg => {
+    if (!msg || typeof msg !== "object") return;
+    if (!playerId){
+      if (msg.t !== "hello") return;
+      clearTimeout(helloTimeout);
+      const name = clampName(msg.name) || "神秘鼠";
+      const players = S.game.players;
+      if (S.phase !== "lobby"){
+        /* 中途斷線重入：同名 + 斷線中嘅位 */
+        const slot = players.find(p => !p.bot && !p.conn && p.name === name);
+        if (!slot){
+          try{ conn.send({ t: "error", msg: "呢一局已經開始咗。如果你係斷線重入，要用返原本個名。" }); }catch(e){}
+          setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
+          return;
+        }
+        playerId = slot.id; slot.conn = true;
+        S.conns[playerId] = conn;
+        sendTo(playerId, welcomeMsg(playerId));
+        sysChat("🔌 「" + name + "」返嚟喇！");
+        syncRoster();
+        return;
+      }
+      if (players.length >= 8){
+        try{ conn.send({ t: "error", msg: "房間已滿（8/8），等下一局啦" }); }catch(e){}
+        setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
+        return;
+      }
+      if (players.some(p => p.conn && p.name === name)){
+        try{ conn.send({ t: "error", msg: "「" + name + "」呢個名已經有人用，改個名再入啦" }); }catch(e){}
+        setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
+        return;
+      }
+      S.game.nextId = (S.game.nextId || 1) + 1;
+      playerId = "p" + S.game.nextId;
+      const slotIdx = players.length;
+      players.push(freshPlayer(playerId, name, slotIdx, false, false));
+      S.conns[playerId] = conn;
+      sendTo(playerId, welcomeMsg(playerId));
+      sysChat("🐭 「" + name + "」入咗房！");
+      syncRoster();
+      return;
+    }
+    hostHandle(playerId, msg);
+  });
+  const onGone = () => {
+    clearTimeout(helloTimeout);
+    if (!playerId || S.conns[playerId] !== conn) return;
+    delete S.conns[playerId];
+    const p = gp(playerId);
+    if (!p) return;
+    if (S.phase === "lobby"){
+      S.game.players = S.game.players.filter(x => x.id !== playerId);
+      sysChat("👋 「" + p.name + "」離開咗房間。");
+      syncRoster();
+    } else {
+      p.conn = false;
+      sysChat("🔌 「" + p.name + "」斷咗線——用返同一個房號同名可以入返嚟。");
+      syncRoster();
+      hostProgressCheck();
+    }
+  };
+  conn.on("close", onGone);
+  conn.on("error", onGone);
+}
+function welcomeMsg(playerId){
+  const p = gp(playerId);
+  return { t: "welcome", youId: playerId, code: S.code, phase: S.phase,
+    roster: publicRoster(), settings: S.settings,
+    chat: S.chat.slice(-60), claims: publicClaims(),
+    secret: S.phase === "lobby" ? null : secretFor(p),
+    acked: ackedIds(),
+    nightView: S.phase === "night" ? nightViewFor(p, S.game.hour) : null,
+    daySeconds: S.phase === "day" ? Math.max(0, Math.round((S.game.dayDeadline - Date.now()) / 1000)) : 0,
+    voteState: S.phase === "vote" ? voteStateMsg() : null,
+    myVote: S.phase === "vote" ? p.vote : null,
+    result: S.phase === "result" ? S.result : null };
+}
+function ackedIds(){ return S.game.players.filter(p => p.acked).map(p => p.id); }
+function publicClaims(){
+  const out = {};
+  S.game.players.forEach(p => { if (p.claim) out[p.id] = p.claim; });
+  return out;
+}
+function secretFor(p){
+  if (!p.role) return null;
+  const t = gThief();
+  return { role: p.role, hour: p.hour, follower: p.follower,
+    observed: p.observed, companions: p.companions.slice(),
+    peek: p.peek ? { targetId: p.peek.targetId, targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
+    thiefName: (p.follower && t) ? t.name : null,
+    followerNames: p.role === "thief"
+      ? S.game.players.filter(x => x.follower).map(x => x.name) : [] };
+}
+function sysChat(text){
+  broadcast({ t: "chat", msg: { sys: true, text } });
+}
+function playerChat(p, text){
+  broadcast({ t: "chat", msg: { fromId: p.id, name: p.name, slot: p.slot, text } });
+}
+
+/* 房主收到玩家訊息（房主自己都行同一條路，確保規則一致） */
+function hostHandle(id, msg){
+  if (!S.game || !msg || typeof msg !== "object") return;
+  const p = gp(id);
+  if (!p) return;
+  switch (msg.t){
+    case "ping": return;
+    case "ready":
+      if (S.phase === "lobby" && !p.host){ p.ready = !!msg.ready; syncRoster(); }
+      return;
+    case "chat": {
+      if (S.phase === "night" || S.phase === "secret") return;
+      const text = String(msg.text || "").trim().slice(0, 200);
+      if (text) playerChat(p, text);
+      return;
+    }
+    case "ackSecret":
+      if (S.phase === "secret" && !p.acked){
+        p.acked = true;
+        broadcast({ t: "acked", acked: ackedIds() });
+        hostProgressCheck();
+      }
+      return;
+    case "steal": hostSteal(p); return;
+    case "peek": hostPeek(p, msg.targetId); return;
+    case "claim": hostClaim(p, msg); return;
+    case "vote": hostVote(p, msg.targetId); return;
+  }
+}
+function hostProgressCheck(){
+  if (!isHost() || !S.game) return;
+  if (S.phase === "secret"){
+    const waiting = S.game.players.filter(p => !p.bot && p.conn && !p.acked);
+    if (waiting.length === 0) setTimeout(() => { if (S.phase === "secret") startNight(); }, 700);
+  }
+  if (S.phase === "vote"){
+    const waiting = S.game.players.filter(p => !p.bot && p.conn && p.vote === null);
+    if (waiting.length === 0) finishVote();
+  }
+}
+
+/* ================= 大堂介面 ================= */
+function enterLobby(){
+  S.phase = "lobby";
+  $("#lobby-code").textContent = S.code;
+  showScreen("screen-lobby");
+  renderLobby(); renderChat();
+}
+function renderLobby(){
+  $("#lobby-code").textContent = S.code || "------";
+  const list = $("#lobby-players");
+  list.innerHTML = S.roster.map(p => {
+    const tags = [];
+    if (p.host) tags.push('<span class="tag host">👑 房主</span>');
+    if (p.bot) tags.push('<span class="tag bot">BOT</span>');
+    if (!p.conn) tags.push('<span class="tag off">斷線</span>');
+    else if (!p.host) tags.push(p.ready
+      ? '<span class="tag">準備好</span>' : '<span class="tag wait">未準備</span>');
+    return '<div class="prow"><span class="avatar">' + mouseSVG(p.slot, p.ready ? "awake" : "sleepy") + '</span>'
+      + '<span class="pname">' + esc(p.name) + (p.id === S.myId ? "（你）" : "")
+      + (p.score ? "<small>🏆 " + p.score + " 分</small>" : "") + '</span>'
+      + tags.join("") + '</div>';
+  }).join("");
+  const n = S.roster.length;
+  const notReady = S.roster.filter(p => !p.ready);
+  let hint = "而家 " + n + " / 8 人。";
+  if (n < 4) hint += " 仲差 " + (4 - n) + " 人先開得局" + (isHost() ? "，可以加 Bot 補位。" : "，等朋友入嚟啦。");
+  else if (notReady.length) hint += " 等緊 " + notReady.map(p => p.name).join("、") + " 準備好。";
+  else hint += " 人齊準備好，隨時開局！";
+  $("#lobby-hint").textContent = hint;
+  $("#bot-row").style.display = isHost() ? "flex" : "none";
+  $("#btn-removebot").disabled = !S.roster.some(p => p.bot);
+  $("#btn-addbot").disabled = n >= 8;
+  const startBtn = $("#btn-start"), readyBtn = $("#btn-ready");
+  startBtn.style.display = isHost() ? "block" : "none";
+  readyBtn.style.display = isHost() ? "none" : "block";
+  startBtn.disabled = !(n >= 4 && notReady.length === 0);
+  startBtn.textContent = n < 4 ? "🌙 唔夠人開局（要 4–8 人）"
+    : notReady.length ? "🌙 等緊大家準備…" : "🌙 開始遊戲";
+  const myReady = me() && me().ready;
+  readyBtn.textContent = myReady ? "⏸️ 取消準備" : "✅ 我準備好";
+  $$("button", $("#seg-night")).forEach(b => {
+    b.classList.toggle("sel", +b.dataset.v === S.settings.nightSecs);
+    b.disabled = !isHost();
+  });
+  $$("button", $("#seg-discuss")).forEach(b => {
+    b.classList.toggle("sel", +b.dataset.v === S.settings.discussMins);
+    b.disabled = !isHost();
+  });
+}
+$("#btn-copycode").addEventListener("click", async () => {
+  try{ await navigator.clipboard.writeText(S.code); toast("房號 " + S.code + " 複製咗，send 俾朋友啦 📋"); }
+  catch(e){ toast("房號係 " + S.code); }
+});
+$("#btn-ready").addEventListener("click", () => {
+  const myReady = me() && me().ready;
+  toHost({ t: "ready", ready: !myReady });
+  beep(880, .15, 0, .06);
+});
+$("#btn-addbot").addEventListener("click", () => {
+  if (!isHost() || S.phase !== "lobby" || S.game.players.length >= 8) return;
+  const used = S.game.players.map(p => p.name);
+  const name = BOT_NAMES.find(n => !used.includes(n)) || ("Bot鼠" + S.game.players.length);
+  S.game.nextId = (S.game.nextId || 1) + 1;
+  S.game.players.push(freshPlayer("p" + S.game.nextId, name, S.game.players.length, false, true));
+  sysChat("🤖 Bot「" + name + "」加入咗。");
+  syncRoster();
+});
+$("#btn-removebot").addEventListener("click", () => {
+  if (!isHost() || S.phase !== "lobby") return;
+  const bots = S.game.players.filter(p => p.bot);
+  if (!bots.length) return;
+  const last = bots[bots.length - 1];
+  S.game.players = S.game.players.filter(p => p.id !== last.id);
+  sysChat("🤖 Bot「" + last.name + "」走咗。");
+  syncRoster();
+});
+function segWire(id, key){
+  $$("button", $(id)).forEach(b => b.addEventListener("click", () => {
+    if (!isHost() || S.phase !== "lobby") return;
+    S.settings[key] = +b.dataset.v;
+    syncRoster();
+  }));
+}
+segWire("#seg-night", "nightSecs");
+segWire("#seg-discuss", "discussMins");
+$("#btn-start").addEventListener("click", () => { if (isHost()) hostStartGame(); });
+
+/* ================= 開局：派秘密 ================= */
+function hostStartGame(){
+  const players = S.game.players;
+  if (S.phase !== "lobby" && S.phase !== "result") return;
+  if (players.length < 4 || players.length > 8) return;
+  if (S.phase === "lobby" && players.some(p => !p.ready)) return;
+  const thiefIdx = rand(players.length);
+  players.forEach((p, i) => {
+    p.role = i === thiefIdx ? "thief" : "sleepy";
+    p.hour = 1 + rand(6);
+    p.follower = false; p.peek = null; p.companions = [];
+    p.observed = null; p.claim = null; p.vote = null;
+    p.acked = p.bot;
+  });
+  S.game.cheeseStolen = false; S.game.stealHour = null;
+  S.game.teamLieHour = null; S.game.hour = 0;
+  S.phase = "secret";
+  sysChat("🌙 夜幕低垂……每人睇自己嘅秘密，唔好俾人知！");
+  players.forEach(p => sendTo(p.id, { t: "secret", secret: secretFor(p),
+    acked: ackedIds(), roster: publicRoster(), settings: S.settings }));
+  hostProgressCheck();
+}
+</script>
+<script>
+"use strict";
+/* ================= 房主：夜晚引擎 ================= */
+function awakeAt(h){ return S.game.players.filter(p => p.hour === h); }
+function nightViewFor(p, h){
+  const remain = Math.max(0, (S.game.hourEndsAt - Date.now()) / 1000);
+  if (!h || p.hour !== h) return { hour: h || 0, awake: false, seconds: remain };
+  const awake = awakeAt(h);
+  const companions = awake.filter(x => x.id !== p.id);
+  const t = gThief();
+  return {
+    hour: h, awake: true, seconds: remain,
+    companions: companions.map(x => ({ id: x.id, name: x.name, slot: x.slot })),
+    cheesePresent: !S.game.cheeseStolen,
+    stolenNow: S.game.cheeseStolen && S.game.stealHour === h,
+    isThief: p.role === "thief",
+    canSteal: p.role === "thief" && !S.game.cheeseStolen,
+    canPeek: p.role === "sleepy" && companions.length === 0 && !p.peek,
+    peek: p.peek ? { targetId: p.peek.targetId, targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
+    peekTargets: S.game.players.filter(x => x.id !== p.id)
+      .map(x => ({ id: x.id, name: x.name, slot: x.slot })),
+    follower: p.follower,
+    thiefName: (p.follower && t) ? t.name : null,
+    followerNames: p.role === "thief" ? companions.map(x => x.name) : []
+  };
+}
+function sendNightViews(){
+  S.game.players.forEach(p => {
+    if (!p.bot) sendTo(p.id, { t: "night", view: nightViewFor(p, S.game.hour) });
+  });
+}
+async function startNight(){
+  if (!isHost() || S.phase !== "secret") return;
+  S.phase = "night";
+  const token = ++S.game.nightToken;
+  const secs = S.settings.nightSecs;
+  for (let h = 1; h <= 6; h++){
+    if (token !== S.game.nightToken || S.phase !== "night") return;
+    S.game.hour = h;
+    S.game.hourEndsAt = Date.now() + secs * 1000;
+    sendNightViews();
+    /* Bot 行動 */
+    const awake = awakeAt(h);
+    const t = gThief();
+    if (t.bot && t.hour === h){
+      setTimeout(() => { if (token === S.game.nightToken && S.phase === "night") hostSteal(t); },
+        secs * 1000 * (0.35 + Math.random() * 0.3));
+    }
+    if (awake.length === 1 && awake[0].bot && awake[0].role === "sleepy"){
+      setTimeout(() => {
+        if (token !== S.game.nightToken || S.phase !== "night") return;
+        const targets = S.game.players.filter(x => x.id !== awake[0].id);
+        hostPeek(awake[0], pick(targets).id);
+      }, secs * 1000 * 0.3);
+    }
+    await sleep(secs * 1000);
+    if (token !== S.game.nightToken || S.phase !== "night") return;
+    /* 大盜冇㩒掣都要偷——規則嚟㗎 */
+    if (t.hour === h && !S.game.cheeseStolen){
+      hostSteal(t);
+      await sleep(2000);
+      if (token !== S.game.nightToken || S.phase !== "night") return;
+    }
+    finalizeHour(h);
+    if (h < 6){
+      S.game.hourEndsAt = Date.now() + 1600;
+      S.game.players.forEach(p => {
+        if (!p.bot) sendTo(p.id, { t: "night",
+          view: { hour: h, awake: false, transition: true, seconds: 1.6 } });
+      });
+      await sleep(1600);
+    }
+  }
+  if (token !== S.game.nightToken || S.phase !== "night") return;
+  startDay();
+}
+function finalizeHour(h){
+  const awake = awakeAt(h);
+  const t = gThief();
+  awake.forEach(p => {
+    p.companions = awake.filter(x => x.id !== p.id).map(x => x.id);
+    if (p.role === "thief") p.observed = "stole";
+    else if (t.hour === h){ p.observed = "stolen"; p.follower = true; }
+    else p.observed = h < t.hour ? "present" : "gone";
+  });
+}
+function hostSteal(p){
+  if (S.phase !== "night" || !p || p.role !== "thief") return false;
+  if (p.hour !== S.game.hour || S.game.cheeseStolen) return false;
+  S.game.cheeseStolen = true;
+  S.game.stealHour = S.game.hour;
+  awakeAt(S.game.hour).forEach(x => {
+    if (x.role !== "thief"){ x.follower = true; x.observed = "stolen"; }
+    else x.observed = "stole";
+  });
+  /* 只通知醒緊嘅人——瞓緊嘅乜都唔知 */
+  awakeAt(S.game.hour).forEach(x => {
+    if (!x.bot) sendTo(x.id, { t: "night", view: nightViewFor(x, S.game.hour) });
+  });
+  return true;
+}
+function hostPeek(p, targetId){
+  if (S.phase !== "night" || !p || p.role !== "sleepy" || p.peek) return false;
+  if (p.hour !== S.game.hour) return false;
+  if (awakeAt(S.game.hour).length !== 1) return false;
+  const target = gp(targetId);
+  if (!target || target.id === p.id) return false;
+  p.peek = { targetId: target.id, hour: target.hour };
+  if (!p.bot) sendTo(p.id, { t: "peekResult", targetId: target.id,
+    targetName: target.name, hour: target.hour,
+    view: nightViewFor(p, S.game.hour) });
+  return true;
+}
+
+/* ================= 秘密介面 ================= */
+function renderSecret(){
+  showScreen("screen-secret");
+  const sec = S.secret;
+  const body = $("#secret-body");
+  if (!sec){ body.innerHTML = '<p class="waitnote">派緊秘密…</p>'; return; }
+  const isThief = sec.role === "thief";
+  const iAcked = S.acked.includes(S.myId);
+  const waiting = S.roster.filter(p => !p.bot && p.conn && !S.acked.includes(p.id));
+  body.innerHTML =
+    '<div class="secretcard ' + (isThief ? "thief" : "sleepy") + '">'
+    + '<div class="avatar" style="width:104px;height:104px;margin:0 auto">'
+    +   mouseSVG(me() ? me().slot : 0, isThief ? "sneaky" : "awake") + '</div>'
+    + '<div class="rolelabel">' + esc(S.myName) + '，你係</div>'
+    + '<div class="rolename">' + (isThief ? "🧀 芝士大盜" : "😴 瞓覺鼠") + '</div>'
+    + '<p class="roledesc">' + (isThief
+        ? "喺你醒嗰個鐘，你<b>一定要偷芝士</b>，就算有人望住都要偷。見到你偷嘢嘅鼠會變成你嘅跟隨者，同你一齊贏。"
+        : "喺你醒嗰個鐘留意嚿芝士。如果得你<b>一個人醒</b>，可以偷睇一隻鼠嘅醒覺時間。如果見到大盜偷芝士，你就會變成佢嘅跟隨者……") + '</p>'
+    + '<div class="cupzone">'
+    +   '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">' + dieHTML(sec.hour) + '</div>'
+    +   '<button class="cup' + (S._cupLifted ? " lifted" : "") + '" id="sec-cup" type="button" aria-label="㩒開個杯睇醒覺時間">' + cupSVG() + '</button>'
+    + '</div>'
+    + '<div class="cuphint" id="sec-hint" style="' + (S._cupLifted ? "visibility:hidden" : "") + '">👆 㩒開個杯——你嘅醒覺時間喺入面</div>'
+    + '<div class="waketime" id="sec-wake" style="' + (S._cupLifted ? "" : "visibility:hidden") + '">你喺凌晨 <b>' + sec.hour + ' 點</b> 醒</div>'
+    + '</div>'
+    + (iAcked
+        ? '<p class="waitnote">😴 你準備好瞓喇。'
+          + (waiting.length ? "等緊 " + waiting.map(p => esc(p.name)).join("、") + " 睇秘密…" : "夜晚就嚟開始…")
+          + '</p>'
+          + (isHost() && waiting.length
+              ? '<button class="ghostbtn" id="btn-forcenight" type="button">唔等喇，即刻開始夜晚 🌙</button>' : "")
+        : '<button class="bigbtn" id="sec-done" type="button" ' + (S._cupLifted ? "" : "disabled") + '>記住喇，瞓覺！😴</button>');
+  const cup = $("#sec-cup");
+  if (cup) cup.addEventListener("click", () => {
+    if (S._cupLifted) return;
+    S._cupLifted = true;
+    squeak(); buzz(40);
+    renderSecret();
+  });
+  const done = $("#sec-done");
+  if (done) done.addEventListener("click", () => {
+    wakeLock();
+    if (!S.acked.includes(S.myId)) S.acked.push(S.myId);
+    toHost({ t: "ackSecret" });
+    renderSecret();
+  });
+  const force = $("#btn-forcenight");
+  if (force) force.addEventListener("click", () => startNight());
+}
+
+/* ================= 夜晚介面 ================= */
+function hourPips(h){
+  let s = "";
+  for (let i = 1; i <= 6; i++)
+    s += '<span class="' + (i === h ? "now" : i < h ? "past" : "") + '">凌晨' + i + '點</span>';
+  return '<div class="hourpips">' + s + '</div>';
+}
+function renderNight(){
+  showScreen("screen-night");
+  const v = S.nightView;
+  const body = $("#night-body");
+  if (!v){
+    body.innerHTML = '<div class="zzz">z z z</div><p class="hourcall">夜晚開始緊…</p>';
+    return;
+  }
+  if (S._lastHour !== v.hour && !v.transition){
+    S._lastHour = v.hour;
+    speak("而家係凌晨" + v.hour + "點");
+    if (v.awake){ chime(); buzz([90, 60, 90]); }
+  }
+  if (!S._nightLocal || S._nightLocal.hour !== v.hour)
+    S._nightLocal = { hour: v.hour, skippedPeek: false, stealClicked: false };
+  const bar = '<div class="hourbar"><i id="hour-bar-fill"></i></div>';
+  if (!v.awake){
+    body.innerHTML =
+      '<div class="sleepmoon"><svg viewBox="0 0 120 120"><path d="M84 14a46 46 0 1 0 22 62A54 54 0 0 1 84 14Z" fill="#4a3fa3"/></svg></div>'
+      + '<div class="moonclock" style="color:var(--faint);font-size:52px">' + v.hour + ':00 <small>AM</small></div>'
+      + '<p class="hourcall">' + (v.transition ? "合埋眼，瞓返…" : "你瞓緊覺…<b style='color:var(--faint)'>凌晨 " + v.hour + " 點</b>靜靜雞過去。") + '</p>'
+      + '<div class="zzz" style="font-size:36px">z z z</div>'
+      + bar + hourPips(v.hour);
+    animateBar(v.seconds);
+    return;
+  }
+  const chips = [{ id: S.myId, name: S.myName + "（你）", slot: me() ? me().slot : 0 }]
+    .concat(v.companions)
+    .map(p => '<span class="awakechip"><span class="avatar">' + mouseSVG(p.slot, "awake") + '</span>' + esc(p.name) + '</span>')
+    .join("");
+  let action = "";
+  if (v.stolenNow && v.isThief){
+    action = '<p class="nightmsg"><span class="bad">偷到手！🧀</span> '
+      + (v.followerNames.length
+          ? esc(v.followerNames.join("、")) + " 睇到晒——佢哋而家係你嘅<span class='hl'>跟隨者</span>，天光會幫你講大話。"
+          : "冇人睇到，乾淨俐落。😏 天光記得扮無辜。")
+      + '<br><span class="dim">等個鐘完就合埋眼。</span></p>';
+  } else if (v.stolenNow && v.follower){
+    action = '<p class="nightmsg">😱 <span class="bad">' + esc(v.thiefName || "有人") + ' 喺你面前偷咗嚿芝士！</span>'
+      + '<br>你變咗佢嘅<span class="hl">跟隨者</span>——佢走得甩你先贏。天光要保護佢，點都唔好俾人捉到佢。'
+      + '<br><span class="dim">等個鐘完就合埋眼。</span></p>';
+  } else if (v.canSteal){
+    action = '<p class="nightmsg">🧀 你係大盜。<span class="bad">而家偷芝士</span>，冇得揀。'
+      + (v.companions.length
+          ? '<br><span class="dim">' + esc(v.companions.map(c => c.name).join("、")) + ' 望緊住你……佢哋會變成你嘅跟隨者。</span>'
+          : '<br><span class="dim">冇人望住你，呢鑊穩陣。😏</span>')
+      + '</p><button class="bigbtn" id="btn-steal" type="button" '
+      + (S._nightLocal.stealClicked ? "disabled" : "") + '>🤏 偷芝士</button>';
+  } else if (v.peek){
+    action = '<div class="peekreveal">' + dieHTML(v.peek.hour)
+      + '<p class="nightmsg" style="margin-top:0">👀 ' + esc(v.peek.targetName) + ' 喺凌晨 <span class="hl">' + v.peek.hour + ' 點</span> 醒。'
+      + '<br><span class="dim">記住佢。天光睇吓佢點講。</span></p></div>';
+  } else if (v.canPeek && !S._nightLocal.skippedPeek){
+    action = '<p class="nightmsg">你<span class="good">得一個人醒</span>。嚿芝士'
+      + (v.cheesePresent ? '<span class="good">仲喺度</span>。' : '<span class="bad">已經唔見咗！</span>')
+      + '<br><span class="dim">揀一隻鼠偷睇佢幾點醒，或者唔睇。</span></p>'
+      + '<div class="peekgrid">' + v.peekTargets.map(p =>
+          '<button class="peekcard" type="button" data-peek="' + p.id + '"><span class="avatar" style="display:block">'
+          + mouseSVG(p.slot, "sleepy") + '</span>' + esc(p.name)
+          + '<br><span style="color:var(--faint);font-size:12px">㩒開個杯 👀</span></button>').join("")
+      + '</div><button class="ghostbtn" id="btn-nopeek" type="button">唔偷睇喇</button>';
+  } else if (v.companions.length === 0){
+    action = '<p class="nightmsg">得你一個醒。嚿芝士'
+      + (v.cheesePresent ? '<span class="good">仲喺度</span>。' : '<span class="bad">已經唔見咗！</span>')
+      + '<br><span class="dim">等個鐘完就合埋眼。</span></p>';
+  } else {
+    action = '<p class="nightmsg">你同 ' + esc(v.companions.map(c => c.name).join("、")) + ' 一齊醒，唔可以偷睇。嚿芝士'
+      + (v.cheesePresent ? '<span class="good">仲喺度</span>。' : '<span class="bad">已經唔見咗！</span>')
+      + '<br><span class="dim">記住邊個同你一齊醒，天光好有用。</span></p>';
+  }
+  body.innerHTML =
+    '<div class="moonclock">' + v.hour + ':00 <small>AM</small></div>'
+    + '<p class="hourcall">📳 <b>到你醒喇！</b>你擘大眼……</p>'
+    + bar + hourPips(v.hour)
+    + '<div class="awakerow">' + chips + '</div>'
+    + '<div class="plate">' + cheeseSVG(v.cheesePresent) + '</div>'
+    + '<div id="night-action">' + action + '</div>';
+  animateBar(v.seconds);
+  const stealBtn = $("#btn-steal");
+  if (stealBtn) stealBtn.addEventListener("click", () => {
+    S._nightLocal.stealClicked = true;
+    squeak(); buzz([50, 40, 90]);
+    toHost({ t: "steal" });
+    renderNight();
+  });
+  $$("[data-peek]", body).forEach(btn => btn.addEventListener("click", () => {
+    squeak(); buzz(40);
+    toHost({ t: "peek", targetId: btn.dataset.peek });
+  }));
+  const nopeek = $("#btn-nopeek");
+  if (nopeek) nopeek.addEventListener("click", () => {
+    S._nightLocal.skippedPeek = true;
+    renderNight();
+  });
+}
+function animateBar(seconds){
+  const bar = $("#hour-bar-fill");
+  if (!bar || !seconds) return;
+  bar.style.transition = "none";
+  bar.style.width = "100%";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bar.style.transition = "width " + seconds + "s linear";
+    bar.style.width = "0%";
+  }));
+}
+</script>
+<script>
+"use strict";
+/* ================= Bot 思路 ================= */
+function computeBotClaims(){
+  const t = gThief();
+  if (t.bot) S.game.teamLieHour = pick([1,2,3,4,5,6].filter(h => h !== t.hour));
+  S.game.players.filter(p => p.bot).forEach(bot => {
+    if (bot.role === "thief" || bot.follower){
+      const lieHour = (t.bot && S.game.teamLieHour) ? S.game.teamLieHour
+        : pick([1,2,3,4,5,6].filter(h => h !== bot.hour && h !== t.hour));
+      const mates = S.game.players.filter(p => p.id !== bot.id && p.bot && (p.role === "thief" || p.follower));
+      bot._botClaim = { hour: lieHour, cheese: lieHour < t.hour ? "present" : "gone",
+        companions: mates.map(p => p.id), peekReveal: null };
+    } else {
+      bot._botClaim = { hour: bot.hour,
+        cheese: bot.observed === "present" ? "present" : "gone",
+        companions: bot.companions.slice(),
+        peekReveal: (bot.peek && Math.random() < 0.85)
+          ? { targetId: bot.peek.targetId, hour: bot.peek.hour } : null };
+    }
+  });
+}
+function botClaimText(bot){
+  const c = bot._botClaim;
+  let s = pick(["聽住。", "我講真㗎。", "到我講：", "嗱，係咁嘅。"])
+    + "我凌晨 " + c.hour + " 點醒，";
+  s += c.companions.length
+    ? "嗰陣同 " + c.companions.map(id => gp(id).name).join("、") + " 一齊醒，"
+    : "嗰陣得我一個人，";
+  s += c.cheese === "present" ? "嚿芝士仲喺度 🧀。" : "嚿芝士已經唔見咗 💨。";
+  if (c.peekReveal)
+    s += " 我仲偷睇咗 " + gp(c.peekReveal.targetId).name + " 個杯，佢凌晨 " + c.peekReveal.hour + " 點醒 👀";
+  return s;
+}
+function suspicion(bot, target){
+  let score = Math.random() * 1.4;
+  const c = target.claim;
+  if (bot.peek && bot.peek.targetId === target.id){
+    if (c && c.hour !== bot.peek.hour) score += 7;
+    else if (c) score -= 3;
+  }
+  if (c){
+    if (c.hour === bot.hour && !bot.companions.includes(target.id)) score += 6;
+    if (bot.companions.includes(target.id) && c.hour !== bot.hour) score += 6;
+    if (c.companions && c.companions.includes(bot.id) && c.hour !== bot.hour) score += 6;
+    if (bot.observed === "present" && c.cheese === "gone" && c.hour <= bot.hour) score += 5;
+    if (bot.observed === "gone" && c.cheese === "present" && c.hour >= bot.hour) score += 5;
+  } else score += 0.6;
+  return score;
+}
+function botVoteChoice(bot){
+  const others = S.game.players.filter(p => p.id !== bot.id);
+  if (bot.role === "thief" || bot.follower){
+    const goats = others.filter(p => p.role !== "thief" && !p.follower);
+    return pick(goats.length ? goats : others).id;
+  }
+  let best = others[0], bestScore = -Infinity;
+  others.forEach(p => {
+    const sc = suspicion(bot, p);
+    if (sc > bestScore){ bestScore = sc; best = p; }
+  });
+  return best.id;
+}
+
+/* ================= 房主：天光討論 ================= */
+function startDay(){
+  if (!isHost()) return;
+  S.phase = "day";
+  const seconds = S.settings.discussMins * 60;
+  S.game.dayDeadline = Date.now() + seconds * 1000;
+  const token = ++S.game.dayToken;
+  computeBotClaims();
+  S.game.players.forEach(p => { p._reacted = false; });
+  S.game.players.forEach(p => {
+    if (!p.bot) sendTo(p.id, { t: "day", seconds, claims: publicClaims(),
+      secret: secretFor(p), roster: publicRoster() });
+  });
+  sysChat("☀️ 天光喇！嚿芝士唔見咗，邊個偷嘅？！");
+  clearTimeout(S.game.dayTimer);
+  S.game.dayTimer = setTimeout(() => { if (S.phase === "day") startVote(); }, seconds * 1000);
+  /* Bot 逐個講版本 */
+  const bots = shuffle(S.game.players.filter(p => p.bot));
+  bots.forEach((bot, i) => {
+    setTimeout(() => {
+      if (token !== S.game.dayToken || S.phase !== "day") return;
+      bot.claim = bot._botClaim;
+      broadcast({ t: "claims", claims: publicClaims() });
+      playerChat(bot, botClaimText(bot));
+    }, 1600 + i * 2200 + rand(700));
+  });
+  setTimeout(() => {
+    if (token !== S.game.dayToken || S.phase !== "day") return;
+    let said = 0;
+    S.game.players.filter(p => p.bot && p.role !== "thief" && !p.follower).forEach(bot => {
+      if (said >= 2) return;
+      let best = null, bestScore = 0;
+      S.game.players.filter(p => p.id !== bot.id && p.claim).forEach(p => {
+        const sc = suspicion(bot, p);
+        if (sc > bestScore){ bestScore = sc; best = p; }
+      });
+      if (best && bestScore >= 5){
+        said++;
+        playerChat(bot, pick([
+          "等等——" + best.name + "，你講嘅嘢同我嗰晚見到嘅唔對路喎 🤨",
+          "我望實你喇，" + best.name + "。你個版本有陣芝士味。",
+          best.name + " 肯定講緊大話，我啲鬚感覺到。"
+        ]));
+      }
+    });
+  }, 1600 + bots.length * 2200 + 1800);
+}
+function hostClaim(p, msg){
+  if (S.phase !== "day") return;
+  const hour = +msg.hour;
+  if (!(hour >= 1 && hour <= 6)) return;
+  if (msg.cheese !== "present" && msg.cheese !== "gone") return;
+  p.claim = { hour, cheese: msg.cheese, companions: [] };
+  broadcast({ t: "claims", claims: publicClaims() });
+  playerChat(p, "我凌晨 " + hour + " 點醒，嗰陣嚿芝士"
+    + (msg.cheese === "present" ? "仲喺度 🧀。" : "已經唔見咗 💨。"));
+  if (!p._reacted){
+    const catcher = S.game.players.find(x => x.bot && x.role !== "thief" && !x.follower
+      && suspicion(x, p) >= 6);
+    if (catcher){
+      p._reacted = true;
+      const token = S.game.dayToken;
+      setTimeout(() => {
+        if (token !== S.game.dayToken || S.phase !== "day") return;
+        playerChat(catcher, pick([
+          "等等，呢個講法完全唔對路喎 🤨",
+          "嗯……同我嗰晚見到嘅唔一樣。",
+          "有意思。非常之有意思 👀"
+        ]));
+      }, 1400);
+    }
+  }
+}
+
+/* ================= 房主：投票同開估 ================= */
+function voteStateMsg(){
+  return { voted: S.game.players.filter(p => p.vote !== null).map(p => p.id),
+           total: S.game.players.length };
+}
+function startVote(){
+  if (!isHost() || S.phase !== "day") return;
+  S.phase = "vote";
+  S.game.dayToken++;
+  clearTimeout(S.game.dayTimer);
+  S.game.players.forEach(p => { if (p.bot) p.vote = botVoteChoice(p); });
+  broadcast({ t: "vote", voteState: voteStateMsg(), roster: publicRoster() });
+  sysChat("👉 投票時間！每人秘密指一隻鼠，唔准改。");
+  hostProgressCheck();
+}
+function hostVote(p, targetId){
+  if (S.phase !== "vote" || p.vote !== null) return;
+  const target = gp(targetId);
+  if (!target || target.id === p.id) return;
+  p.vote = target.id;
+  broadcast({ t: "voteUpdate", voteState: voteStateMsg() });
+  hostProgressCheck();
+}
+function finishVote(){
+  if (!isHost() || S.phase !== "vote") return;
+  S.phase = "result";
+  const players = S.game.players;
+  const t = gThief();
+  const tally = {};
+  players.forEach(p => { tally[p.id] = 0; });
+  players.forEach(p => { if (p.vote) tally[p.vote]++; });
+  const maxVotes = Math.max.apply(null, Object.values(tally));
+  const sleepyWin = tally[t.id] === maxVotes;
+  players.forEach(p => {
+    const onThiefTeam = p.role === "thief" || p.follower;
+    if (sleepyWin !== onThiefTeam) p.score++;
+  });
+  const timeline = [];
+  for (let h = 1; h <= 6; h++){
+    const awake = awakeAt(h);
+    timeline.push({ hour: h, awake: awake.map(p => p.name),
+      steal: h === t.hour,
+      cheese: h < t.hour ? "present" : "gone",
+      peeks: awake.filter(p => p.peek)
+        .map(p => ({ who: p.name, target: gp(p.peek.targetId).name, hour: p.peek.hour })) });
+  }
+  S.result = {
+    sleepyWin, maxVotes,
+    topVoted: players.filter(p => tally[p.id] === maxVotes).map(p => p.name),
+    thiefName: t.name, thiefHour: t.hour,
+    followerNames: players.filter(p => p.follower).map(p => p.name),
+    players: players.map(p => ({ id: p.id, name: p.name, slot: p.slot,
+      role: p.role, follower: p.follower, hour: p.hour,
+      peek: p.peek ? { targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
+      claim: p.claim ? { hour: p.claim.hour } : null,
+      voteName: p.vote ? gp(p.vote).name : null, votes: tally[p.id], score: p.score })),
+    timeline
+  };
+  broadcast({ t: "result", result: S.result, roster: publicRoster() });
+}
+function hostBackToLobby(){
+  if (!isHost() || S.phase !== "result") return;
+  S.phase = "lobby";
+  S.game.players.forEach(p => {
+    p.ready = p.host || p.bot;
+    p.role = null; p.hour = null; p.follower = false; p.peek = null;
+    p.claim = null; p.vote = null; p.acked = false; p.observed = null; p.companions = [];
+  });
+  S.result = null;
+  broadcast({ t: "lobby", roster: publicRoster(), settings: S.settings });
+  sysChat("🐭 返到大堂，準備好就再嚟一局！");
+}
+
+/* ================= 傾偈 ================= */
+function renderChat(){
+  ["chat-lobby", "chat-day"].forEach(id => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.innerHTML = S.chat.map(m => {
+      if (m.sys) return '<div class="msg sys"><div class="bubble">' + esc(m.text) + '</div></div>';
+      const mine = m.fromId === S.myId;
+      return '<div class="msg' + (mine ? " me" : "") + '">'
+        + '<span class="avatar">' + mouseSVG(m.slot || 0, "awake") + '</span>'
+        + '<div class="bubble"><b class="name">' + esc(m.name) + (mine ? "（你）" : "") + '</b>'
+        + esc(m.text) + '</div></div>';
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  });
+}
+function sendChatFrom(inputId){
+  const input = document.getElementById(inputId);
+  const text = input.value.trim().slice(0, 200);
+  if (!text) return;
+  input.value = "";
+  toHost({ t: "chat", text });
+}
+$$("[data-chat-send]").forEach(b => b.addEventListener("click", () =>
+  sendChatFrom("chat-in-" + b.dataset.chatSend)));
+["chat-in-lobby", "chat-in-day"].forEach(id => {
+  document.getElementById(id).addEventListener("keydown", e => {
+    if (e.key === "Enter") sendChatFrom(id);
+  });
+});
+
+/* ================= 天光介面 ================= */
+function enterDay(seconds){
+  S.phase = "day";
+  S.dayDeadline = Date.now() + seconds * 1000;
+  S.myClaim = { hour: null, cheese: null };
+  showScreen("screen-day");
+  const sec = S.secret || {};
+  $("#day-sub").innerHTML = sec.role === "thief"
+    ? "你偷咗嚿芝士。而家講大話啦，講到好似早餐靠晒佢咁——因為真係靠晒佢。🧀"
+    : sec.follower
+      ? "你見到 <b>" + esc(sec.thiefName || "大盜") + "</b> 偷芝士，你係佢嘅跟隨者。引開啲票，唔好俾人捉到佢。"
+      : "邊個講嘢唔對路？對吓每人嘅醒覺時間同芝士仲喺唔喺度，捉大盜出嚟。";
+  renderClaimBoard(); renderChat(); renderClaimBuilder(); renderDayControls();
+  startDayTimerUI();
+  speak("天光喇，嚿芝士唔見咗。邊個偷嘅？");
+  chime(); buzz([80, 60, 80]);
+}
+function renderDayControls(){
+  $("#btn-tovote").style.display = isHost() ? "block" : "none";
+  $("#day-wait").textContent = isHost() ? "" : "傾夠就等房主開始投票，或者等計時完。";
+}
+$("#btn-tovote").addEventListener("click", () => { if (isHost()) startVote(); });
+function startDayTimerUI(){
+  if (S._dayInt) clearInterval(S._dayInt);
+  const el = $("#day-timer");
+  const render = () => {
+    const left = Math.max(0, Math.round((S.dayDeadline - Date.now()) / 1000));
+    el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+    el.classList.toggle("low", left <= 30);
+    if (left === 30) beep(740, .3, 0, .07);
+    if (left <= 0 && S._dayInt){ clearInterval(S._dayInt); S._dayInt = null; }
+  };
+  render();
+  S._dayInt = setInterval(render, 500);
+}
+function renderClaimBoard(){
+  const box = $("#claim-board");
+  if (!box) return;
+  box.innerHTML = S.roster.map(p => {
+    const c = S.claims[p.id];
+    return '<div class="claimrow"><span class="who"><span class="avatar">'
+      + mouseSVG(p.slot, "awake") + '</span><b>' + esc(p.name)
+      + (p.id === S.myId ? "（你）" : "") + '</b></span>'
+      + '<span class="claimval">' + (c
+          ? "聲稱凌晨 <b>" + c.hour + " 點</b>醒 · " + (c.cheese === "present" ? "🧀 芝士仲喺度" : "💨 芝士唔見咗")
+          : "未講") + '</span></div>';
+  }).join("");
+}
+function renderClaimBuilder(){
+  const hours = $("#my-hours");
+  hours.innerHTML = [1,2,3,4,5,6].map(h =>
+    '<button type="button" data-myhour="' + h + '" class="'
+    + (S.myClaim.hour === h ? "sel" : "") + '">' + h + '</button>').join("");
+  $$("[data-myhour]", hours).forEach(b => b.addEventListener("click", () => {
+    S.myClaim.hour = +b.dataset.myhour;
+    renderClaimBuilder();
+  }));
+  const cheeseBtn = $("#my-cheese");
+  cheeseBtn.className = "cheeseclaim" + (S.myClaim.cheese ? " " + S.myClaim.cheese : "");
+  cheeseBtn.textContent = S.myClaim.cheese === "present" ? "🧀 芝士仲喺度"
+    : S.myClaim.cheese === "gone" ? "💨 芝士唔見咗" : "🧀 芝士…？";
+  const sec = S.secret || {};
+  $("#claim-note").innerHTML = "你真係凌晨 <b>" + sec.hour + " 點</b>醒，嚿芝士"
+    + (sec.observed === "present" ? "<b>仲喺度</b>"
+      : sec.observed === "gone" ? "<b>已經唔見咗</b>"
+      : sec.observed === "stole" ? "係<b>你偷嘅</b> 😏" : "喺你面前<b>俾人偷咗</b>")
+    + (sec.companions && sec.companions.length
+        ? "，同 <b>" + sec.companions.map(id => esc(nameOf(id))).join("、") + "</b> 一齊醒"
+        : "，得你一個人醒")
+    + (sec.peek ? "，偷睇到 <b>" + esc(sec.peek.targetName) + "</b> 凌晨 " + sec.peek.hour + " 點醒" : "")
+    + "。";
+  $("#secret-peek").innerHTML = secretPeekHTML();
+}
+$("#my-cheese").addEventListener("click", () => {
+  S.myClaim.cheese = S.myClaim.cheese === null ? "present"
+    : S.myClaim.cheese === "present" ? "gone" : null;
+  renderClaimBuilder();
+});
+$("#btn-say").addEventListener("click", () => {
+  if (S.myClaim.hour === null || S.myClaim.cheese === null){
+    toast("揀埋幾點醒同芝士仲喺唔喺度先講啦 🗣️");
+    return;
+  }
+  toHost({ t: "claim", hour: S.myClaim.hour, cheese: S.myClaim.cheese });
+  beep(990, .15, 0, .06);
+});
+function secretPeekHTML(){
+  const sec = S.secret || {};
+  const roleTxt = sec.role === "thief" ? "🧀 芝士大盜"
+    : sec.follower ? "🤝 跟隨者" : "😴 瞓覺鼠";
+  const color = sec.role === "thief" ? "var(--red)"
+    : sec.follower ? "var(--pink)" : "var(--mint)";
+  return '<div class="rolename" style="color:' + color + ';font-size:30px">' + roleTxt + '</div>'
+    + "你凌晨 <b>" + sec.hour + " 點</b>醒。"
+    + (sec.role === "thief" && sec.followerNames && sec.followerNames.length
+        ? "<br>你嘅跟隨者：" + esc(sec.followerNames.join("、")) : "")
+    + (sec.follower ? "<br>保護 <b>" + esc(sec.thiefName || "大盜") + "</b>，佢走得甩你先贏。" : "");
+}
+(function wireHold(){
+  const btn = $("#hold-secret"), info = $("#secret-peek");
+  const show = e => { e.preventDefault(); info.classList.add("show"); btn.textContent = "🙈 放手收埋"; };
+  const hide = () => { info.classList.remove("show"); btn.textContent = "👁️ 㩒住睇返自己嘅秘密（放手即刻收埋）"; };
+  btn.addEventListener("pointerdown", show);
+  btn.addEventListener("pointerup", hide);
+  btn.addEventListener("pointerleave", hide);
+  btn.addEventListener("pointercancel", hide);
+})();
+</script>
+<script>
+"use strict";
+/* ================= 投票介面 ================= */
+function enterVote(){
+  S.phase = "vote";
+  S._myVote = S._pendingMyVote || null; S._pendingMyVote = null;
+  S._voteChoice = null;
+  if (S._dayInt){ clearInterval(S._dayInt); S._dayInt = null; }
+  showScreen("screen-vote");
+  renderVote();
+  drum(); buzz([60, 50, 60]);
+  speak("邊個偷咗嚿芝士？三、二、一，投票！");
+}
+function renderVote(){
+  const body = $("#vote-body");
+  const vs = S.voteState || { voted: [], total: S.roster.length };
+  const sec = S.secret || {};
+  if (S._myVote){
+    body.innerHTML = '<div class="center"><div style="font-size:56px">👉</div>'
+      + '<h2 class="h-title">你指住 ' + esc(nameOf(S._myVote)) + '</h2>'
+      + '<p class="h-sub">投咗喇，唔准改。等緊其他鼠……（' + vs.voted.length + " / " + vs.total + " 已投）</p></div>"
+      + (isHost() ? '<button class="ghostbtn" id="btn-forcevote" type="button">唔等喇，即刻開估（未投當棄權）</button>' : "");
+  } else {
+    body.innerHTML = '<div class="center"><h2 class="h-title">邊個偷咗嚿芝士？</h2>'
+      + '<p class="h-sub">'
+      + (sec.role === "thief" ? "指一隻無辜嘅鼠，扮到好震驚咁 😱"
+        : sec.follower ? "保護 <b>" + esc(sec.thiefName || "大盜") + "</b>——指邊個都好，唔好指佢。"
+        : "一指定早餐。諗清楚先指。")
+      + '<br>已投 ' + vs.voted.length + " / " + vs.total + '</p></div>'
+      + '<div class="votegrid">' + S.roster.filter(p => p.id !== S.myId).map(p =>
+          '<button class="votecard' + (S._voteChoice === p.id ? " sel" : "")
+          + '" type="button" data-vote="' + p.id + '"><span class="avatar" style="display:block">'
+          + mouseSVG(p.slot, "awake") + '</span>' + esc(p.name)
+          + (p.bot ? '<br><span style="color:var(--sky);font-size:12px">BOT</span>' : "")
+          + (!p.conn ? '<br><span style="color:var(--red);font-size:12px">斷線</span>' : "")
+          + '</button>').join("") + '</div>'
+      + '<button class="bigbtn" id="vote-confirm" type="button" '
+      + (S._voteChoice ? "" : "disabled") + '>'
+      + (S._voteChoice ? "👉 指住 " + esc(nameOf(S._voteChoice)) + "！" : "揀一隻鼠先") + '</button>'
+      + (isHost() ? '<button class="ghostbtn" id="btn-forcevote" type="button">唔等喇，即刻開估（未投當棄權）</button>' : "");
+    $$("[data-vote]", body).forEach(card => card.addEventListener("click", () => {
+      S._voteChoice = card.dataset.vote;
+      renderVote();
+    }));
+    const confirm = $("#vote-confirm");
+    if (confirm) confirm.addEventListener("click", () => {
+      if (!S._voteChoice) return;
+      S._myVote = S._voteChoice;
+      beep(740, .18, 0, .08); buzz(50);
+      toHost({ t: "vote", targetId: S._myVote });
+      renderVote();
+    });
+  }
+  const force = $("#btn-forcevote");
+  if (force) force.addEventListener("click", () => finishVote());
+}
+
+/* ================= 開估介面 ================= */
+function enterResult(){
+  S.phase = "result";
+  showScreen("screen-result");
+  renderResult();
+  const r = S.result;
+  if (r){
+    speak(r.sleepyWin ? "瞓覺鼠捉到芝士大盜喇！" : "芝士大盜走甩咗！");
+    if (r.sleepyWin){ beep(784, .4, 0, .09); beep(988, .4, .18, .09); beep(1175, .7, .36, .09); }
+    else { squeak(); setTimeout(squeak, 260); }
+  }
+}
+function renderResult(){
+  const r = S.result;
+  const body = $("#result-body");
+  if (!r){ body.innerHTML = '<p class="waitnote">開估緊…</p>'; return; }
+  const myCard = r.players.find(p => p.id === S.myId);
+  const iWon = myCard ? (r.sleepyWin !== (myCard.role === "thief" || myCard.follower)) : null;
+  const banner =
+    '<div class="banner ' + (r.sleepyWin ? "sleepywin" : "thiefwin") + '">'
+    + '<div style="font-size:52px;line-height:1">' + (r.sleepyWin ? "🎉🧀" : "😏🧀") + '</div>'
+    + '<div class="btitle">' + (r.sleepyWin ? "瞓覺鼠贏咗！" : "大盜走甩咗！") + '</div>'
+    + '<p>' + (iWon === null ? "" : "<b>" + (iWon ? "🎉 你贏咗！" : "💀 呢局你輸咗。") + "</b><br>")
+    + '最多票：<b>' + esc(r.topVoted.join("、")) + '</b>（' + r.maxVotes + ' 票）。'
+    + '真正嘅芝士大盜係 <b>' + esc(r.thiefName) + '</b>，佢凌晨 <b>' + r.thiefHour + ' 點</b>醒嚟偷芝士'
+    + (r.followerNames.length
+        ? '，仲俾 <b>' + esc(r.followerNames.join("、")) + '</b> 睇到，變咗跟隨者幫佢掩護。'
+        : '，<b>冇人睇到</b>。')
+    + (r.sleepyWin ? ' 早餐有公義 ⚖️' : ' 嚿芝士永遠消失咗 🫥')
+    + '</p></div>';
+  const cards = '<div class="card"><h2>🐭 全部開估</h2><div class="revealgrid">'
+    + r.players.map(p => {
+        const roleTxt = p.role === "thief" ? "🧀 芝士大盜" : p.follower ? "🤝 跟隨者" : "😴 瞓覺鼠";
+        const roleColor = p.role === "thief" ? "var(--red)" : p.follower ? "var(--pink)" : "var(--mint)";
+        return '<div class="rcard' + (p.role === "thief" ? " is-thief" : p.follower ? " is-follower" : "") + '">'
+          + '<div class="avatar">' + mouseSVG(p.slot, p.role === "thief" ? "sneaky" : "awake") + '</div>'
+          + '<b>' + esc(p.name) + '</b>' + (p.id === S.myId ? ' <span style="color:var(--cheese)">（你）</span>' : '')
+          + '<div class="rrole" style="color:' + roleColor + '">' + roleTxt + '</div>'
+          + '<div class="rmeta">凌晨 <b>' + p.hour + ' 點</b>醒'
+          + (p.peek ? '<br>偷睇咗 ' + esc(p.peek.targetName) + '（凌晨 ' + p.peek.hour + ' 點）' : '')
+          + (p.claim ? '<br>聲稱凌晨 ' + p.claim.hour + ' 點' + (p.claim.hour !== p.hour ? ' 🤥' : ' ✓') : '<br>冇出聲')
+          + '<br>指住 ' + (p.voteName ? esc(p.voteName) : "（棄權）")
+          + '</div><span class="votecount">👉 ' + p.votes + ' 票</span></div>';
+      }).join("")
+    + '</div></div>';
+  const timeline = '<div class="card"><h2>🌙 嗰晚真係發生咩事</h2>'
+    + r.timeline.map(row => {
+        let events = [];
+        if (!row.awake.length) events.push('<span>冇人醒，成間屋瞓到死。</span>');
+        else events.push('<b>' + esc(row.awake.join("、")) + '</b> 醒咗。');
+        if (row.steal) events.push('<span style="color:var(--red);font-weight:900">🧀 ' + esc(r.thiefName) + ' 偷咗嚿芝士'
+          + (r.followerNames.length ? '——俾 ' + esc(r.followerNames.join("、")) + ' 睇到' : '——冇人睇到') + '。</span>');
+        else if (row.awake.length) events.push('<span>嚿芝士' + (row.cheese === "present" ? "仲喺度。" : "已經唔見咗。") + '</span>');
+        row.peeks.forEach(pk => events.push('<span>👀 ' + esc(pk.who) + ' 偷睇咗 ' + esc(pk.target) + '（凌晨 ' + pk.hour + ' 點）。</span>'));
+        return '<div class="tlrow"><div class="tlhour">凌晨' + row.hour + '點</div><p>' + events.join(" ") + '</p></div>';
+      }).join("")
+    + '</div>';
+  const scores = '<div class="card"><h2>🏆 累積分數</h2><div class="scorechips">'
+    + r.players.map(p => '<span class="scorechip"><span class="avatar">' + mouseSVG(p.slot, "awake")
+        + '</span>' + esc(p.name) + ' <b>' + p.score + '</b></span>').join("")
+    + '</div><p class="sub" style="margin-top:10px">每局贏家加 1 分。身份每局重新派，唔好信任何一隻鼠。</p></div>';
+  body.innerHTML = banner + cards + timeline + scores;
+  $("#btn-again").style.display = isHost() ? "block" : "none";
+  $("#btn-backlobby").style.display = isHost() ? "block" : "none";
+  $("#result-wait").textContent = isHost() ? "" : "等房主決定再嚟一局定返大堂…";
+}
+$("#btn-again").addEventListener("click", () => { if (isHost()) hostStartGame(); });
+$("#btn-backlobby").addEventListener("click", () => { if (isHost()) hostBackToLobby(); });
+
+/* ================= 收到房主訊息（房主自己都行呢度） ================= */
+function onServerMsg(msg){
+  if (!msg || typeof msg !== "object") return;
+  switch (msg.t){
+    case "ping": return;
+    case "error": toast(msg.msg || "出咗問題"); return;
+    case "welcome": {
+      S.myId = msg.youId; S.code = msg.code;
+      S.roster = msg.roster || []; S.settings = msg.settings || S.settings;
+      S.chat = msg.chat || []; S.claims = msg.claims || {};
+      S.secret = msg.secret || null; S.acked = msg.acked || [];
+      S.result = msg.result || null; S.voteState = msg.voteState || null;
+      S._pendingMyVote = msg.myVote || null;
+      S._cupLifted = S.acked.includes(S.myId);
+      S._lastHour = null;
+      if (msg.phase === "lobby") enterLobby();
+      else if (msg.phase === "secret"){ S.phase = "secret"; renderSecret(); }
+      else if (msg.phase === "night"){ S.phase = "night"; S.nightView = msg.nightView; renderNight(); }
+      else if (msg.phase === "day") enterDay(msg.daySeconds || 60);
+      else if (msg.phase === "vote") enterVote();
+      else if (msg.phase === "result") enterResult();
+      return;
+    }
+    case "roster":
+      S.roster = msg.roster || S.roster;
+      if (msg.settings) S.settings = msg.settings;
+      if (S.phase === "lobby") renderLobby();
+      if (S.phase === "secret") renderSecret();
+      if (S.phase === "day") renderClaimBoard();
+      return;
+    case "chat":
+      S.chat.push(msg.msg);
+      if (S.chat.length > 120) S.chat = S.chat.slice(-120);
+      renderChat();
+      return;
+    case "secret":
+      S.phase = "secret";
+      S.secret = msg.secret; S.acked = msg.acked || [];
+      if (msg.roster) S.roster = msg.roster;
+      if (msg.settings) S.settings = msg.settings;
+      S.claims = {}; S.result = null; S.voteState = null;
+      S._cupLifted = false; S._lastHour = null;
+      renderSecret();
+      return;
+    case "acked":
+      S.acked = msg.acked || [];
+      if (S.phase === "secret") renderSecret();
+      return;
+    case "night":
+      S.phase = "night";
+      S.nightView = msg.view;
+      renderNight();
+      return;
+    case "peekResult":
+      if (S.secret) S.secret.peek = { targetId: msg.targetId, targetName: msg.targetName, hour: msg.hour };
+      if (msg.view) S.nightView = msg.view;
+      renderNight();
+      return;
+    case "day":
+      if (msg.roster) S.roster = msg.roster;
+      S.claims = msg.claims || {};
+      if (msg.secret) S.secret = msg.secret;
+      enterDay(msg.seconds || 60);
+      return;
+    case "claims":
+      S.claims = msg.claims || {};
+      if (S.phase === "day") renderClaimBoard();
+      return;
+    case "vote":
+      if (msg.roster) S.roster = msg.roster;
+      S.voteState = msg.voteState;
+      enterVote();
+      return;
+    case "voteUpdate":
+      S.voteState = msg.voteState;
+      if (S.phase === "vote") renderVote();
+      return;
+    case "result":
+      if (msg.roster) S.roster = msg.roster;
+      S.result = msg.result;
+      enterResult();
+      return;
+    case "lobby":
+      S.roster = msg.roster || S.roster;
+      if (msg.settings) S.settings = msg.settings;
+      S.secret = null; S.result = null; S.claims = {}; S.voteState = null;
+      enterLobby();
+      return;
+  }
+}
+
+/* 除錯用：喺 console 睇自己部機嘅狀態（只有自己嘅秘密） */
+window.__cheeseThief = S;
+</script>
+</body>
+</html>
