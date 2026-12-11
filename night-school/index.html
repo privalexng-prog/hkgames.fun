@@ -1162,7 +1162,12 @@ const CHAPTER_CARDS = {
   5:{ title:'第五章 · 完 — 掛章．逃出', body:'大閘開咗一條罅，晨光漏入嚟。\n\n阿聰由保安室嗰邊跑到嚟，書包都未孭好：「喂——等埋我！」\n\n佢送你到閘口。着住校服，好似一個普通學生咁，企喺門檻入面嗰一步，冇再行前。\n「嗰道閘，我出唔到去。」佢笑咗笑，「你哋走啦。」\n\n你臨出閘嗰陣，瞄到 1/F 走廊塊黑板——唔知幾時，上面多咗一行字。唔係警告，唔係命令：\n\n「我醒返喇。呢度，我守得住。返屋企啦。」\n\n—— 第五章完 ——\n校鐘響起，時間又行前咗一格。\n\n《夜校》第一集 · 完' },
 };
 function completeChapter(n){
-  prog.chapter = n+1;
+  // (patch 163: there is no chapter 6 — see the header. Completing
+  // Ch5 set prog.chapter=6 and saved before the chapter card showed,
+  // so reloading mid-card resumed a "第 6 章" run with no ending.
+  // Chapter 5 is the last chapter; completing it keeps the chapter
+  // at 5, and the card's close still finishes the escape.)
+  prog.chapter = n>=5 ? 5 : n+1;
   if(n===1) prog.ch1Done = true;
   if(n===2){ prog.ch2Done = true; prog.liftOpen = true; }
   if(n===3){ prog.ch3Done = true; prog.freightOpen = true; }
@@ -1285,7 +1290,11 @@ function getObjective(){
   if(!prog.piano2Solved) return '目標：舊音樂室 — 彈返第一章嗰首旋律，低音有另一隻手陪你，唔可以停';
   if(!prog.photoDone) return '目標：相片房 — 用 4 塊碎片砌返阿琳張相';
   if(!prog.chungFreed2){
-    if(inv.crackers>0 || inv.musicBox) return '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰';
+    // (patch 164: a deployed music box counts as a lure — see the
+    // header. With the box out on the floor and no crackers, the
+    // objective still said to go find a lure. The box already down
+    // IS the lure.)
+    if(inv.crackers>0 || inv.musicBox || musicBoxEnt) return '目標：落去 G/F 保安室 — 用爆竹引開門口嗰個，救返阿聰';
     const sp=ensureRescueSpare();
     if(sp) return '目標：大堂 — 執返串爆竹，引開保安室門口嗰個';
     return '目標：搵返爆竹或者音樂盒 — 引開保安室門口嗰個';
@@ -1753,7 +1762,12 @@ function checkOrientation(){
   // Rotate prompt (patch 110): portrait pauses the game on ANY device,
   // not just touch phones — a desktop window in portrait squeezed the
   // 16:9 stage into a thin strip with displaced UI and no warning at all.
-  const rot = portrait && state.mode!=='title';
+  // (patch 159: the rotate prompt must not cover a screen the
+  // player has to tap — see the header. It sits at z-90, above the
+  // caught screen (z-80) and the ending screen (z-85); rotating to
+  // portrait after being caught covered the retry button. Caught and
+  // ended are not playing, so the prompt has nothing to pause there.)
+  const rot = portrait && state.mode!=='title' && state.mode!=='caught' && state.mode!=='ended';
   /* The rotate overlay must use the SAME condition as rotatePaused:
      toggling the class on portrait alone also showed it over the TITLE
      screen, where it covered the Start button — on a portrait phone the
@@ -1935,6 +1949,11 @@ function objectiveTarget(){
   if(!prog.escortDone) return { f:0, x:28, y:8 };               // 最近儲物櫃
   if(player.hidden && player.hiddenLocker)
     return { f:player.hiddenLocker.f, x:player.hiddenLocker.x, y:player.hiddenLocker.y }; // 你匿緊嗰個櫃 — 出返嚟先
+  // (patch 160: the blackboard step — see the header. With the escort
+  // done but Ch2 not yet complete the objective names the blackboard,
+  // but the pin fell through to the Ch3 B1-stairs branch. Point at
+  // the hall locker, where the player just came out of hiding.)
+  if(prog.escortDone && !prog.ch2Done) return { f:0, x:28, y:8 };
   // ---- Chapter 3: 地庫 (steps 13–18) ----
   if(!prog.b1Entered) return { f:0, x:2, y:10 };                // B1 樓梯（G/F 西邊）
   if(!prog.pumpSolved) return prog.pumpMain ? { f:3, x:35, y:18 } : { f:3, x:30, y:15 }; // 排水掣 / 主水掣
@@ -1959,7 +1978,8 @@ function objectiveTarget(){
   if(!prog.piano2Solved) return { f:4, x:3, y:14 };             // 舊音樂室鋼琴
   if(!prog.photoDone) return { f:4, x:27, y:14 };               // 相片房 · 阿琳張相
   if(!prog.chungFreed2){
-    if(inv.crackers===0 && !inv.musicBox){
+    // (patch 164: see the header — a deployed music box counts.)
+    if(inv.crackers===0 && !inv.musicBox && !musicBoxEnt){
       const c3=PICKUPS.find(p=>p.id==='cracker3');
       if(c3 && !c3.taken) return { f:c3.f, x:c3.x, y:c3.y };    // 舊音樂室 · 爆竹
       const mb=PICKUPS.find(p=>p.id==='musicbox');
@@ -2713,7 +2733,13 @@ function nearestInteractable(){
     else if(t===T.GATE) consider(x,y,{kind:'gate',label: inv.gateKey?'開大閘 — 走！':'大閘（鎖住）'});
     else if(t===T.DOOR_LOCKED){
       const d=lockedDoorAt(player.f,x,y);
-      if(d) consider(x,y,{kind:'lockeddoor',door:d,label: inv[d.key]?'開'+d.label:d.label+'（鎖住）'});
+      if(d){
+        // (patch 147: the relocked hall doors need the back-door key —
+        // label from the key that actually opens the door right now,
+        // not from the brass key the player still holds. See header.)
+        const effKey = (d.flag==='hallUnlocked' && prog.hallRelocked && !prog.hallKeyUsed) ? 'hallKey' : d.key;
+        consider(x,y,{kind:'lockeddoor',door:d,label: inv[effKey]?'開'+d.label:d.label+'（鎖住）'});
+      }
     }
     else if(t===T.DOOR){
       // Open doors (patch 118): no key needed, but no prompt either —
@@ -2743,7 +2769,7 @@ function propInteractable(p){
     case 'classphoto': return {kind:'classphoto', label:'睇班相'};
     case 'shelf': return {kind:'shelf', cls:p.cls,
       label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'};
-    case 'cabinet': return {kind:'cabinet', label: prog.cabinetOpened?'還書櫃（已開）':'開還書櫃'};
+    case 'cabinet': return {kind:'cabinet', label: prog.cabinetOpened?'還書櫃（已開）':(prog.booksShelved>=3?'開還書櫃':'還書櫃（鎖住 — '+prog.booksShelved+'/3）')}; // (patch 162: label shows the shelved count while locked — see the header.)
     case 'instcab': return {kind:'instcab', label: prog.pianoSolved?(inv.brassKey?'樂器櫃（已空）':'拎黃銅鎖匙'):'樂器櫃（鎖住）'};
     case 'piano': return {kind:'piano', label: prog.pianoSolved?'鋼琴（已彈啱）':'彈鋼琴'};
     case 'safe': return {kind:'safe', label: prog.safeOpened?'保險箱（已開）':(prog.fuseInstalled?'開保險箱':'保險箱（冇電）')};
@@ -2770,13 +2796,13 @@ function propInteractable(p){
     case 'memorial': return {kind:'memorial', label:'睇紀念角'};
     case 'cistern': return {kind:'cistern', label:'擰開水箱蓋'};
     case 'cubicle': return {kind:'cubicle', label:'廁格'};
-    case 'cong': return {kind:'cong', label: prog.cardGot?'阿聰（去咗保安室）':(inv.inhaler?'俾吸入器阿聰':'阿聰（枱底有人）')};
+    case 'cong': return {kind:'cong', label: prog.cardGot?'阿聰（去咗保安室）':(inv.inhaler?(prog.powerBoxDone?'俾吸入器阿聰':'阿聰（先開西翼電箱）'):'阿聰（枱底有人）')}; // (patch 162: no handover is promised until the power box is done — see the header.)
     case 'clinic': return {kind:'clinic', label:'醫療櫃'};
     case 'fusebox': return {kind:'fusebox', label: prog.fuseInstalled?'電掣箱（已裝保險絲）':(inv.fuse?'裝保險絲':'電掣箱')};
     case 'lever': return {kind:'lever', label: prog.floodPowered?'泛光燈電閘（已通電）':'拉泛光燈電閘'};
     case 'labbench': return {kind:'labbench', label: prog.bottlesSolved?'實驗枱（已排好）':'排試劑瓶'};
     case 'phone': return {kind:'phone', label:'睇琳嘅舊手機'};
-    case 'floodlight': return {kind:'floodlight', label: prog.floodPowered?'泛光燈（打 SOS）':'泛光燈'};
+    case 'floodlight': return {kind:'floodlight', label: !prog.floodPowered?'泛光燈':(state.finale?'泛光燈（打 SOS）':'泛光燈（未係時候）')}; // (patch 162: SOS is only promised in the finale — see the header.)
   }
   return {kind:p.kind, label:p.label};
 }
@@ -3153,7 +3179,8 @@ function tryUnlockDoor(door){
   if(door.needProg){
     // puzzle-gated door (lab prep room): opens only once its flag is set
     if(prog[door.needProg]){
-      MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
+      for(const d2 of LOCKED_DOORS) if(d2.flag===door.flag) MAPS[d2.f][d2.y*MW+d2.x]=T.DOOR;
+      prog[door.flag]=true;
       sndUnlock(); saveGame();
       showToast('咔嚓 — '+door.label+'開咗 🔓', 2600);
     } else {
@@ -3163,7 +3190,9 @@ function tryUnlockDoor(door){
     return;
   }
   if(inv[door.key]){
-    MAPS[door.f][door.y*MW+door.x]=T.DOOR; prog[door.flag]=true;
+    // (patch 145: convert every door on this flag — see the header.)
+    for(const d2 of LOCKED_DOORS) if(d2.flag===door.flag) MAPS[d2.f][d2.y*MW+d2.x]=T.DOOR;
+    prog[door.flag]=true;
     sndUnlock(); saveGame();
     showToast('咔嚓 — '+door.label+'開咗 🔓 細聲啲…', 3000);
   } else {
@@ -3185,6 +3214,12 @@ function enterLocker(it){
 }
 function exitLocker(){
   player.hidden=false; player.hiddenLocker=null;
+  // (patch 157: a head start on the way out — see the header. She
+  // stares at the locker from the stand tile the player steps onto,
+  // so exiting while she stared was a catch within ~1s. Two seconds
+  // of grace — the window the catch checks already respect — lets
+  // the player get clear; she still chases once it lapses.)
+  state.graceT=Math.max(state.graceT||0, 2);
   noiseHit(0.05,0.12,900);
   // Step 12: out of the locker, the blackboard has a message for you.
   if(prog.chapter===2 && prog.escortDone && !prog.ch2Done) showBlackboard();
@@ -3251,6 +3286,7 @@ function updatePlayer(dt){
     else player.dir = dy>0?'down':'up';
     const sp = player.running?player.speedRun:player.speedWalk;
     const yBefore = player.y;
+    const xBefore = player.x;
     let hit = moveEntity(player, dx*sp*dt, dy*sp*dt, true);
     if(hit && dy!==0 && player.y===yBefore){
       // Doorway assist: the vertical step was jammed against the wall
@@ -3268,6 +3304,24 @@ function updatePlayer(dt){
           if(Math.abs(player.x-cx) < TILE/2+6){
             player.x = cx;
             hit = moveEntity(player, 0, dy*sp*dt, true);
+            break;
+          }
+        }
+      }
+    }
+    // (patch 146: the mirror image — a jammed HORIZONTAL step into an
+    // east–west doorway. The column is where the leading edge would
+    // land AFTER the step; slide onto the door's centre row and retry,
+    // exactly as the vertical case does above.)
+    if(hit && dx!==0 && player.x===xBefore){
+      const col = Math.floor((player.x + (dx>0 ? P_HALF_W : -P_HALF_W) + dx*sp*dt) / TILE);
+      const tr = Math.floor(player.y / TILE);
+      for(let dty=tr-1; dty<=tr+1; dty++){
+        if(tileAt(player.f, col, dty)===T.DOOR){
+          const cy=(dty+0.5)*TILE;
+          if(Math.abs(player.y-cy) < TILE/2+6){
+            player.y = cy;
+            hit = moveEntity(player, dx*sp*dt, 0, true);
             break;
           }
         }
@@ -3740,7 +3794,12 @@ function followPath(dt, speed){
   const dx=txp-ghost.x, dy=typ-ghost.y, d=Math.hypot(dx,dy);
   if(d<4){ ghost.pathI++; return ghost.pathI>=ghost.path.length; }
   const vx=dx/d, vy=dy/d;
-  ghost.x+=vx*speed*dt; ghost.y+=vy*speed*dt;
+  // (patch 152: clamp the step to the remaining distance — see the
+  // header. An unclamped step overshoots the node at low frame rates
+  // and oscillates around it forever, never arriving.)
+  const _step=Math.min(speed*dt, d);
+  ghost.x+=vx*_step; ghost.y+=vy*_step;
+  if(_step>=d){ ghost.pathI++; return ghost.pathI>=ghost.path.length; }
   if(Math.abs(vx)>Math.abs(vy)) ghost.dir = vx>0?'right':'left';
   else ghost.dir = vy>0?'down':'up';
   return false;
@@ -3754,6 +3813,9 @@ function updateGhost(dt){
   if((state.graceT||0)>0 && !inClassroom) state.graceT-=dt; // respawn grace ticks down
   if(ghost.mode==='gone') return; // true-ending path: she has left
   if(ghost.mode==='sighting'){ ghost.hover += dt*2; return; } // Ch1 beat: she only watches
+  // (patch 151: a wait-at-door target only lives while she is chasing —
+  // any other mode drops it. See the header.)
+  if(ghost.mode!=='chase') ghost._waitTarget=null;
   if(paActive) return; // PA set-piece: she freezes mid-patrol — nobody is caught during the announcement
   ghost.hover += dt*2;
   // Watchdog: if she ever ends up on a tile she cannot path from
@@ -3812,7 +3874,7 @@ function updateGhost(dt){
       break;
     }
     case 'chase': {
-      if(sees){ ghost.loseT=0; ghost.lastSeen={f:player.f,x:player.x,y:player.y}; }
+      if(sees){ ghost.loseT=0; ghost.lastSeen={f:player.f,x:player.x,y:player.y}; ghost._waitTarget=null; }
       else ghost.loseT+=dt;
       ghost.repath-=dt;
       if(ghost.repath<=0 && ghost.lastSeen){
@@ -3824,21 +3886,40 @@ function updateGhost(dt){
           // (patch 119: the old test compared lastSeen.x in PIXELS
           // against 29 TILES, so it almost always picked the toilets
           // door even when the player was in the closet. Tile units.)
-          const door = Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12};
-          // (patch 119: wait one tile OUT in the corridor, not ON the
-          // door — standing on the door tile caught the player the
-          // instant they stepped out, with no chance to react.)
-          const wait = {x:door.x, y:door.y-1};
-          if(walkableGhost(ghost.f, wait.x, wait.y)) setGhostPath(wait.x, wait.y, ghost.f);
-          else setGhostPath(door.x, door.y, ghost.f);
+          // (patch 150: room-mapped wait door + corridor-side wait
+          // tile — see the header.)
+          const _lsTx = Math.floor(ghost.lastSeen.x/TILE), _lsTy = Math.floor(ghost.lastSeen.y/TILE);
+          const _lsRoom = roomAt(ghost.lastSeen.f, _lsTx, _lsTy);
+          const _roomDoor = _lsRoom ? { '4A 課室':{x:6,y:8}, '洗手間':{x:33,y:12}, '校工儲物室':{x:19,y:12} }[_lsRoom.zh] : null;
+          const door = _roomDoor || (Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12});
+          let _wait = null;
+          for(const _c of [{x:door.x,y:door.y-1},{x:door.x,y:door.y+1},{x:door.x-1,y:door.y},{x:door.x+1,y:door.y}]){
+            if(walkableGhost(ghost.f, _c.x, _c.y) && !ghostBanned(ghost.f, _c.x, _c.y)){ _wait = _c; break; }
+          }
+          if(_wait){ setGhostPath(_wait.x, _wait.y, ghost.f); ghost._waitTarget = _wait; }
         }
       }
       const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
+      // (patch 154: face the wait — see the header. Arriving at a
+      // wait-at-door target left her facing the corridor direction
+      // she arrived in, so a player slipping out could pass unseen.
+      // On arrival, face lastSeen so the stakeout watches the door.)
+      if(chased && ghost._waitTarget && ghost.lastSeen){
+        const _wdx = ghost.lastSeen.x-ghost.x, _wdy = ghost.lastSeen.y-ghost.y;
+        if(Math.abs(_wdx)>Math.abs(_wdy)) ghost.dir = _wdx>0?'right':'left';
+        else ghost.dir = _wdy>0?'down':'up';
+      }
       // Close the last gap (patch 114): the path ends at the player's
       // tile centre, up to ~34px from a player in the tile corner — so
       // she used to hover there forever, looking stuck, while the catch
       // needs <26px. Seen + path done => walk straight at the player.
-      if(chased && sees && !player.hidden && ghost.f===player.f){
+      // (patch 153: only steer onto a tile she can stand on — see the
+      // header. Steering straight at the player ignored walkableGhost,
+      // so in Ch2+ she walked into a banned safe room and caught the
+      // player inside it. A player in a banned room now gets the
+      // wait-at-door stakeout instead.)
+      const _pt = tileOf(player);
+      if(chased && sees && !player.hidden && ghost.f===player.f && walkableGhost(player.f, _pt.tx, _pt.ty)){
         const dd=Math.hypot(player.x-ghost.x, player.y-ghost.y);
         if(dd>=26){
           const sp=state.finale?GS.finaleChase:GS.chase;
@@ -3846,7 +3927,10 @@ function updateGhost(dt){
           ghost.y+=(player.y-ghost.y)/dd*sp*dt;
         }
       }
-      if(ghost.loseT>3){
+      // (patch 151: don't give up the wait — while she is en route
+      // to (or holding) a wait-at-door target, the 3s loseT timeout
+      // must not flip her to investigate. See the header.)
+      if(ghost.loseT>3 && !ghost._waitTarget){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
       }
@@ -3925,6 +4009,12 @@ function updateGhost(dt){
       break;
     }
   }
+  // (patch 149: any-mode catch net — see the header. A ghost that
+  // overlaps the player catches them, whatever mode she is in.)
+  if(state.mode!=='caught' && !player.hidden && (state.graceT||0)<=0
+    && ghost.f===player.f && ghost.mode!=='gone' && ghost.mode!=='sighting'
+    && ghost.mode!=='escort'
+    && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26) onCaught();
   // heartbeat audio scales with proximity
   if(AC && !muted && ghost.f===player.f && state.mode==='playing'){
     const d=distTiles(ghost,player);
@@ -3974,6 +4064,7 @@ function doRetryFromCaught(){
   lastRoom=null;
   state.mode='playing';
   showToast(retryMsg, 3200);
+  checkOrientation(); // (patch 159: re-evaluate the rotate prompt now that play resumes — if the phone is still portrait, the prompt must come back and pause the game again.)
 }
 document.getElementById('btnRetry').addEventListener('click', doRetryFromCaught);
 // (patch 136: the whole caught screen retries, not just the button —
@@ -5325,8 +5416,12 @@ function completeEscort(){
   saveGame();
   showToast('櫃門外面，腳步聲停咗。佢企喺櫃前面，擋住門口——擋住外面嗰個。',3600);
 }
-function showBlackboard(){
-  if(prog.blackboardShown || prog.ch2Done) return;
+function showBlackboard(force){
+  // (patch 161: the force flag is for the reload orphan — see the
+  // header. showBlackboard is normally called once, from exitLocker;
+  // a reload while the note is open leaves blackboardShown set with
+  // Ch2 uncompleted and nothing left to re-trigger it.)
+  if(!force && (prog.blackboardShown || prog.ch2Done)) return;
   prog.blackboardShown=true; prog.hallBlackout=false;
   saveGame();
   showNote(NOTES.blackboard, ()=>completeChapter(2));
@@ -5334,6 +5429,14 @@ function showBlackboard(){
 function updateCh2(dt){
   if(!prog.mannequinTurned) turnedMann=-1;
   if(prog.chapter!==2) return;
+  // (patch 161: reload orphan — see the header. The blackboard note's
+  // close is what completes Ch2, and the save taken when the note
+  // opened already records blackboardShown. Reloading mid-note left
+  // the run in Ch2 with the objective naming the blackboard and no
+  // way to see it again — a soft-lock. Re-show the note; its close
+  // still completes the chapter.)
+  if(prog.escortDone && !prog.ch2Done && prog.blackboardShown
+     && state.mode==='playing' && !player.hidden && !paActive) showBlackboard(true);
   // Step 7: first sighting of HIM — fuse in hand, on the G/F corridor.
   if(!prog.heCh2Done && inv.fuse && player.f===0 && !HE.active && !player.hidden
      && state.mode==='playing' && !paActive){
@@ -5384,6 +5487,15 @@ function crankActive(){
     && !state.mapOpen && !player.hidden && !paActive && !sosActive;
 }
 function updateCh3(dt){
+  // (patch 165: reload orphan — see the header. The B101 blackboard
+  // note's close is what completes Ch3, and the save taken when the
+  // note opened already records blackboardRead. Reloading mid-note
+  // left the run in Ch3 with the chapter uncompletable — the freight
+  // lift never opened and Ch4 stayed shut. Re-show the note; its
+  // close still completes the chapter.)
+  if(prog.chapter===3 && prog.blackboardRead && !prog.ch3Done
+     && state.mode==='playing' && !player.hidden && !paActive)
+    showNote(NOTES.blackboard3, ()=>completeChapter(3));
   // Step 13: first step onto B1.
   if(player.f===3 && !prog.b1Entered){
     prog.b1Entered=true; saveGame();
@@ -5408,7 +5520,11 @@ function updateCh3(dt){
       prog.kitSeen=true; saveGame();
       showToast('走廊嗰邊……企住一個人影。佢半邊身，仲喺一幅相入面。唔好掂佢。',3600);
     }
-    if(d < 30){
+    // (patch 158: the drain radius was 30px in a 3-tile corridor —
+    // see the header. One tile off the centre line passed 48px away
+    // and never triggered him, so the crank beat could be sidestepped.
+    // 1.2 tiles covers the corridor's full height with a margin.)
+    if(d < 1.2*TILE){
       // Touched him: the phone dies on the spot.
       battery=0; prog.kitDrained=true; KIT.active=false; crankT=0; crankToasted=false;
       state._warnedBattery=true; // the drain toast explains it — no second warning
@@ -5655,6 +5771,13 @@ function finaleAnchor(){
 }
 function updateHeFinale(dt){
   heDrainActive = heLitNow();
+  // (patch 156: check the door blocks BEFORE the held-time early
+  // return — see the header. They only ran at the end of this
+  // function, after the heldT return, so during the 9s photo hold —
+  // exactly when the player runs through both trigger zones — they
+  // never fired. The blocks set heldT when they fire, so checking
+  // early is how the extensions were meant to chain.)
+  checkDoorBlocks();
   if(HE.heldT > 0){ // the photo holds him — or Lam holds a door
     HE.heldT -= dt;
     HE.gaze = Math.max(0, HE.gaze - dt*2);
@@ -5698,9 +5821,14 @@ function updateHeFinale(dt){
     const pt = tileOf(player);
     const ht = { x:Math.floor(HE.x/TILE), y:Math.floor(HE.y/TILE) };
     if(dd < 7 && losClear(player.f, pt.tx, pt.ty, ht.x, ht.y)){
-      const fv = player.dir==='up' ? [0,-1] : player.dir==='left' ? [-1,0] : player.dir==='right' ? [1,0] : [0,1];
-      if(fv[0]*(HE.x-player.x) + fv[1]*(HE.y-player.y) > 0 || (dd < 2 && !player.moving)) HE.gaze += dt;
-      else HE.gaze = Math.max(0, HE.gaze - dt*2);
+      // (patch 155: the finale gaze no longer needs the player to
+      // face him — see the header. The facing rule meant anyone who
+      // kept moving away never built gaze at all, and HE (128 px/s,
+      // slower than the player's walk) could never take them. Now any
+      // clear sight line inside 7 tiles builds the stare — walking
+      // away is caught in ~3s, sprinting away still breaks range in
+      // time, and breaking sight still clears it twice as fast.)
+      HE.gaze += dt;
       if(HE.gaze > 0.8 && !HE._gazeWarned){
         HE._gazeWarned = true;
         showToast('佢望住你——唔可以俾佢睇清你塊面！跑，唔好停！', 3000);
@@ -5721,8 +5849,8 @@ function checkDoorBlocks(){
   const pt = tileOf(player);
   // Block 1: the hall doors — she holds the hall side as you slip out.
   if(!prog.doorBlock1 && pt.ty<=11 && pt.tx>=20 && pt.tx<=38){
-    prog.doorBlock1=true; HE.heldT=4.5; HE.gaze=0;
-    lamStu.active=true; lamStu.f=0; lamStu.x=28.5*TILE; lamStu.y=12.6*TILE; lamStu.t=5;
+    prog.doorBlock1=true; HE.heldT=Math.max(HE.heldT, 4.5); HE.gaze=0;
+    lamStu.active=true; lamStu.f=0; lamStu.x=24.5*TILE; lamStu.y=12.6*TILE; lamStu.t=5;
     blip(330,0.5,'sine',0.10);
     showToast('「走！」——佢企喺禮堂門口，撐住門框，擋住後面嗰個。着住校服，好似一個普通學生咁。', 3800);
     saveGame();
@@ -5730,7 +5858,7 @@ function checkDoorBlocks(){
   }
   // Block 2: the last doorway before the gate.
   if(prog.doorBlock1 && !prog.doorBlock2 && pt.ty>=15 && pt.tx>=1 && pt.tx<=14){
-    prog.doorBlock2=true; HE.heldT=4.5; HE.gaze=0;
+    prog.doorBlock2=true; HE.heldT=Math.max(HE.heldT, 4.5); HE.gaze=0;
     lamStu.active=true; lamStu.f=0; lamStu.x=8.5*TILE; lamStu.y=14.6*TILE; lamStu.t=5;
     blip(330,0.5,'sine',0.10);
     showToast('佢又擋咗喺門口——今次，係大閘之前嗰道門。「行啦！唔好回頭！」', 3600);
@@ -5738,6 +5866,14 @@ function checkDoorBlocks(){
   }
 }
 function updateCh5(dt){
+  // (patch 168: reload orphan — see the header. The hang-badge note's
+  // close starts the HE finale, and the save taken when the badge
+  // went up already records badgeHung. Reloading mid-note left the
+  // run with the badge hung and the finale never started — HE never
+  // appeared. Restart the finale here, with Chung's radio message,
+  // as the note's close would have done.)
+  if(prog.chapter===5 && prog.badgeHung && !prog.heFinale && !prog.ch5Done
+     && state.mode==='playing' && !player.hidden && !paActive){ chungMsgT = 7; startHeFinale(); }
   if(lamStu.t > 0){ lamStu.t -= dt; if(lamStu.t<=0) lamStu.active=false; }
   if(chungMsgT > 0){
     chungMsgT -= dt;
@@ -5762,6 +5898,23 @@ function drawLamStu(){
 }
 
 function updateCh4(dt){
+  // (patch 166: reload orphan — see the header. The cong2 note's
+  // close is what completes Ch4, and the save taken at the rescue
+  // already records chungFreed2. Reloading mid-note left the run in
+  // Ch4 with Ah Chung freed and the chapter uncompletable — the hall
+  // never re-locked and Ch5 never opened. Re-show the note; its
+  // close still completes the chapter.)
+  if(prog.chapter===4 && prog.chungFreed2 && !prog.ch4Done
+     && state.mode==='playing' && !player.hidden && !paActive)
+    readNote('cong2', ()=>completeChapter(4));
+  // (patch 167: reload orphan — see the header. The photo chain's
+  // callbacks set wallFell, lamSpoke, chungTrapped2 and ladderOpen;
+  // reloading mid-chain left photoDone set with the beats lost and
+  // the photo room refusing to re-trigger — the ladder never opened
+  // and the rescue could never start. Re-run the reassembly; its
+  // steps are idempotent and the chain replays to completion.)
+  if(prog.chapter===4 && prog.photoDone && !prog.chungTrapped2
+     && state.mode==='playing' && !player.hidden && !paActive) reassemblePhoto();
   // Step 19: the scripted lift ride.
   if(liftRideT > 0){
     liftRideT += dt;
