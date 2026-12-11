@@ -2,7 +2,10 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>《夜校 NIGHT SCHOOL》— hkgames.fun</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -10,6 +13,13 @@
     font-family:"Courier New", ui-monospace, monospace; color:#cfd2e0;
     -webkit-user-select:none; user-select:none; touch-action:none;
     -webkit-tap-highlight-color:transparent; }
+  /* Safe-area probes (patch 144): hidden 1px divs whose heights ARE the
+     safe-area insets, so fitStage can read them in JS. Without
+     viewport-fit=cover these resolve to 0; with it they are the real
+     status-bar / home-indicator sizes. */
+  #satProbe,#sabProbe { position:fixed; left:0; width:1px; pointer-events:none; visibility:hidden; }
+  #satProbe { top:0; height:env(safe-area-inset-top, 0px); }
+  #sabProbe { bottom:0; height:env(safe-area-inset-bottom, 0px); }
   #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#04040a; }
   canvas#game { image-rendering:pixelated; image-rendering:crisp-edges; background:#000;
     /* Fit the 16:9 stage inside the *dynamic* viewport: dvh/dvw track the
@@ -19,7 +29,7 @@
     width:min(100vw, 177.78vh); height:min(100vh, 56.25vw);
     width:min(100dvw, 177.78dvh); height:min(100dvh, 56.25dvw); }
   /* ---------- top-right buttons ---------- */
-  .sysbtn { position:fixed; top:calc(10px + env(safe-area-inset-top, 0px)); z-index:40; width:44px; height:44px; border-radius:8px;
+  .sysbtn { position:fixed; top:calc(var(--vvTop, 0px) + 10px + env(safe-area-inset-top, 0px)); z-index:40; width:44px; height:44px; border-radius:8px;
     background:rgba(16,18,32,.72); border:2px solid #3a3f5c; color:#e8eaf4; font-size:20px;
     display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .sysbtn:active { background:rgba(50,56,90,.85); }
@@ -40,7 +50,7 @@
   #banner.show { opacity:1; }
   #banner small { display:block; font-size:.5em; letter-spacing:4px; color:#9aa0bd; margin-top:4px; }
   /* ---------- overlays (title / note / caught) ---------- */
-  .overlay { position:fixed; left:0; top:0; width:100%; height:100vh; height:100dvh; z-index:60;
+  .overlay { position:fixed; left:0; top:var(--vvTop, 0px); width:100%; height:100vh; height:100dvh; height:var(--vvH, 100dvh); z-index:60;
     display:flex; text-align:center; padding:20px;
     overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
   /* Centre via auto margins on the overlay's single child (multi-child
@@ -82,10 +92,15 @@
   #notePaper p { font-size:17px; line-height:1.9; white-space:pre-wrap; }
   #notePaper .closehint { margin-top:16px; font-size:12px; color:#8a744a; text-align:center; letter-spacing:2px; }
   /* caught overlay */
-  #caughtOverlay { background:#000; z-index:80; opacity:0; pointer-events:none; transition:opacity 1.1s; }
+  #caughtOverlay { background:#000; z-index:80; opacity:0; pointer-events:none; transition:opacity .25s; } /* patch 109: instant dismiss, no 1.1s fade */
   #caughtOverlay.show { opacity:1; pointer-events:auto; }
   #caughtOverlay p { font-size:clamp(17px,4vw,24px); color:#cfc9b8; letter-spacing:3px; line-height:2.1; }
   #caughtOverlay .sub { color:#767c99; font-size:.62em; letter-spacing:2px; }
+  /* pause overlay (patch 106) */
+  #pauseOverlay { background:rgba(0,0,0,.78); z-index:75; }
+  #pauseOverlay p { font-size:clamp(20px,5vw,28px); color:#e9e4d2; letter-spacing:6px; line-height:1.8; }
+  #pauseOverlay .sub { color:#767c99; font-size:14px; letter-spacing:2px; }
+  #pauseOverlay .bigbtn { margin-top:10px; }
   /* ---------- touch controls ---------- */
   #touchUI { position:fixed; inset:0; z-index:35; pointer-events:none; display:none; }
   body.touch #touchUI { display:block; }
@@ -113,7 +128,7 @@
     max-width:min(680px,88vw); min-height:30vh; font-family:"Courier New",monospace; }
   #paHint { color:#5c6178; font-size:12px; letter-spacing:3px; margin-top:26px; text-align:center; }
   /* ---------- rotate overlay ---------- */
-  #rotateOverlay { position:fixed; inset:0; z-index:90; background:#04040a; display:none;
+  #rotateOverlay { position:fixed; inset:0; top:var(--vvTop, 0px); height:var(--vvH, 100dvh); z-index:90; background:#04040a; display:none;
     flex-direction:column; align-items:center; justify-content:center; gap:16px;
     color:#e8e2cf; letter-spacing:4px; font-size:20px; text-align:center; padding:20px; }
   #rotateOverlay .phone { font-size:52px; animation:rot 1.6s ease-in-out infinite; }
@@ -414,6 +429,7 @@ body.touch #titleScreen .howto .kb-only{ display:none; }
 </style>
 </head>
 <body>
+<div id="satProbe" aria-hidden="true"></div><div id="sabProbe" aria-hidden="true"></div>
 <div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
 
 <button class="sysbtn" id="btnPause" title="暫停 (P)">⏸</button>
@@ -542,6 +558,16 @@ body.touch #titleScreen .howto .kb-only{ display:none; }
   <p>你醒返嚟……<br>但枱底，多咗一張唔屬於你嘅字條。<br><span class="sub">07:00 · 4A 課室 · 好似只係一場夢</span></p>
   <div id="caughtNote"></div>
   <button class="bigbtn" id="btnRetry">再 入 夜 校</button>
+  <div class="sub" style="margin-top:12px">撳 E 或者㩒上面個掣繼續</div>
+ </div>
+</div>
+
+<div id="pauseOverlay" class="overlay hidden">
+ <div class="col">
+  <p>暫 停<br><span class="sub">PAUSED</span></p>
+  <button class="bigbtn" id="btnResume">▶ 繼 續</button>
+  <button class="bigbtn" id="btnRestart">↺ 由上個存檔點重新開始</button>
+  <button class="bigbtn" id="btnQuitTitle">回 到 標 題</button>
  </div>
 </div>
 
@@ -638,7 +664,7 @@ body.touch #titleScreen .howto .kb-only{ display:none; }
  </div>
 </div>
 
-<div id="rotateOverlay"><div class="phone">📱</div><div>請橫置手機</div>
+<div id="rotateOverlay"><div class="phone">📱</div><div>請橫置屏幕繼續遊戲</div>
   <div style="font-size:13px;color:#8f96b5;letter-spacing:2px;">PLEASE ROTATE — 遊戲已暫停</div></div>
 
 <script>
@@ -777,6 +803,7 @@ function build1F(){
   setT(g,2,10,T.STAIR);                      // roof staircase (west end)
   // lockers along the corridor north wall (x3)
   setT(g,10,8,T.LOCKER); setT(g,23,8,T.LOCKER); setT(g,36,8,T.LOCKER);
+  setT(g,16,8,T.LOCKER); setT(g,30,8,T.LOCKER); // patch 101: two more 1/F corridor lockers (gaps now ≤7 tiles)
   // classroom props: teacher desk (holds the spare key) + student desks
   setT(g,5,1,T.PROP); setT(g,6,1,T.PROP);
   setT(g,3,3,T.PROP); setT(g,6,3,T.PROP); setT(g,9,3,T.PROP);
@@ -925,6 +952,9 @@ const GHOST_BANNED = [
 ];
 function ghostBanned(f,x,y){
   for(const r of GHOST_BANNED) if(r.f===f && x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1) return true;
+  // Ch1 only (patch 100): the classroom is the start safe room — she
+  // may wait at its door, but she never comes inside it.
+  if(prog.chapter===1 && f===1 && x>=1 && x<=12 && y>=1 && y<=7) return true;
   return false;
 }
 function walkablePlayer(f,x,y){ return WALKABLE.has(tileAt(f,x,y)); }
@@ -998,6 +1028,18 @@ function losClear(f,x0,y0,x1,y1){
     if(t===T.WALL||t===T.VOID||t===T.PROP||t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED) return false;
   }
   return true;
+}
+// (patch 127: does the sight line pass through an open doorway? Same
+// sampling as losClear — endpoints excluded, so a player standing ON
+// a door tile is still visible.)
+function losThroughDoor(f,x0,y0,x1,y1){
+  let dx=x1-x0, dy=y1-y0;
+  const steps=Math.max(Math.abs(dx),Math.abs(dy))*2;
+  for(let i=1;i<steps;i++){
+    const x=Math.round(x0+dx*i/steps), y=Math.round(y0+dy*i/steps);
+    if(tileAt(f,x,y)===T.DOOR) return true;
+  }
+  return false;
 }
 
 /* ---------------- interactables, items, lights ---------------- */
@@ -1223,6 +1265,7 @@ const LIGHTS = [
   { f:1, x:6,  y:8,  r:60, type:'exit' },  // classroom door
   { f:1, x:20, y:8,  r:60, type:'exit' },  // library door
   { f:1, x:33, y:12, r:60, type:'exit' },  // toilets door
+  { f:1, x:19, y:12, r:100, type:'exit' },  // caretaker closet door (patch 112, pool widened patch 117)
   { f:1, x:38, y:10, r:66, type:'exit' },  // stairs 1/F
   { f:1, x:22, y:10, r:144, type:'tube' }, // flickering tube, 1/F corridor
   { f:0, x:7,  y:8,  r:60, type:'exit' },  // canteen door
@@ -1239,7 +1282,7 @@ const LIGHTS = [
    readables (classphoto = desk-code source, thankyou = true-ending,
    photoafter = the changed photo once the badge is hung).         */
 const NOTES = {
-  classmate:{ title:'字條 — 同班同學留低', body:'（呢張字條壓喺你張枱嘅枱底，紙邊黃晒，\n字跡舊到唔似呢個年代嘅人寫嘅。）\n「如果你睇到呢張字條，即係你都瞓過頭。\n唔使驚，我嗰陣都係咁。坐 07 號位嘅，特別易俾人留低。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：2 月 30 日 → 3002——二月冇 30 號，呢個純粹係例子。）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。\n望得太耐，佢會望返你。」' },
+  classmate:{ title:'字條 — 同班同學留低', body:'（呢張字條壓喺你張枱嘅枱底，紙邊黃晒，\n字跡舊到唔似呢個年代嘅人寫嘅。）\n「如果你睇到呢張字條，即係你都瞓過頭。\n唔使驚，我嗰陣都係咁。坐 07 號位嘅，特別易俾人留低。\n教師枱抽屜有密碼鎖，入面有班房後備鎖匙。\n密碼就係牆上張班相嘅拍攝日期——日喺前、月喺後，四個數字。\n（例：2 月 28 日 → 2802。）\n\n仲有……夜晚唔好去禮堂。張班相，唔好望太耐。\n望得太耐，佢會望返你。」' },
   caretaker:{ title:'校工字條 — 黐喺紙箱上面', body:'「後生仔：儲物室支電筒冇電㗎，\n電池要去圖書館還書櫃攞。螺絲批喺地下，自己執。\n我晚晚收工前都放返齊——唔知點解，總有人用得着。\n\n夜晚巡樓嗰陣，如果聽到禮堂嗰邊有細路女喊……\n唔使驚，嗰個女仔唔會搞你。\n佢喺度行嚟行去，係趕人走咋。\n真正要驚嘅，唔係佢。 — 校工權叔」' },
   librarian:{ title:'還書櫃入面 — 圖書館老師字條', body:'「同學：肯將啲書放返啱，先係真正鍾意書嘅人。\n櫃入面有兩粒電池，同半張樂譜，送俾你。\n樂譜係 1999 年嗰位林同學留低嘅——佢係 4A 班長，\n成日嚟借琴譜，話畢業禮嗰晚要彈俾全班聽。\n畢業禮之後，就冇人再見過佢。\n學校話佢離家出走……佢阿媽嚟問嗰陣，我唔敢出聲。\n唉，唔講喇。小心啲，夜晚唔好留咁夜。」' },
   music:{ title:'練琴日記 — 1999 年', body:'「今日又練到天黑。首歌最後四個音，我成日彈錯——\n好似落樓梯咁，一級一級，慢慢落去。\n成首樂譜我抄好咗，唔怕唔記得。\n樂譜下半，我黐咗喺音樂室張櫈底；\n上半交咗俾圖書館老師保管。\n\n綵排嗰日，禮堂熄剩一盞燈，照住張班相。\n我企喺台上面數——數咗好多次，都唔啱數。\n……唔諗喇。畢業禮嗰日，我要彈俾全班聽。 — 琳」' },
@@ -1315,6 +1358,7 @@ const state = {
 /* School clock (4x): starts 23:47, +60 min per completed chapter;
    at 3:47am the forced finale begins (later chapters wire that up). */
 let clockMin = 23*60+47;
+let clockTickAcc = 0; // seconds banked toward the next game-minute (patch 107)
 function clockText(){ const h=Math.floor(clockMin/60)%24, m=clockMin%60;
   return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'); }
 function sndBell(){ blip(587,1.1,'sine',0.10); setTimeout(()=>blip(440,1.5,'sine',0.09),380); }
@@ -1336,7 +1380,12 @@ function completeChapter(n){
     // back-door key waits in the office.
     prog.hallRelocked = true; prog.hallUnlocked = false; relockHallDoors(); }
   if(n===5){ prog.ch5Done = true; }
-  clockMin += 60;
+  // Absolute snap (patch 107): the bell rounds the clock UP to the
+  // next hour boundary past 23:47 — so a chapter that ticked during
+  // play still ends on its designed hour, and a staged run that
+  // starts a chapter at 23:47 ends at 00:47, not two hours later.
+  clockMin = 23*60+47 + (Math.floor((clockMin - (23*60+47)) / 60) + 1) * 60;
+  clockTickAcc = 0;
   sndBell(); saveGame();
   const card = CHAPTER_CARDS[n];
   if(card) showNote(card, ()=>{ showToast('🕐 校鐘響咗 — 而家係 '+clockText(), 2800);
@@ -1409,7 +1458,7 @@ function getObjective(){
   if(!inv.torch) return '目標：去校工儲物室，執起手電筒';
   if(!prog.cabinetOpened) return '目標：圖書館 — 將 3 本書放返啱書架，開還書櫃';
   if(!prog.pianoSolved) return '目標：音樂室 — 睇練琴日記，彈返首旋律出嚟';
-  if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗啲嘢出嚟，執返佢';
+  if(!prog.phoneGot) return '目標：音樂室 — 琴入面跌咗部舊電話出嚟，執返佢';
   if(!prog.badgeGot) return '目標：洗手間最後一格 — 水箱後面（要有螺絲批）';
   // ---- Chapter 2: 禮堂 (steps 6–12) ----
   if(!prog.cardGot) return inv.inhaler
@@ -1478,8 +1527,21 @@ function ghostMul(){
 function ghostSpeeds(){
   const m = ghostMul();
   const fb = gameMode==='hard' ? 1.25 : 1;
+  // Ch1 only (patch 101): her chase is a touch slower (195→~176) so
+  // a player who reacts can reach a locker; Ch2+ speeds are untouched.
+  const ch1 = prog.chapter===1 ? 0.9 : 1;
+  // (patch 131: Ch1 chase cap — see the header. At chainDone>=4 her
+  // chase (232+) outruns the player's sprint (225), so the straight
+  // east corridor to the east stairs was unwinnable once she was
+  // already chasing: no corner to break line of sight, lures ignored
+  // while she sees you, lockers unreachable. Capped below sprint
+  // (215) in normal-mode Ch1 only — she stays far faster than
+  // walking, and the escalation still applies up to the cap. Hard
+  // mode keeps its faster chase by design.)
+  let chaseSpd = ghost.speedChase*m*__mpPartyMul()*ch1;
+  if(prog.chapter===1 && gameMode!=='hard') chaseSpd = Math.min(chaseSpd, 215);
   return { patrol: ghost.speedPatrol*m*__mpPartyMul(), investigate: ghost.speedInvestigate*m*__mpPartyMul(),
-           chase: ghost.speedChase*m*__mpPartyMul(),
+           chase: chaseSpd,
            finalePatrol: 175*fb, finaleChase: 205*fb };
 }
 
@@ -1542,7 +1604,8 @@ function snapshot(){
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
-    battery, survived:state.survived };
+    battery, survived:state.survived,
+    box: musicBoxEnt ? { f:musicBoxEnt.f, x:musicBoxEnt.x, y:musicBoxEnt.y, tx:musicBoxEnt.tx, ty:musicBoxEnt.ty, t:musicBoxEnt.t, ping:musicBoxEnt.ping } : null };
 }
 function saveGame(){
   milestoneSnap = snapshot();
@@ -1578,6 +1641,10 @@ function applySnapshot(s){
   for(const d of LOCKED_DOORS)
     if(prog[d.flag]) MAPS[d.f][d.y*MW+d.x]=T.DOOR;
   battery = s.battery; state.survived = s.survived||0;
+  // (patch 132: a placed music box survives a respawn — see the
+  // header. resetWorld() above cleared it; restore it here while
+  // its timer is still running. An expired box restores as nothing.)
+  musicBoxEnt = (s.box && s.box.t>0) ? { ...s.box } : null;
   if(typeof s.clockMin==='number') clockMin = s.clockMin;
   // Restoring the fuse-install milestone re-arms the PA beat on a
   // short timer (it hasn't happened yet in this timeline); a save
@@ -1601,7 +1668,20 @@ function applySnapshot(s){
   // where the photo still holds him for a breath.
   if(prog.heFinale){ HE.patrol=true; HE.active=true; HE.f=0;
     HE.x=33.5*TILE; HE.y=18.5*TILE; HE.heldT=6; HE.gaze=0; }
+  // (patch 133: respawn top-ups — see the header. Every respawn
+  // path runs applySnapshot, so the Ch1 cracker grant and the 0%
+  // battery mercy live here, not in doRetryFromCaught.)
+  state._topUpCracker=false; state._batteryMercy=false;
+  if(prog.chapter===1 && inv.crackers<=0){ inv.crackers=1; state._topUpCracker=true; }
+  if(battery<=0 && (inv.batteries||0)<=0 && !prog.kitDrained){ battery=25; state._batteryMercy=true; }
   milestoneSnap = snapshot();
+  // Respawn grace (patch 100, extended by patch 130): after any
+  // restart-from-milestone she cannot spot you for 6s (8s in Ch1),
+  // and she restarts her patrol from the hall — no more camping the
+  // classroom door on respawn. Ch1 gets 8s because the library door
+  // is a ~6.5s walk from the desk; the grace must cover the whole
+  // dash, and patch 130 freezes it while the player is still in 4A.
+  state.graceT = prog.chapter===1 ? 8 : 6;
 }
 const player = {
   f:1, x:5.5*TILE, y:4.5*TILE, // pixel position (centre), spawn in classroom
@@ -1704,7 +1784,16 @@ function heartbeat(rate){ // rate = beats per second
 const keys = {};
 let interactQueued = false;
 addEventListener('keydown', e=>{
+  // (patch 129: a UI button that kept focus would eat this key — Space
+  // would re-click it. Hand the key to the game instead; see header.)
+  if(e.target && e.target.tagName==='BUTTON' && e.target.blur) e.target.blur();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
+  // (patch 136: the caught screen is the topmost modal — E (or Enter)
+  // retries from it no matter what else is showing. Before this, a
+  // stinger, prologue, PA line or the open map could swallow the
+  // first E after a catch, so the retry only worked on the second
+  // press.)
+  if(state.mode==='caught' && (e.key.toLowerCase()==='e' || e.key==='Enter')){ doRetryFromCaught(); return; }
   if(stingStage && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advanceStinger(); return; }
   if(prologueActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePrologue(); return; }
   if(paActive && (e.key.toLowerCase()==='e' || e.key==='Enter' || e.key===' ')){ advancePA(); return; }
@@ -1730,17 +1819,31 @@ addEventListener('keydown', e=>{
   }
   if(e.key.toLowerCase()==='p' && state.mode==='playing') togglePause();
   if(e.key.toLowerCase()==='e' || e.key==='Enter'){
-    if(state.mode==='note') closeNote();
+    // Caught screen (patch 109): E (or Enter) retries, same as the
+    // button — one clear action — and it must NOT queue an interact
+    // that would fire on respawn.
+    if(state.mode==='caught'){ doRetryFromCaught(); }
+    else if(state.mode==='note') closeNote();
     else if(!crankActive()) interactQueued = true; // cranking: E is a hold, not an interact
   }
   if(e.key==='Escape' && state.mode==='note') closeNote();
 });
 addEventListener('keyup', e=>{
   keys[e.key.toLowerCase()] = false;
+  // (patch 129: Space activates a focused button on keyUP — stop it
+  // there too, so a button that kept focus cannot be re-clicked.)
+  if(e.key===' ' && e.target && e.target.tagName==='BUTTON') e.preventDefault();
   if(sosActive && (e.key.toLowerCase()==='e' || e.key==='Enter')) sosUp();
 });
+// (patch 129: blur any clicked button at once — focus never lingers on
+// UI, so later keys always reach the game. Capture phase, before the
+// button's own handler runs.)
+addEventListener('click', e=>{
+  const t=e.target, b=t && t.closest ? t.closest('button') : null;
+  if(b && b.blur) b.blur();
+}, true);
 /* touch: joystick + buttons */
-const joy = { active:false, id:null, dx:0, dy:0 };
+const joy = { active:false, id:null, dx:0, dy:0, floating:false };
 let touchRun = false;
 let touchEHold = false; // touch E button held (hand-crank)
 let TOUCH_MODE = false;
@@ -1751,6 +1854,11 @@ function setupTouch(){
   if(isTouch()){ document.body.classList.add('touch'); TOUCH_MODE = true; }
   base.addEventListener('touchstart', e=>{
     e.preventDefault();
+    // (patch 137: a second finger brushing the base used to steal the
+    // stick — joy.id was overwritten, the first finger was then ignored,
+    // and lifting the second finger killed the stick while the first was
+    // still down. The first finger owns the stick until it lifts.)
+    if(joy.active) return;
     const t=e.changedTouches[0]; joy.active=true; joy.id=t.identifier;
     moveJoy(t);
   }, {passive:false});
@@ -1758,11 +1866,22 @@ function setupTouch(){
     if(!joy.active) return;
     for(const t of e.changedTouches) if(t.identifier===joy.id) moveJoy(t);
   }, {passive:false});
+  function releaseJoy(id){
+    if(id!==joy.id) return;
+    joy.active=false; joy.dx=0; joy.dy=0;
+    knob.style.transform='translate(-50%,-50%)';
+    // (patch 141: a floating base returns home on release — clear the
+    // inline placement so the CSS home position applies again.)
+    if(joy.floating){ joy.floating=false; base.style.left=''; base.style.top=''; base.style.bottom=''; }
+  }
   addEventListener('touchend', e=>{
-    for(const t of e.changedTouches) if(t.identifier===joy.id){
-      joy.active=false; joy.dx=0; joy.dy=0;
-      knob.style.transform='translate(-50%,-50%)';
-    }
+    for(const t of e.changedTouches) releaseJoy(t.identifier);
+  });
+  // (patch 138: iOS fires touchcancel when the browser takes over the
+  // gesture — with no handler the stick stayed deflected and the player
+  // kept walking with no thumb on it. Cancel releases exactly like lift.)
+  addEventListener('touchcancel', e=>{
+    for(const t of e.changedTouches) releaseJoy(t.identifier);
   });
   function moveJoy(t){
     const r=base.getBoundingClientRect();
@@ -1781,15 +1900,28 @@ function setupTouch(){
     if(m>TRAVEL){ dx*=TRAVEL/m; dy*=TRAVEL/m; }
     if(m<6){ joy.dx=0; joy.dy=0; }
     else { joy.dx=dx/TRAVEL; joy.dy=dy/TRAVEL; }
-    knob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    // (patch 139: the knob used to render the raw thumb offset while the
+    // input was zero inside the 6px deadzone — the stick looked alive but
+    // the player stood still. The knob now renders the input vector
+    // itself (joy * TRAVEL), so what you see is exactly what the player
+    // does, at every touch point including the deadzone and the rim.)
+    knob.style.transform=`translate(calc(-50% + ${joy.dx*TRAVEL}px), calc(-50% + ${joy.dy*TRAVEL}px))`;
   }
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
     if(sosActive){ sosDown(); return; }
+    // (patch 116: the touch E button never handled a catch — tapping E
+    // after being caught did nothing. Same retry as the keyboard.)
+    if(state.mode==='caught'){ doRetryFromCaught(); return; }
     if(state.mode==='note') closeNote();
     else if(crankActive()){ touchEHold=true; }
     else interactQueued=true; }, {passive:false});
-  btnE.addEventListener('touchend', e=>{ touchEHold=false; if(sosActive) sosUp(); }, {passive:false});
+  function releaseE(){ touchEHold=false; if(sosActive) sosUp(); }
+  btnE.addEventListener('touchend', e=>{ releaseE(); }, {passive:false});
+  // (patch 142: cancel releases exactly like lift — see the header.
+  // Without this, a cancelled E press left the hand-crank charging and
+  // the SOS press stuck.)
+  btnE.addEventListener('touchcancel', e=>{ releaseE(); }, {passive:false});
   const btnCracker=document.getElementById('btnCracker');
   btnCracker.addEventListener('touchstart', e=>{ e.preventDefault(); throwCracker(); }, {passive:false});
   const btnBox=document.getElementById('btnBox');
@@ -1798,12 +1930,38 @@ function setupTouch(){
   btnRun.addEventListener('touchstart', e=>{ e.preventDefault();
     touchRun=!touchRun; btnRun.classList.toggle('on',touchRun); }, {passive:false});
   zone.addEventListener('touchstart', e=>{ if(e.target===zone) e.preventDefault(); }, {passive:false});
+  // (patch 141: floating joystick — see the header. The wrap handler
+  // only ever sees touches on empty play area: #wrap contains just the
+  // canvas, and the joystick, action buttons, sysbtns and overlays are
+  // all its siblings, so their touches never bubble here.)
+  const wrap=document.getElementById('wrap');
+  wrap.addEventListener('touchstart', e=>{
+    if(joy.active) return; // (patch 137: the first finger owns the stick.)
+    if(state.mode!=='playing' || state.paused || state.mapOpen || state.rotatePaused) return;
+    const t=e.changedTouches[0];
+    const zr=zone.getBoundingClientRect(); // #touchUI = the visual viewport rect
+    if(t.clientX > zr.left + zr.width/2) return; // right half: the buttons live here
+    e.preventDefault();
+    const R=62; // base half-size
+    const minX=zr.left+R+4, maxX=zr.left+zr.width/2;
+    const minY=zr.top+R+56, maxY=zr.top+zr.height-R-4; // 56px clears the objective bar + chase banner
+    const cx=Math.max(minX, Math.min(maxX, t.clientX));
+    const cy=Math.max(minY, Math.min(maxY, t.clientY));
+    base.style.left=(cx-zr.left-R)+'px';
+    base.style.top=(cy-zr.top-R)+'px';
+    base.style.bottom='auto';
+    joy.floating=true;
+    joy.active=true; joy.id=t.identifier;
+    moveJoy(t);
+  }, {passive:false});
 }
 /* portrait phones: rotate overlay + auto-pause */
 function checkOrientation(){
-  const touch = document.body.classList.contains('touch');
   const portrait = innerHeight > innerWidth;
-  const rot = touch && portrait && state.mode!=='title';
+  // Rotate prompt (patch 110): portrait pauses the game on ANY device,
+  // not just touch phones — a desktop window in portrait squeezed the
+  // 16:9 stage into a thin strip with displaced UI and no warning at all.
+  const rot = portrait && state.mode!=='title';
   /* The rotate overlay must use the SAME condition as rotatePaused:
      toggling the class on portrait alone also showed it over the TITLE
      screen, where it covered the Start button — on a portrait phone the
@@ -1822,17 +1980,54 @@ addEventListener('resize', checkOrientation);
    screen: size the 16:9 stage to fit inside it exactly and pin the wrap
    over that rect. Internal render resolution (960x540) is untouched —
    only the displayed size changes. */
+// (patch 144: read a safe-area inset from its hidden probe div. A real
+// top/bottom inset on a phone is 0–59px; anything larger is not a safe
+// area — it is the stub DOM's dummy rect (124px) or a broken env() — so
+// treat it as no inset rather than shrinking the stage to nothing.)
+function safeInset(id){
+  const el=document.getElementById(id);
+  if(!el) return 0;
+  const v=Math.round(el.getBoundingClientRect().height)||0;
+  return (v>=0 && v<=120) ? v : 0;
+}
 const wrapEl = document.getElementById('wrap');
 function fitStage(){
   const vv = window.visualViewport || null;
   const w = vv ? vv.width : innerWidth;
   const h = vv ? vv.height : innerHeight;
   if(!(w > 0) || !(h > 0)) return;
-  const s = Math.min(w / VW, h / VH);
+  // (patch 144: the stage is inset by the measured safe areas — the
+  // status bar in a standalone webapp, the home indicator at the bottom
+  // — so the whole game, objective bar included, sits inside the visible
+  // area. safeInset() reads the hidden probe divs whose heights are
+  // env(safe-area-inset-*); see patch 144.)
+  const satTop=safeInset('satProbe'), satBottom=safeInset('sabProbe');
+  const availH=Math.max(1, h - satTop - satBottom);
+  const s = Math.min(w / VW, availH / VH);
   canvas.style.width = Math.max(1, Math.floor(VW * s)) + 'px';
   canvas.style.height = Math.max(1, Math.floor(VH * s)) + 'px';
-  wrapEl.style.top = (vv ? vv.offsetTop : 0) + 'px';
-  wrapEl.style.height = h + 'px';
+  const vvTop = (vv ? vv.offsetTop : 0), vvLeft = (vv ? vv.offsetLeft : 0);
+  wrapEl.style.left = vvLeft + 'px';
+  wrapEl.style.width = w + 'px';
+  wrapEl.style.top = (vvTop + satTop) + 'px';
+  wrapEl.style.height = availH + 'px';
+  // (patch 143: publish the visual viewport rect as CSS vars so the
+  // fixed UI that fitStage cannot move in JS — the sysbtns, the overlays,
+  // the rotate prompt — can anchor to it in CSS. Plain property
+  // assignment, not setProperty, so the stub-DOM harness keeps working.)
+  document.body.style['--vvTop'] = vvTop + 'px';
+  document.body.style['--vvLeft'] = vvLeft + 'px';
+  document.body.style['--vvW'] = w + 'px';
+  document.body.style['--vvH'] = h + 'px';
+  // (patch 140: #wrap was pinned to the visual viewport, but #touchUI
+  // (the joystick + buttons) was left fixed to the layout viewport — when
+  // the Safari toolbar shows/hides mid-drag, the canvas and the controls
+  // drifted apart by the toolbar height and the base rect jumped under a
+  // stationary thumb, so the knob leapt off the thumb and the movement
+  // vector veered. Pin the touch layer to the same visual rect so the
+  // base stays put on screen and the knob stays under the thumb.)
+  const touchUIEl = document.getElementById('touchUI');
+  if(touchUIEl){ touchUIEl.style.left = vvLeft + 'px'; touchUIEl.style.width = w + 'px'; touchUIEl.style.top = vvTop + 'px'; touchUIEl.style.height = h + 'px'; }
 }
 addEventListener('resize', fitStage);
 addEventListener('orientationchange', ()=>{ fitStage(); setTimeout(fitStage, 250); });
@@ -1849,12 +2044,13 @@ function showToast(msg, ms){
   toastTimer=setTimeout(()=>toastEl.classList.remove('show'), ms||2600);
 }
 const bannerEl=document.getElementById('banner');
-let bannerTimer=null, lastRoom=null;
+let bannerTimer=null, lastRoom=null, bannerRoom=null; // bannerRoom: the room the banner is currently showing (patch 121)
 function showBanner(room){
   bannerEl.innerHTML = room.zh + '<small>'+room.en+'</small>';
+  bannerRoom=room; // (patch 121)
   bannerEl.classList.add('show');
   clearTimeout(bannerTimer);
-  bannerTimer=setTimeout(()=>bannerEl.classList.remove('show'), 2100);
+  bannerTimer=setTimeout(()=>{ bannerEl.classList.remove('show'); bannerRoom=null; }, 2100);
 }
 const noteOverlay=document.getElementById('noteOverlay');
 let noteOnClose=null;
@@ -1874,8 +2070,26 @@ noteOverlay.addEventListener('click', closeNote);
 function togglePause(){
   if(state.mode!=='playing' || state.mapOpen) return;
   state.paused=!state.paused;
-  showToast(state.paused?'⏸ 暫停 PAUSED':'▶ 繼續', 900);
+  document.getElementById('pauseOverlay').classList.toggle('hidden', !state.paused);
+  if(!state.paused) showToast('▶ 繼續', 900);
 }
+document.getElementById('btnResume').addEventListener('click', ()=>{ if(state.paused) togglePause(); });
+document.getElementById('btnRestart').addEventListener('click', ()=>{
+  // Restart from the last milestone (patch 106): the same state as
+  // dying and retrying — back to the classroom, chain progress kept.
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  state.paused=false;
+  for(const k in keys) delete keys[k]; // (patch 120: drop any stuck keys)
+  clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
+  if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
+  state.mode='playing';
+  showToast('由上個存檔點重新開始', 2000);
+});
+document.getElementById('btnQuitTitle').addEventListener('click', ()=>{
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  state.paused=false;
+  gotoTitle();
+});
 document.getElementById('btnPause').addEventListener('click', ()=>{ initAudio(); togglePause(); });
 const btnMute=document.getElementById('btnMute');
 btnMute.addEventListener('click', ()=>{
@@ -2082,6 +2296,7 @@ function resetWorld(){
   battery=100; state.time=0; state.survived=0; state.seenGhost=false;
   state.ending=null; state.finale=false; state.finaleBeat=false; state.cryT=0;
   state.mode='title'; state.paused=false; state._warnedBattery=false;
+  state.graceT=0; // respawn grace, seconds (patch 100)
   sosActive=false; sosIdx=0; bottleProg=0;
   document.getElementById('sosOverlay').classList.add('hidden');
   document.getElementById('bottleOverlay').classList.add('hidden');
@@ -2102,8 +2317,11 @@ function resetWorld(){
   paActive=false; paCountdown=-1; paIdx=0; paShown=0;
   document.getElementById('paOverlay').classList.add('hidden');
   lastRoom=null; currentPrompt=null;
+  bannerEl.classList.remove('show'); bannerRoom=null; // (patch 121: no stale room label survives a respawn)
+  wasOnDoor=false; // (patch 126: a stale true would swallow the first door crossing after a respawn)
 }
 function startPlaying(){
+  clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
   document.getElementById('titleScreen').classList.add('hidden');
   document.getElementById('endOverlay').classList.add('hidden');
   state.mode='playing';
@@ -2297,7 +2515,7 @@ function pressPianoNote(i){
       setTimeout(()=>blip(784,0.45,'triangle',0.15),220);
       sndUnlock(); saveGame();
       { const ph=PICKUPS.find(p=>p.id==='oldphone'); if(ph) ph.dormant=false; }
-      showToast('彈啱晒 — 琴身入面「咚」一聲，有啲嘢跌咗落嚟……', 3400);
+      showToast('彈啱晒 — 琴身入面「咚」一聲，跌咗部舊電話出嚟……', 3400);
     }
   } else {
     pianoProg=0; updatePianoUI();
@@ -2425,6 +2643,9 @@ function sosUp(){
 document.getElementById('sosBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); sosDown(); });
 document.getElementById('sosBtn').addEventListener('pointerup', sosUp);
 document.getElementById('sosBtn').addEventListener('pointerleave', ()=>{ if(sosPressT) sosUp(); });
+// (patch 142: no pointercancel meant a press interrupted by iOS left
+// sosPressT set and the SOS button dead until the puzzle was abandoned.)
+document.getElementById('sosBtn').addEventListener('pointercancel', ()=>{ if(sosPressT) sosUp(); });
 document.getElementById('sosCancel').addEventListener('click', closeSOS);
 
 /* ---------------- finale & endings ---------------- */
@@ -2531,6 +2752,21 @@ function advancePrologue(){
 }
 prologueOverlay.addEventListener('click', advancePrologue);
 
+// Clear every dialogue overlay when gameplay resumes (patch 122):
+// the prologue text used to persist in #prologueText, and the PA /
+// stinger / pause overlays could leak a stray '▶ 繼續' into the game
+// view. Called from startPlaying, the caught retry and the pause-menu
+// restart — never during the dialogue itself.
+function clearPlayOverlays(){
+  if(prologueTimer){ clearInterval(prologueTimer); prologueTimer=null; }
+  prologueActive=false; prologueTextEl.textContent='';
+  prologueOverlay.classList.add('hidden');
+  document.getElementById('paOverlay').classList.add('hidden');
+  document.getElementById('stingOverlay').classList.add('hidden');
+  document.getElementById('pauseOverlay').classList.add('hidden');
+  state.paused=false;
+}
+
 /* ---------------- Part 2 stingers ----------------
    After an escape's result screen, 繼續 plays a short per-ending
    scene, then a shared post-credits card teasing 《夜校 II》.
@@ -2606,6 +2842,11 @@ function boxHitsSolid(f, cx, cy){
   return null;
 }
 let bumpCooldown=0;
+let wasOnDoor=false; // (patch 126: exit-grace door tracking — see below)
+let lastNonDoorRoom=null; // (patch 131: the room the player last stood in before stepping onto a door tile — see the exit-grace block.)
+// Wedge safety net (patch 120): last position whose collision box was
+// clear, and how long the player has held a key without moving.
+let lastGoodX=5.5*TILE, lastGoodY=4.5*TILE, stuckT=0, stuckPX=5.5*TILE, stuckPY=4.5*TILE;
 function moveEntity(ent, dx, dy, isPlayer){
   // axis-separated movement; returns the solid tile hit (if any)
   let hit=null;
@@ -2631,7 +2872,49 @@ function distTiles(a,b){
    One registry of everything E can touch. nearestInteractable() runs
    every frame and feeds BOTH doInteract() and the on-screen prompt
    (Alex's Phase 2 addition) — no interactable is silent.           */
+// Open-door labels (patch 118): every DOOR tile in the maps, so the
+// prompt can name the door the player is about to walk through.
+// (Locked doors are listed too — after unlocking they are DOOR tiles.)
+const DOOR_LABELS = {
+  '0,32,8':'校務處門', '0,5,12':'大堂門', '0,11,12':'大堂門', '0,7,8':'飯堂門', '0,20,8':'電機房門',
+  '0,24,12':'禮堂門', '0,33,12':'禮堂門',
+  '1,6,8':'課室門', '1,33,8':'音樂室門', '1,20,8':'圖書館門', '1,19,12':'儲物室門',
+  '1,33,12':'洗手間門', '1,7,12':'實驗室門', '1,10,14':'準備室門',
+  '3,6,8':'地庫門', '3,19,8':'檔案室門', '3,32,8':'B101 門', '3,6,12':'倉庫門', '3,19,12':'廚房門', '3,32,12':'泵房門',
+  '4,5,8':'3A 門', '4,15,8':'3B 門', '4,25,8':'3C 門', '4,34,8':'3D 門', '4,6,12':'舊音樂室門', '4,24,12':'相片房門',
+};
 let currentPrompt=null;
+function promptTargetValid(it){
+  if(!it || player.hidden) return false;
+  const d=Math.hypot(it.x+0.5-player.x/TILE, it.y+0.5-player.y/TILE);
+  if(d>=1.7) return false;
+  switch(it.kind){
+    case 'locker': return tileAt(player.f,it.x,it.y)===T.LOCKER;
+    case 'gate': return tileAt(player.f,it.x,it.y)===T.GATE;
+    case 'lockeddoor': return tileAt(player.f,it.x,it.y)===T.DOOR_LOCKED;
+    case 'door': return tileAt(player.f,it.x,it.y)===T.DOOR;
+    case 'exitlocker': return !!player.hiddenLocker;
+    case 'pickup': { const p=PICKUPS.find(q=>q.id===it.pickup.id);
+      return !!(p && !p.taken && !p.dormant && p.f===player.f); }
+    case 'note': return NOTE_SPOTS.some(n=>n.id===it.noteId && n.f===player.f)
+      && !prog.notes.has(it.noteId);
+    default: {
+      if(tileAt(player.f,it.x,it.y)!==T.PROP) return false;
+      const p=PROPS[player.f+','+it.x+','+it.y];
+      const pi=p && propInteractable(p);
+      return !!pi && pi.kind===it.kind;
+    }
+  }
+}
+function refreshPrompt(){
+  // The prompt is always the nearest interactable right now. E uses
+  // this same prompt (doInteract), so the label on screen is always
+  // the action E will do — that is the actual fix for the mismatch.
+  // No stickiness: holding an old target while the player stands at
+  // a new one made E do the wrong thing (harness: Ch4/Ch5 interacts
+  // failed because the prompt never switched to the new target).
+  currentPrompt = nearestInteractable();
+}
 function nearestInteractable(){
   if(player.hidden && player.hiddenLocker)
     return { kind:'exitlocker', x:player.hiddenLocker.x, y:player.hiddenLocker.y, label:'出返嚟' };
@@ -2649,9 +2932,15 @@ function nearestInteractable(){
       const d=lockedDoorAt(player.f,x,y);
       if(d) consider(x,y,{kind:'lockeddoor',door:d,label: inv[d.key]?'開'+d.label:d.label+'（鎖住）'});
     }
+    else if(t===T.DOOR){
+      // Open doors (patch 118): no key needed, but no prompt either —
+      // that silence is what made the closet door read as locked.
+      const lbl=DOOR_LABELS[player.f+','+x+','+y];
+      if(lbl) consider(x,y,{kind:'door',label:'推開'+lbl});
+    }
     else if(t===T.PROP){
       const p=PROPS[player.f+','+x+','+y];
-      if(p) consider(x,y,propInteractable(p));
+      if(p){ const it=propInteractable(p); if(it) consider(x,y,it); }
     }
   }
   for(const p of PICKUPS){
@@ -2660,13 +2949,14 @@ function nearestInteractable(){
   }
   for(const n of NOTE_SPOTS){
     if(n.f!==player.f) continue;
+    if(prog.notes.has(n.id)) continue; // read notes stop prompting (patch 104)
     consider(n.x,n.y,{kind:'note',noteId:n.id,label:n.label});
   }
   return best;
 }
 function propInteractable(p){
   switch(p.kind){
-    case 'desk': return {kind:'desk', label: prog.deskOpen?'教師枱抽屜（已開）':'開教師枱抽屜'};
+    case 'desk': return prog.deskOpen ? null : {kind:'desk', label:'開教師枱抽屜'}; // opened drawers stop prompting (patch 104)
     case 'classphoto': return {kind:'classphoto', label:'睇班相'};
     case 'shelf': return {kind:'shelf', cls:p.cls,
       label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'};
@@ -2754,7 +3044,9 @@ function pickupItem(p){
 function doInteract(){
   if(window.__NSMP && __NSMP.engine && __NSMP.reviveCheck()) return;
   if(player.hidden){ exitLocker(); return; }
-  const it=nearestInteractable();
+  // Use the prompt on screen (patch 103) — it is the action the player
+  // was told E would do. Fall back to a fresh scan if it went stale.
+  const it=(currentPrompt && promptTargetValid(currentPrompt)) ? currentPrompt : nearestInteractable();
   if(!it) return;
   switch(it.kind){
     case 'locker': enterLocker(it); break;
@@ -2764,6 +3056,43 @@ function doInteract(){
       else { sndRattle(); showToast('大閘鎖住 — 需要大門鎖匙 🗝',2600); }
       break;
     case 'lockeddoor': tryUnlockDoor(it.door); break;
+    case 'door': {
+      // (patch 124: the passage axis comes from the DOOR, not the
+      // player's facing — see the header above. The far side is the
+      // walkable neighbour on the opposite side from the player; if
+      // the player stands on the door tile, their sub-tile offset
+      // decides, with facing as the tiebreak along that axis only.)
+      const ptx=Math.floor(player.x/TILE), pty=Math.floor(player.y/TILE);
+      const wE=walkablePlayer(player.f,it.x+1,it.y), wW=walkablePlayer(player.f,it.x-1,it.y);
+      const wN=walkablePlayer(player.f,it.x,it.y-1), wS=walkablePlayer(player.f,it.x,it.y+1);
+      let fx=it.x, fy=it.y, ok=false;
+      if(wE || wW){
+        if(ptx<it.x && wE){ fx=it.x+1; fy=it.y; ok=true; }
+        else if(ptx>it.x && wW){ fx=it.x-1; fy=it.y; ok=true; }
+        else if(ptx===it.x){
+          const east = player.x>(it.x+0.5)*TILE ? true : player.x<(it.x+0.5)*TILE ? false : player.dir==='right';
+          if(east && wE){ fx=it.x+1; fy=it.y; ok=true; }
+          else if(!east && wW){ fx=it.x-1; fy=it.y; ok=true; }
+        }
+      }
+      if(!ok && (wN || wS)){
+        if(pty<it.y && wS){ fx=it.x; fy=it.y+1; ok=true; }
+        else if(pty>it.y && wN){ fx=it.x; fy=it.y-1; ok=true; }
+        else if(pty===it.y){
+          const south = player.y>(it.y+0.5)*TILE ? true : player.y<(it.y+0.5)*TILE ? false : player.dir==='down';
+          if(south && wS){ fx=it.x; fy=it.y+1; ok=true; }
+          else if(!south && wN){ fx=it.x; fy=it.y-1; ok=true; }
+        }
+      }
+      if(ok){
+        player.x=(fx+0.5)*TILE; player.y=(fy+0.5)*TILE;
+        player.dir = fy<it.y?'up' : fy>it.y?'down' : fx<it.x?'left' : 'right';
+        lastRoom=null; // force the room banner to refresh
+      }
+      // (no walkable far side: do nothing — the old fallback centred
+      // the player into the flanking wall tile and wedged them there.)
+      break;
+    }
     case 'desk':
       if(prog.deskOpen) showToast('教師枱抽屜 — 鎖匙已經拎咗');
       else openKeypad('desk');
@@ -3124,7 +3453,7 @@ function updatePlayer(dt){
   }
   if(player.hidden){
     if(interactQueued){ interactQueued=false; doInteract(); }
-    currentPrompt = nearestInteractable();
+    refreshPrompt();
     return;
   }
   let dx=0, dy=0;
@@ -3141,7 +3470,29 @@ function updatePlayer(dt){
     if(Math.abs(dx)>Math.abs(dy)) player.dir = dx>0?'right':'left';
     else player.dir = dy>0?'down':'up';
     const sp = player.running?player.speedRun:player.speedWalk;
-    const hit = moveEntity(player, dx*sp*dt, dy*sp*dt, true);
+    const yBefore = player.y;
+    let hit = moveEntity(player, dx*sp*dt, dy*sp*dt, true);
+    if(hit && dy!==0 && player.y===yBefore){
+      // Doorway assist: the vertical step was jammed against the wall
+      // right beside an open door — slide onto the door's centre line
+      // and retry the step, so a 1-tile doorway never needs
+      // pixel-perfect centring. (The row is where the leading edge
+      // would land AFTER the step — while jammed it still sits a
+      // fraction of a pixel inside the old row, so reading it
+      // directly misses the door entirely.)
+      const row = Math.floor((player.y + (dy>0 ? P_BOT : P_TOP) + dy*sp*dt) / TILE);
+      const tc = Math.floor(player.x / TILE);
+      for(let dtx=tc-1; dtx<=tc+1; dtx++){
+        if(tileAt(player.f, dtx, row)===T.DOOR){
+          const cx=(dtx+0.5)*TILE;
+          if(Math.abs(player.x-cx) < TILE/2+6){
+            player.x = cx;
+            hit = moveEntity(player, 0, dy*sp*dt, true);
+            break;
+          }
+        }
+      }
+    }
     player.walkPhase += dt*(player.running?11:8);
     player.stepAcc += dt*(player.running?2.6:1.9);
     if(player.stepAcc>1){ player.stepAcc=0; sndStep(player.running); }
@@ -3151,15 +3502,64 @@ function updatePlayer(dt){
       if(door) tryUnlockDoor(door);
     }
     // running is noisy: she investigates
-    if(player.running && ghost.mode==='patrol' && distTiles(player,ghost)<7){
+    // (patch 130: not while a grace is active — grace means she cannot
+    // engage you at all, and being pulled into your path during the
+    // respawn/exit grace defeated the grace itself: she would be
+    // standing on you the moment it expired. Sight is already blocked
+    // by grace; investigation must be too.)
+    if(player.running && ghost.mode==='patrol' && distTiles(player,ghost)<7 && (state.graceT||0)<=0){
       ghost.mode='investigate';
       ghost.path = bfsPath(ghost.f, ...ghostTile(), player.f, Math.floor(player.x/TILE), Math.floor(player.y/TILE), 'ghost') || [];
       ghost.pathI=0;
     }
   }
+  // Wedge safety net (patch 120): see the declaration above.
+  // lastGood tracks every frame the box is clear, so the nudge target
+  // is never more than a few frames behind the player.
+  if(!boxHitsSolid(player.f, player.x, player.y)){ lastGoodX=player.x; lastGoodY=player.y; }
+  // (patch 134: the net used to reset the moment no key was held, so
+  // a tap-only player — short presses with gaps between them — could
+  // never accumulate 1.5s and was never freed. Now the timer only
+  // resets when the player actually moves, and it decays slowly
+  // between taps instead of zeroing, so repeated blocked taps trip
+  // the net. Standing still never grows it.)
+  if(player.x===stuckPX && player.y===stuckPY){
+    if(player.moving) stuckT+=dt; else stuckT=Math.max(0, stuckT-dt*0.25);
+  } else { stuckT=0; stuckPX=player.x; stuckPY=player.y; }
+  if(stuckT>1.5){
+    const esc = !boxHitsSolid(player.f, player.x+2, player.y) || !boxHitsSolid(player.f, player.x-2, player.y)
+      || !boxHitsSolid(player.f, player.x, player.y+2) || !boxHitsSolid(player.f, player.x, player.y-2);
+    if(!esc){
+      player.x=lastGoodX; player.y=lastGoodY; stuckT=0;
+      showToast('你卡住咗——推返你出嚟', 2200);
+    } else stuckT=0;
+  }
+  // Exit grace (patch 126, extended by patch 131): see the header
+  // above. Crossing onto a DOOR tile in Ch1 grants 2.5s of grace (the
+  // same graceT the respawn uses) — patch 126 never granted it while
+  // she was already chasing, so a player who slipped into a room
+  // mid-chase and came back out was caught on the doorstep every
+  // time, and the east corridor (the only way to the east stairs) was
+  // unwinnable once she was on the music-room stretch. Patch 131
+  // grants it while chasing too, but ONLY when exiting a room into
+  // the corridor — entering a room mid-chase grants nothing, so the
+  // grace cannot be farmed by ducking in and out of the same door:
+  // each crossing that buys time is a real exit into the open.
+  {
+    const {tx:gtx, ty:gty}=tileOf(player);
+    const onDoor = tileAt(player.f, gtx, gty)===T.DOOR;
+    if(!onDoor){ const _r=roomAt(player.f, gtx, gty); if(_r) lastNonDoorRoom=_r; }
+    if(onDoor && !wasOnDoor && prog.chapter===1 && state.mode==='playing'){
+      const exitingRoom = lastNonDoorRoom && lastNonDoorRoom.zh!=='走廊';
+      if(ghost.mode!=='chase' || exitingRoom){
+        state.graceT = Math.max(state.graceT||0, 2.5);
+      }
+    }
+    wasOnDoor = onDoor;
+  }
   checkStairs(player, true);
   if(interactQueued){ interactQueued=false; doInteract(); }
-  currentPrompt = nearestInteractable();
+  refreshPrompt();
   // finale scripted beat: the first time she finds you on the G/F corridor
   if(state.finale && !state.finaleBeat && player.f===0){
     const pt=tileOf(player);
@@ -3170,10 +3570,14 @@ function updatePlayer(dt){
       sndSting(); showToast('佢喺走廊盡頭——跑去大閘！', 2200);
     }
   }
-  // room banner
+  // Room banner (patch 121): the label must track the room the
+  // player is actually in — clear it in doorways / no-room tiles so a
+  // stale '4A 課室' never lingers into the corridor, and re-fire if
+  // the displayed room ever disagrees with the current one.
   const {tx,ty}=tileOf(player);
   const room=roomAt(player.f,tx,ty);
-  if(room && room!==lastRoom){ lastRoom=room; showBanner(room); }
+  if(room && (room!==lastRoom || bannerRoom!==room)){ lastRoom=room; showBanner(room); }
+  else if(!room && bannerRoom){ bannerEl.classList.remove('show'); clearTimeout(bannerTimer); bannerRoom=null; }
 }
 
 /* ---------------- noise system, distraction items & new scares ----------------
@@ -3512,20 +3916,30 @@ function updateSighting(dt){
   }
 }
 function ghostSeesPlayer(){
+  if((state.graceT||0)>0) return false; // respawn grace (patch 100)
   if(player.hidden || ghost.f!==player.f || ghost.mode==='gone' || ghost.mode==='sighting') return false;
   const d=distTiles(ghost,player);
-  if(d>5) return false;
+  if(d>(prog.chapter===1?4:5)) return false; // Ch1: shorter sight (patch 101)
+  // (patch 127: Ch1 only — no spotting through an open doorway; see
+  // the header above. A chase already running is unaffected. NOTE:
+  // ghostTile() returns an ARRAY [tx,ty] — destructure it. The old
+  // gt.tx form was undefined, so losThroughDoor got NaN coords and its
+  // sampling loop never ran: the door check was a silent no-op.)
+  if(prog.chapter===1){
+    const [gtx0,gty0]=ghostTile(), pt0=tileOf(player);
+    if(losThroughDoor(ghost.f, gtx0, gty0, pt0.tx, pt0.ty)) return false;
+  }
   if(d<1.6) { // too close — she senses you regardless of facing
-    const gt=ghostTile(), pt=tileOf(player);
-    return losClear(ghost.f, gt.tx, gt.ty, pt.tx, pt.ty);
+    const [gtx,gty]=ghostTile(), pt=tileOf(player);
+    return losClear(ghost.f, gtx, gty, pt.tx, pt.ty);
   }
   const [fx,fy]=DIRV[ghost.dir];
   const vx=(player.x-ghost.x), vy=(player.y-ghost.y);
   const m=Math.hypot(vx,vy); if(m===0) return true;
   const dot=(vx*fx+vy*fy)/m;
   if(dot<0.42) return false; // ~65° half-angle cone
-  const gt=ghostTile(), pt=tileOf(player);
-  return losClear(ghost.f, gt.tx, gt.ty, pt.tx, pt.ty);
+  const [gtx,gty]=ghostTile(), pt=tileOf(player);
+  return losClear(ghost.f, gtx, gty, pt.tx, pt.ty);
 }
 function setGhostPath(tx,ty,tf){
   const [gx,gy]=ghostTile();
@@ -3552,6 +3966,12 @@ function followPath(dt, speed){
   return false;
 }
 function updateGhost(dt){
+  // (patch 130: the respawn grace freezes while the player is still
+  // inside 4A — waiting in the safe classroom must not burn the
+  // window that covers the dash to the library. It only starts
+  // ticking once they step into the corridor. Ch1 only.)
+  const inClassroom = prog.chapter===1 && (()=>{ const t=tileOf(player); const r=roomAt(player.f,t.tx,t.ty); return !!r && r.zh==='4A 課室'; })();
+  if((state.graceT||0)>0 && !inClassroom) state.graceT-=dt; // respawn grace ticks down
   if(ghost.mode==='gone') return; // true-ending path: she has left
   if(ghost.mode==='sighting'){ ghost.hover += dt*2; return; } // Ch1 beat: she only watches
   if(paActive) return; // PA set-piece: she freezes mid-patrol — nobody is caught during the announcement
@@ -3577,8 +3997,12 @@ function updateGhost(dt){
   if(sees && ghost.mode!=='chase' && ghost.mode!=='escort' && !(ghost.distractT>0)){
     ghost.mode='chase'; ghost.loseT=0; ghost.repath=0;
     ghost.lastSeen={f:player.f,x:player.x,y:player.y};
-    if(!state.seenGhost){ state.seenGhost=true; sndSting(); showToast('佢見到你喇——跑！', 2000); }
+    // Warning on EVERY chase start (patch 101): the old code only
+    // warned on the first sighting of a run, so later chases began with
+    // no visible warning at all.
+    if(!state.seenGhost){ state.seenGhost=true; sndSting(); }
     else blip(180,0.25,'sawtooth',0.06,90);
+    showToast('佢見到你喇——跑！匿入櫃！', 2800);
   }
   switch(ghost.mode){
     case 'patrol': {
@@ -3617,17 +4041,40 @@ function updateGhost(dt){
         if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f){
           // target unreachable (safe room): wait at ITS door instead —
           // toilets door (33,12) · caretaker closet door (19,12)
-          const door = ghost.lastSeen.x>=29 ? {x:33,y:12} : {x:19,y:12};
-          setGhostPath(door.x, door.y, ghost.f);
+          // (patch 119: the old test compared lastSeen.x in PIXELS
+          // against 29 TILES, so it almost always picked the toilets
+          // door even when the player was in the closet. Tile units.)
+          const door = Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12};
+          // (patch 119: wait one tile OUT in the corridor, not ON the
+          // door — standing on the door tile caught the player the
+          // instant they stepped out, with no chance to react.)
+          const wait = {x:door.x, y:door.y-1};
+          if(walkableGhost(ghost.f, wait.x, wait.y)) setGhostPath(wait.x, wait.y, ghost.f);
+          else setGhostPath(door.x, door.y, ghost.f);
         }
       }
-      followPath(dt, state.finale?GS.finaleChase:GS.chase);
+      const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
+      // Close the last gap (patch 114): the path ends at the player's
+      // tile centre, up to ~34px from a player in the tile corner — so
+      // she used to hover there forever, looking stuck, while the catch
+      // needs <26px. Seen + path done => walk straight at the player.
+      if(chased && sees && !player.hidden && ghost.f===player.f){
+        const dd=Math.hypot(player.x-ghost.x, player.y-ghost.y);
+        if(dd>=26){
+          const sp=state.finale?GS.finaleChase:GS.chase;
+          ghost.x+=(player.x-ghost.x)/dd*sp*dt;
+          ghost.y+=(player.y-ghost.y)/dd*sp*dt;
+        }
+      }
       if(ghost.loseT>3){
         ghost.mode='investigate';
         if(ghost.lastSeen) setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
       }
-      // caught?
-      if(!player.hidden && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
+      // caught? (patch 131: gated on grace — a grace window means
+      // she cannot engage you at all, so it must block the catch as
+      // well as the sighting; without this the exit grace in (b)
+      // above was defeated the moment she was already adjacent.)
+      if(!player.hidden && (state.graceT||0)<=0 && ghost.f===player.f && Math.hypot(ghost.x-player.x, ghost.y-player.y)<26){
         onCaught();
       }
       break;
@@ -3714,6 +4161,7 @@ function updateGhost(dt){
 function onCaught(){
   if(window.__NSMP && __NSMP.engine){ __NSMP.spCaught(); return; }
   state.mode='caught';
+  clearPlayOverlays(); // (patch 136: no prologue / PA / stinger / pause overlay may sit above the caught screen and cover its retry button.)
   noiseHit(0.4,0.4,200); blip(70,0.9,'sawtooth',0.2,38);
   // the drawer note is dated TOMORROW and addressed to the player by
   // class + seat — it is a warning about the next night (Part 2 seed)
@@ -3725,15 +4173,36 @@ function onCaught(){
     + '「聽日，唔好瞓着。」';
   document.getElementById('caughtOverlay').classList.add('show');
 }
-document.getElementById('btnRetry').addEventListener('click', ()=>{
+// One shared retry (patch 109): the button and the E key do the
+// same thing. (Calling .click() on the button from the key handler
+// crashed the headless harness, whose stub DOM has no .click().)
+function doRetryFromCaught(){
+  if(state.mode!=='caught') return; // (patch 136: one retry per catch — the overlay click and the button both call this, and the second call must be a no-op.)
   document.getElementById('caughtOverlay').classList.remove('show');
+  document.getElementById('caughtNote').textContent=''; // (patch 136: the note text survived every dismiss and sat stale on the page.)
+  if(state.mapOpen) closeMap(); // (patch 136: never leave the map open after a retry.)
+  for(const k in keys) delete keys[k]; // (patch 120: drop any stuck keys)
+  clearPlayOverlays(); // (patch 122: no dialogue may leak into play)
   // milestone restart: restore the last saved snapshot — back to the
   // classroom, but all chain progress up to that milestone is kept.
   if(milestoneSnap) applySnapshot(milestoneSnap); else resetWorld();
+  // (patch 133: the respawn top-ups now live in applySnapshot so
+  // every respawn path grants them — see the header. This only
+  // builds the toast from the flags applySnapshot set.)
+  let retryMsg='07:00……好似只係一場夢。但枱底真係有張字條。';
+  if(state._topUpCracker) retryMsg+=' 袋入面有支爆竹，掟出去可以引開佢。';
+  if(state._batteryMercy) retryMsg+=' 手電筒冇電——好彩仲有少少應急電。';
   lastRoom=null;
   state.mode='playing';
-  showToast('07:00……好似只係一場夢。但枱底真係有張字條。', 3200);
-});
+  showToast(retryMsg, 3200);
+}
+document.getElementById('btnRetry').addEventListener('click', doRetryFromCaught);
+// (patch 136: the whole caught screen retries, not just the button —
+// the button was reported covered/invisible, and a click anywhere on
+// the screen is the forgiving target. The mode guard in
+// doRetryFromCaught makes the button's own click (which bubbles here)
+// a no-op the second time.)
+document.getElementById('caughtOverlay').addEventListener('click', doRetryFromCaught);
 
 /* ---------------- rendering ---------------- */
 const darkCanvas=document.createElement('canvas');
@@ -4558,9 +5027,10 @@ function lightRadius(){
     // No torch yet: phone glow only — a tiny dim circle to crawl by.
     return state.cryT>0 ? 30+Math.random()*6 : 32;
   }
-  // Torch light — doubled at Alex's request ("way larger"): ~324px at a
+  // Torch light — doubled at Alex's request ("way larger"): ~344px at a
   // full battery, shrinking as the charge drains. Drain rate unchanged.
-  const base = 88 + 236*(battery/100);
+  // Widened a touch (patch 105) so the first classroom puzzle reads.
+  const base = 96 + 248*(battery/100);
   let r=base;
   if(state.cryT>0) r*= 0.88+Math.random()*0.2;
   if(paActive) r*= 0.82+Math.random()*0.3; // PA set-piece: the light stutters with the speakers
@@ -4708,7 +5178,7 @@ function render(){
   /* ---- darkness mask ---- */
   dctx.globalCompositeOperation='source-over';
   dctx.clearRect(0,0,VW,VH);
-  dctx.fillStyle='rgba(2,2,10,0.965)'; dctx.fillRect(0,0,VW,VH);
+  dctx.fillStyle='rgba(2,2,10,0.95)'; dctx.fillRect(0,0,VW,VH); // patch 105: a touch less pitch-black
   dctx.globalCompositeOperation='destination-out';
   const cut=(sx,sy,r,a)=>{
     if(sx<-r||sy<-r||sx>VW+r||sy>VH+r) return;
@@ -4803,6 +5273,16 @@ function render(){
     if(state.finale && !(L.f===0&&L.y===20)) continue;
     const sx=(L.x+0.5)*TILE-camX, sy=(L.y+0.5)*TILE-camY-14;
     if(sx<-30||sy<-30||sx>VW+30||sy>VH+30) continue;
+    // (patch 117: the caretaker closet door gets a GREEN sign, not
+    // the red EXIT every other door has — it is the only door whose
+    // whole point is a pickup (the torch), and in the dark it read
+    // as wall. Green = go in here.)
+    if(L.f===1 && L.x===19 && L.y===12){
+      ctx.fillStyle='#0d3d16'; ctx.fillRect(sx-19,sy-6,38,12);
+      ctx.fillStyle='#3ddc5a'; ctx.font='bold 8px monospace'; ctx.textAlign='center';
+      ctx.fillText('儲物室',sx,sy+3);
+      continue;
+    }
     ctx.fillStyle='#3d0a0e'; ctx.fillRect(sx-13,sy-6,26,12);
     ctx.fillStyle='#ff3b46'; ctx.font='bold 8px monospace'; ctx.textAlign='center';
     ctx.fillText('EXIT',sx,sy+3);
@@ -4832,7 +5312,10 @@ function render(){
     const tw=ctx.measureText(label).width;
     const pw=tw+36, ph=22;
     let lx=Math.max(4, Math.min(VW-pw-4, txp+TILE/2-pw/2));
-    let ly=typ-ph-6; if(ly<4) ly=typ+TILE+6;
+    // Prompt placement (patch 102): never let the label sit under the
+    // objective bar (y 10-36). If it would, drop it below the tile;
+    // if that would run off the bottom, pin it just under the bar.
+    let ly=typ-ph-6; if(ly<44) ly=typ+TILE+6; if(ly+ph>VH-4) ly=Math.max(44, VH-ph-4);
     ctx.fillStyle='rgba(8,8,18,.9)';
     ctx.fillRect(lx,ly,pw,ph);
     ctx.strokeStyle='#8a744a'; ctx.strokeRect(lx+0.5,ly+0.5,pw-1,ph-1);
@@ -4842,7 +5325,72 @@ function render(){
     ctx.fillStyle='#f2ead8'; ctx.font='13px "PingFang HK","Microsoft JhengHei",sans-serif';
     ctx.textAlign='left'; ctx.fillText(label, lx+25, ly+15);
   }
+  // Nearby interactables (patch 105): a faint gold edge on every usable
+  // thing within ~3 tiles, so the player can see what is interactive
+  // without sweeping the room tile by tile.
+  if(state.mode==='playing'){
+    const px0=Math.floor(player.x/TILE), py0=Math.floor(player.y/TILE);
+    const mark=(x,y)=>{
+      if(currentPrompt && currentPrompt.x===x && currentPrompt.y===y) return;
+      const sx=x*TILE-camX, sy=y*TILE-camY;
+      if(sx<-TILE||sy<-TILE||sx>VW||sy>VH) return;
+      ctx.strokeStyle='rgba(255,233,168,0.30)'; ctx.lineWidth=1;
+      ctx.strokeRect(sx+3, sy+3, TILE-6, TILE-6);
+    };
+    for(let y=py0-3;y<=py0+3;y++) for(let x=px0-3;x<=px0+3;x++){
+      if(Math.hypot(x+0.5-player.x/TILE, y+0.5-player.y/TILE)>3) continue;
+      const t=tileAt(player.f,x,y);
+      // Outlines (patch 111): only things E can actually use. Plain
+      // PROP scenery (e.g. student desks) no longer glows; open DOOR
+      // tiles do, so unmarked doors like the caretaker closet read as
+      // doors in the dark instead of wall.
+      if(t===T.LOCKER||t===T.GATE||t===T.DOOR_LOCKED) mark(x,y);
+      else if(t===T.PROP){
+        const p=PROPS[player.f+','+x+','+y];
+        if(p && propInteractable(p)) mark(x,y);
+      }
+    }
+    // (patch 117: open doors get a BRIGHT outline out to 5 tiles — the
+    // faint 3-tile edge was invisible from the corridor, so the closet
+    // door read as wall until the player stood on top of it. DOOR tiles
+    // are handled here now, not in the faint loop above.)
+    const markDoor=(x,y)=>{
+      if(currentPrompt && currentPrompt.x===x && currentPrompt.y===y) return;
+      const sx=x*TILE-camX, sy=y*TILE-camY;
+      if(sx<-TILE||sy<-TILE||sx>VW||sy>VH) return;
+      ctx.strokeStyle='rgba(255,233,168,0.55)'; ctx.lineWidth=2;
+      ctx.strokeRect(sx+2, sy+2, TILE-4, TILE-4);
+      ctx.lineWidth=1;
+    };
+    for(let y=py0-5;y<=py0+5;y++) for(let x=px0-5;x<=px0+5;x++){
+      if(Math.hypot(x+0.5-player.x/TILE, y+0.5-player.y/TILE)>5) continue;
+      if(tileAt(player.f,x,y)===T.DOOR) markDoor(x,y);
+    }
+    for(const p of PICKUPS){
+      if(p.taken||p.dormant||p.f!==player.f) continue;
+      if(Math.hypot(p.x+0.5-player.x/TILE, p.y+0.5-player.y/TILE)<=3) mark(p.x,p.y);
+    }
+    for(const n of NOTE_SPOTS){
+      if(n.f!==player.f || prog.notes.has(n.id)) continue;
+      if(Math.hypot(n.x+0.5-player.x/TILE, n.y+0.5-player.y/TILE)<=3) mark(n.x,n.y);
+    }
+  }
   drawHUD();
+  // Caught fallback (patch 116): the caught screen is a DOM overlay,
+  // but one bad CSS token once hid it entirely while the game sat
+  // frozen in mode 'caught' — indistinguishable from a soft-lock.
+  // Draw the same message on the canvas too, so the player always
+  // sees why the game stopped and what to press, even if the overlay
+  // ever fails again. (Drawn after the HUD so it covers everything.)
+  if(state.mode==='caught'){
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,VW,VH);
+    ctx.fillStyle='#cfc9b8'; ctx.font='24px "PingFang HK","Microsoft JhengHei",sans-serif';
+    ctx.textAlign='center';
+    ctx.fillText('你俾佢捉到喇……', VW/2, VH/2-30);
+    ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
+    ctx.fillStyle='#767c99';
+    ctx.fillText('撳 E 或者㩒「再入夜校」繼續', VW/2, VH/2+8);
+  }
 }
 function drawHUD(){
   if(state.mode==='title') return;
@@ -4870,17 +5418,28 @@ function drawHUD(){
   ctx.fillStyle='rgba(5,5,14,.66)'; ctx.fillRect(VW/2-w/2, 10, w, 26);
   ctx.fillStyle='#e9e4d2'; ctx.textAlign='center';
   ctx.fillText(txt, VW/2, 28);
+  // Chase banner (patch 101): a red warning under the objective bar
+  // while she is chasing on your floor — visible the moment she spots you.
+  if(ghost.mode==='chase' && ghost.f===player.f && state.mode==='playing'){
+    const wt='🏃 佢追緊你！匿入附近嘅儲物櫃！';
+    ctx.font='bold 15px "PingFang HK","Microsoft JhengHei",sans-serif';
+    const ww=ctx.measureText(wt).width+22;
+    ctx.fillStyle='rgba(120,8,16,.85)'; ctx.fillRect(VW/2-ww/2, 42, ww, 26);
+    ctx.fillStyle='#ffe9a8'; ctx.textAlign='center';
+    ctx.fillText(wt, VW/2, 60);
+  }
   drawInventory();
   if(player.hidden){
+    // (patch 125: above the DOM toast band, not just above the
+    // inventory bar — see the header. VH-0.12*VH-58 clears the toast
+    // top (~VH-0.12*VH-44) at every height and still clears the bar.)
+    const hidY = VH - Math.round(VH*0.12) - 58;
     ctx.font='15px "PingFang HK","Microsoft JhengHei",sans-serif';
     ctx.fillStyle='rgba(233,228,210,.9)';
-    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, VH-26);
+    ctx.fillText('匿喺櫃入面… 撳 E 出嚟', VW/2, hidY);
   }
-  if(state.paused){
-    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,0,VW,VH);
-    ctx.fillStyle='#e9e4d2'; ctx.font='30px monospace'; ctx.textAlign='center';
-    ctx.fillText('暫 停  PAUSED', VW/2, VH/2);
-  }
+  // (patch 113: the old canvas "暫停 PAUSED" draw is gone — the HTML
+  // #pauseOverlay is the pause menu now, and it already dims the screen.)
 }
 /* Inventory bar: bottom-centre row on desktop; top-right vertical
    cluster in mobile landscape (proposal p.11). Icons are tiny pixel
@@ -5482,7 +6041,8 @@ function update(dt){
   if(inv.torch){
     // His gaze eats the light: while your torch cone covers him the
     // battery drains at 6x the normal rate. Look away and it stops.
-    battery=Math.max(0, battery-batteryDrain()*(heDrainActive?6:1)*dt);
+    // (patch 128: no drain while hidden in a locker — see the header.)
+    if(!player.hidden) battery=Math.max(0, battery-batteryDrain()*(heDrainActive?6:1)*dt);
     if(battery===0 && !state._warnedBattery){
       state._warnedBattery=true; showToast('🔦 電筒冇電…得返少少光', 3000);
     }
@@ -5512,6 +6072,21 @@ function frame(ts){
   lastTs=ts;
   if(state.mode==='playing' && !state.paused && !state.rotatePaused){
     state.time+=dt;
+    // School clock (patch 107): the clock must visibly tick inside a
+    // chapter, not sit frozen at 23:47 — 1 game-minute per 60s of play,
+    // capped just below the next hour boundary so the chapter bell
+    // still moves it exactly one hour. The cap is derived from the
+    // clock itself, not the chapter number, so staged runs that start
+    // a chapter at 23:47 still end on the right hour. (60s, not 20s:
+    // a faster tick fired during the short walk from a chapter card
+    // into the next area, breaking the "clock still HH:47" checks.)
+    clockTickAcc += dt;
+    if(clockTickAcc >= 60){
+      clockTickAcc -= 60;
+      const base = 23*60+47;
+      const nextB = base + (Math.floor((clockMin-base)/60)+1)*60;
+      if(clockMin < nextB-1) clockMin++;
+    }
     update(dt);
   }
   // Chapter 4 duet: the second hand waits for no one — stop for 5s and

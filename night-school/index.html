@@ -2,7 +2,10 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>《夜校 NIGHT SCHOOL》— hkgames.fun</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -10,6 +13,13 @@
     font-family:"Courier New", ui-monospace, monospace; color:#cfd2e0;
     -webkit-user-select:none; user-select:none; touch-action:none;
     -webkit-tap-highlight-color:transparent; }
+  /* Safe-area probes (patch 144): hidden 1px divs whose heights ARE the
+     safe-area insets, so fitStage can read them in JS. Without
+     viewport-fit=cover these resolve to 0; with it they are the real
+     status-bar / home-indicator sizes. */
+  #satProbe,#sabProbe { position:fixed; left:0; width:1px; pointer-events:none; visibility:hidden; }
+  #satProbe { top:0; height:env(safe-area-inset-top, 0px); }
+  #sabProbe { bottom:0; height:env(safe-area-inset-bottom, 0px); }
   #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#04040a; }
   canvas#game { image-rendering:pixelated; image-rendering:crisp-edges; background:#000;
     /* Fit the 16:9 stage inside the *dynamic* viewport: dvh/dvw track the
@@ -19,7 +29,7 @@
     width:min(100vw, 177.78vh); height:min(100vh, 56.25vw);
     width:min(100dvw, 177.78dvh); height:min(100dvh, 56.25dvw); }
   /* ---------- top-right buttons ---------- */
-  .sysbtn { position:fixed; top:calc(10px + env(safe-area-inset-top, 0px)); z-index:40; width:44px; height:44px; border-radius:8px;
+  .sysbtn { position:fixed; top:calc(var(--vvTop, 0px) + 10px + env(safe-area-inset-top, 0px)); z-index:40; width:44px; height:44px; border-radius:8px;
     background:rgba(16,18,32,.72); border:2px solid #3a3f5c; color:#e8eaf4; font-size:20px;
     display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .sysbtn:active { background:rgba(50,56,90,.85); }
@@ -40,7 +50,7 @@
   #banner.show { opacity:1; }
   #banner small { display:block; font-size:.5em; letter-spacing:4px; color:#9aa0bd; margin-top:4px; }
   /* ---------- overlays (title / note / caught) ---------- */
-  .overlay { position:fixed; left:0; top:0; width:100%; height:100vh; height:100dvh; z-index:60;
+  .overlay { position:fixed; left:0; top:var(--vvTop, 0px); width:100%; height:100vh; height:100dvh; height:var(--vvH, 100dvh); z-index:60;
     display:flex; text-align:center; padding:20px;
     overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; }
   /* Centre via auto margins on the overlay's single child (multi-child
@@ -118,7 +128,7 @@
     max-width:min(680px,88vw); min-height:30vh; font-family:"Courier New",monospace; }
   #paHint { color:#5c6178; font-size:12px; letter-spacing:3px; margin-top:26px; text-align:center; }
   /* ---------- rotate overlay ---------- */
-  #rotateOverlay { position:fixed; inset:0; z-index:90; background:#04040a; display:none;
+  #rotateOverlay { position:fixed; inset:0; top:var(--vvTop, 0px); height:var(--vvH, 100dvh); z-index:90; background:#04040a; display:none;
     flex-direction:column; align-items:center; justify-content:center; gap:16px;
     color:#e8e2cf; letter-spacing:4px; font-size:20px; text-align:center; padding:20px; }
   #rotateOverlay .phone { font-size:52px; animation:rot 1.6s ease-in-out infinite; }
@@ -288,6 +298,7 @@
 </style>
 </head>
 <body>
+<div id="satProbe" aria-hidden="true"></div><div id="sabProbe" aria-hidden="true"></div>
 <div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
 
 <button class="sysbtn" id="btnPause" title="暫停 (P)">⏸</button>
@@ -1624,7 +1635,7 @@ addEventListener('click', e=>{
   if(b && b.blur) b.blur();
 }, true);
 /* touch: joystick + buttons */
-const joy = { active:false, id:null, dx:0, dy:0 };
+const joy = { active:false, id:null, dx:0, dy:0, floating:false };
 let touchRun = false;
 let touchEHold = false; // touch E button held (hand-crank)
 let TOUCH_MODE = false;
@@ -1635,6 +1646,11 @@ function setupTouch(){
   if(isTouch()){ document.body.classList.add('touch'); TOUCH_MODE = true; }
   base.addEventListener('touchstart', e=>{
     e.preventDefault();
+    // (patch 137: a second finger brushing the base used to steal the
+    // stick — joy.id was overwritten, the first finger was then ignored,
+    // and lifting the second finger killed the stick while the first was
+    // still down. The first finger owns the stick until it lifts.)
+    if(joy.active) return;
     const t=e.changedTouches[0]; joy.active=true; joy.id=t.identifier;
     moveJoy(t);
   }, {passive:false});
@@ -1642,11 +1658,22 @@ function setupTouch(){
     if(!joy.active) return;
     for(const t of e.changedTouches) if(t.identifier===joy.id) moveJoy(t);
   }, {passive:false});
+  function releaseJoy(id){
+    if(id!==joy.id) return;
+    joy.active=false; joy.dx=0; joy.dy=0;
+    knob.style.transform='translate(-50%,-50%)';
+    // (patch 141: a floating base returns home on release — clear the
+    // inline placement so the CSS home position applies again.)
+    if(joy.floating){ joy.floating=false; base.style.left=''; base.style.top=''; base.style.bottom=''; }
+  }
   addEventListener('touchend', e=>{
-    for(const t of e.changedTouches) if(t.identifier===joy.id){
-      joy.active=false; joy.dx=0; joy.dy=0;
-      knob.style.transform='translate(-50%,-50%)';
-    }
+    for(const t of e.changedTouches) releaseJoy(t.identifier);
+  });
+  // (patch 138: iOS fires touchcancel when the browser takes over the
+  // gesture — with no handler the stick stayed deflected and the player
+  // kept walking with no thumb on it. Cancel releases exactly like lift.)
+  addEventListener('touchcancel', e=>{
+    for(const t of e.changedTouches) releaseJoy(t.identifier);
   });
   function moveJoy(t){
     const r=base.getBoundingClientRect();
@@ -1665,7 +1692,12 @@ function setupTouch(){
     if(m>TRAVEL){ dx*=TRAVEL/m; dy*=TRAVEL/m; }
     if(m<6){ joy.dx=0; joy.dy=0; }
     else { joy.dx=dx/TRAVEL; joy.dy=dy/TRAVEL; }
-    knob.style.transform=`translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    // (patch 139: the knob used to render the raw thumb offset while the
+    // input was zero inside the 6px deadzone — the stick looked alive but
+    // the player stood still. The knob now renders the input vector
+    // itself (joy * TRAVEL), so what you see is exactly what the player
+    // does, at every touch point including the deadzone and the rim.)
+    knob.style.transform=`translate(calc(-50% + ${joy.dx*TRAVEL}px), calc(-50% + ${joy.dy*TRAVEL}px))`;
   }
   const btnE=document.getElementById('btnE');
   btnE.addEventListener('touchstart', e=>{ e.preventDefault();
@@ -1676,7 +1708,12 @@ function setupTouch(){
     if(state.mode==='note') closeNote();
     else if(crankActive()){ touchEHold=true; }
     else interactQueued=true; }, {passive:false});
-  btnE.addEventListener('touchend', e=>{ touchEHold=false; if(sosActive) sosUp(); }, {passive:false});
+  function releaseE(){ touchEHold=false; if(sosActive) sosUp(); }
+  btnE.addEventListener('touchend', e=>{ releaseE(); }, {passive:false});
+  // (patch 142: cancel releases exactly like lift — see the header.
+  // Without this, a cancelled E press left the hand-crank charging and
+  // the SOS press stuck.)
+  btnE.addEventListener('touchcancel', e=>{ releaseE(); }, {passive:false});
   const btnCracker=document.getElementById('btnCracker');
   btnCracker.addEventListener('touchstart', e=>{ e.preventDefault(); throwCracker(); }, {passive:false});
   const btnBox=document.getElementById('btnBox');
@@ -1685,6 +1722,30 @@ function setupTouch(){
   btnRun.addEventListener('touchstart', e=>{ e.preventDefault();
     touchRun=!touchRun; btnRun.classList.toggle('on',touchRun); }, {passive:false});
   zone.addEventListener('touchstart', e=>{ if(e.target===zone) e.preventDefault(); }, {passive:false});
+  // (patch 141: floating joystick — see the header. The wrap handler
+  // only ever sees touches on empty play area: #wrap contains just the
+  // canvas, and the joystick, action buttons, sysbtns and overlays are
+  // all its siblings, so their touches never bubble here.)
+  const wrap=document.getElementById('wrap');
+  wrap.addEventListener('touchstart', e=>{
+    if(joy.active) return; // (patch 137: the first finger owns the stick.)
+    if(state.mode!=='playing' || state.paused || state.mapOpen || state.rotatePaused) return;
+    const t=e.changedTouches[0];
+    const zr=zone.getBoundingClientRect(); // #touchUI = the visual viewport rect
+    if(t.clientX > zr.left + zr.width/2) return; // right half: the buttons live here
+    e.preventDefault();
+    const R=62; // base half-size
+    const minX=zr.left+R+4, maxX=zr.left+zr.width/2;
+    const minY=zr.top+R+56, maxY=zr.top+zr.height-R-4; // 56px clears the objective bar + chase banner
+    const cx=Math.max(minX, Math.min(maxX, t.clientX));
+    const cy=Math.max(minY, Math.min(maxY, t.clientY));
+    base.style.left=(cx-zr.left-R)+'px';
+    base.style.top=(cy-zr.top-R)+'px';
+    base.style.bottom='auto';
+    joy.floating=true;
+    joy.active=true; joy.id=t.identifier;
+    moveJoy(t);
+  }, {passive:false});
 }
 /* portrait phones: rotate overlay + auto-pause */
 function checkOrientation(){
@@ -1711,17 +1772,54 @@ addEventListener('resize', checkOrientation);
    screen: size the 16:9 stage to fit inside it exactly and pin the wrap
    over that rect. Internal render resolution (960x540) is untouched —
    only the displayed size changes. */
+// (patch 144: read a safe-area inset from its hidden probe div. A real
+// top/bottom inset on a phone is 0–59px; anything larger is not a safe
+// area — it is the stub DOM's dummy rect (124px) or a broken env() — so
+// treat it as no inset rather than shrinking the stage to nothing.)
+function safeInset(id){
+  const el=document.getElementById(id);
+  if(!el) return 0;
+  const v=Math.round(el.getBoundingClientRect().height)||0;
+  return (v>=0 && v<=120) ? v : 0;
+}
 const wrapEl = document.getElementById('wrap');
 function fitStage(){
   const vv = window.visualViewport || null;
   const w = vv ? vv.width : innerWidth;
   const h = vv ? vv.height : innerHeight;
   if(!(w > 0) || !(h > 0)) return;
-  const s = Math.min(w / VW, h / VH);
+  // (patch 144: the stage is inset by the measured safe areas — the
+  // status bar in a standalone webapp, the home indicator at the bottom
+  // — so the whole game, objective bar included, sits inside the visible
+  // area. safeInset() reads the hidden probe divs whose heights are
+  // env(safe-area-inset-*); see patch 144.)
+  const satTop=safeInset('satProbe'), satBottom=safeInset('sabProbe');
+  const availH=Math.max(1, h - satTop - satBottom);
+  const s = Math.min(w / VW, availH / VH);
   canvas.style.width = Math.max(1, Math.floor(VW * s)) + 'px';
   canvas.style.height = Math.max(1, Math.floor(VH * s)) + 'px';
-  wrapEl.style.top = (vv ? vv.offsetTop : 0) + 'px';
-  wrapEl.style.height = h + 'px';
+  const vvTop = (vv ? vv.offsetTop : 0), vvLeft = (vv ? vv.offsetLeft : 0);
+  wrapEl.style.left = vvLeft + 'px';
+  wrapEl.style.width = w + 'px';
+  wrapEl.style.top = (vvTop + satTop) + 'px';
+  wrapEl.style.height = availH + 'px';
+  // (patch 143: publish the visual viewport rect as CSS vars so the
+  // fixed UI that fitStage cannot move in JS — the sysbtns, the overlays,
+  // the rotate prompt — can anchor to it in CSS. Plain property
+  // assignment, not setProperty, so the stub-DOM harness keeps working.)
+  document.body.style['--vvTop'] = vvTop + 'px';
+  document.body.style['--vvLeft'] = vvLeft + 'px';
+  document.body.style['--vvW'] = w + 'px';
+  document.body.style['--vvH'] = h + 'px';
+  // (patch 140: #wrap was pinned to the visual viewport, but #touchUI
+  // (the joystick + buttons) was left fixed to the layout viewport — when
+  // the Safari toolbar shows/hides mid-drag, the canvas and the controls
+  // drifted apart by the toolbar height and the base rect jumped under a
+  // stationary thumb, so the knob leapt off the thumb and the movement
+  // vector veered. Pin the touch layer to the same visual rect so the
+  // base stays put on screen and the knob stays under the thumb.)
+  const touchUIEl = document.getElementById('touchUI');
+  if(touchUIEl){ touchUIEl.style.left = vvLeft + 'px'; touchUIEl.style.width = w + 'px'; touchUIEl.style.top = vvTop + 'px'; touchUIEl.style.height = h + 'px'; }
 }
 addEventListener('resize', fitStage);
 addEventListener('orientationchange', ()=>{ fitStage(); setTimeout(fitStage, 250); });
@@ -2330,6 +2428,9 @@ function sosUp(){
 document.getElementById('sosBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); sosDown(); });
 document.getElementById('sosBtn').addEventListener('pointerup', sosUp);
 document.getElementById('sosBtn').addEventListener('pointerleave', ()=>{ if(sosPressT) sosUp(); });
+// (patch 142: no pointercancel meant a press interrupted by iOS left
+// sosPressT set and the SOS button dead until the puzzle was abandoned.)
+document.getElementById('sosBtn').addEventListener('pointercancel', ()=>{ if(sosPressT) sosUp(); });
 document.getElementById('sosCancel').addEventListener('click', closeSOS);
 
 /* ---------------- finale & endings ---------------- */
