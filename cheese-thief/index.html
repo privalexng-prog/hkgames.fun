@@ -252,6 +252,17 @@
   .sheet .muted{color:var(--muted)}
   .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); background:#0c0926; border:1.5px solid var(--cheese); color:var(--ink); font-weight:900; border-radius:999px; padding:12px 20px; z-index:60; display:none; max-width:92vw; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,.5)}
   .toast.show{display:block}
+  .kickbtn{flex:none;background:rgba(255,107,107,.14);border:1px solid rgba(255,107,107,.55);color:var(--red);border-radius:999px;padding:5px 10px;font-weight:900;font-size:12.5px;min-height:36px}
+  .kickbtn:active{transform:scale(.96)}
+  .choicegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  @media (max-width:430px){ .choicegrid{grid-template-columns:1fr} }
+  .choicegrid .bigbtn,.choicegrid .ghostbtn{margin-top:0}
+  .nightlabel{display:inline-block;background:rgba(255,201,60,.16);border:1px solid rgba(255,201,60,.55);color:var(--cheese);border-radius:999px;padding:4px 14px;font-weight:900;font-size:14px;margin-top:10px}
+  .versionstamp{color:var(--faint);font-weight:800;font-size:12px}
+  .confirmbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+  .confirmbtns .bigbtn,.confirmbtns .ghostbtn{margin-top:0}
+  .tl-night{font-family:"Fredoka","PingFang HK",sans-serif;font-weight:700;color:var(--sky);font-size:18px;margin:18px 0 2px}
+  .tl-night:first-of-type{margin-top:8px}
 </style>
 </head>
 <body>
@@ -316,13 +327,14 @@
       <div class="zh">芝士<em>大盜</em></div>
       <div class="en">CHEESE THIEF</div>
     </div>
-    <p class="tagline">夜晚有隻鼠偷咗嚿芝士。每人秘密喺凌晨 1 至 6 點其中一個鐘醒一醒，天光就靠講大話同推理，指出邊個係大盜。</p>
+    <p class="tagline">有隻鼠想偷嚿芝士——偷唔偷、幾時偷，佢自己揀。每人秘密喺凌晨 1 至 6 點其中一個鐘醒一醒；如果嗰晚冇人偷，就再嚟多一晚、重新擲骰。天光就靠講大話同推理，指出邊個係大盜。</p>
     <div class="facts">
       <span class="fact"><b>4–8</b> 人</span>
       <span class="fact">約 <b>10</b> 分鐘</span>
       <span class="fact">每人一部機</span>
       <span class="fact">房號入房</span>
       <span class="fact">🤝 天光前 <b>15 秒</b>揀共犯（房主可熄）</span>
+      <span class="fact">🌙 最多 <b>3</b> 晚，大盜可揀唔偷</span>
     </div>
 
     <div class="card">
@@ -355,12 +367,12 @@
       </div>
     </div>
 
-    <p class="footer-note">連線經 PeerJS 配對服務建立，之後遊戲訊息直接喺玩家部機之間傳，秘密身份逐個私下派。<br/>原創老鼠圖案，唔係桌遊原圖。</p>
+    <p class="footer-note">連線經 PeerJS 配對服務建立，之後遊戲訊息直接喺玩家部機之間傳，秘密身份逐個私下派。<br/>原創老鼠圖案，唔係桌遊原圖。<br/><span class="versionstamp" id="version-stamp"></span></p>
   </section>
 
   <!-- ============ 大堂 ============ -->
   <section class="screen" id="screen-lobby">
-    <div class="topbar"><span class="phase">🐭 大堂</span><button class="quit" id="btn-leave" type="button">離開房間</button></div>
+    <div class="topbar"><span class="phase">🐭 大堂</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div class="card" style="margin-top:6px">
       <div class="roomrow">
         <div>
@@ -370,6 +382,7 @@
         <button class="iconbtn" id="btn-copycode" type="button">📋 複製房號</button>
       </div>
       <p class="sub" id="lobby-hint" style="margin-top:8px"></p>
+      <p class="versionstamp" id="lobby-version"></p>
       <div class="players" id="lobby-players"></div>
       <div class="botrow" id="bot-row">
         <button class="iconbtn" id="btn-addbot" type="button">＋ 加 Bot 補位</button>
@@ -417,27 +430,27 @@
 
   <!-- ============ 秘密身份 ============ -->
   <section class="screen" id="screen-secret">
-    <div class="topbar"><span class="phase">🤫 你嘅秘密</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="topbar"><span class="phase">🤫 你嘅秘密</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div id="secret-body"></div>
   </section>
 
   <!-- ============ 夜晚 ============ -->
   <section class="screen" id="screen-night">
-    <div class="topbar"><span class="phase">🌙 夜晚</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="topbar"><span class="phase">🌙 夜晚</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div class="nightwrap" id="night-body" aria-live="polite"></div>
   </section>
 
   <!-- ============ 天光前：揀共犯（15 秒） ============ -->
   <section class="screen" id="screen-accomplice">
-    <div class="topbar"><span class="phase">🌅 天光前</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="topbar"><span class="phase">🌅 天光前</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div class="nightwrap" id="accomplice-body" aria-live="polite"></div>
   </section>
 
   <!-- ============ 天光討論 ============ -->
   <section class="screen" id="screen-day">
-    <div class="topbar"><span class="phase">☀️ 天光 · 討論</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="topbar"><span class="phase">☀️ 天光 · 討論</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div class="center">
-      <h2 class="h-title">嚿芝士唔見咗！🧀💨</h2>
+      <h2 class="h-title" id="day-title">嚿芝士唔見咗！🧀💨</h2>
       <p class="h-sub" id="day-sub"></p>
       <div class="timer" id="day-timer" style="margin-top:14px">3:00</div>
       <div class="prompts">
@@ -486,13 +499,13 @@
 
   <!-- ============ 投票 ============ -->
   <section class="screen" id="screen-vote">
-    <div class="topbar"><span class="phase">👉 投票</span><button class="quit" data-leave type="button">離開</button></div>
+    <div class="topbar"><span class="phase">👉 投票</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div id="vote-body"></div>
   </section>
 
   <!-- ============ 開估 ============ -->
   <section class="screen" id="screen-result">
-    <div class="topbar"><span class="phase">🧀 開估</span><button class="quit" data-leave type="button">離開房間</button></div>
+    <div class="topbar"><span class="phase">🧀 開估</span><button class="quit" data-rerequest type="button">🧀 睇返開估</button></div>
     <div id="result-body"></div>
     <button class="bigbtn" id="btn-again" type="button">↻ 再嚟一局（同一班鼠）</button>
     <button class="ghostbtn" id="btn-backlobby" type="button">返大堂</button>
@@ -504,33 +517,46 @@
 <div class="overlay" id="overlay-howto" role="dialog" aria-modal="true" aria-label="玩法">
   <div class="sheet">
     <h2>點玩芝士大盜</h2>
-    <p class="muted">4–8 隻鼠，一嚿芝士，一個大盜。一個夜晚，一場討論，一次投票。</p>
+    <p class="muted">4–8 隻鼠，一嚿芝士，一個大盜。最多三個夜晚，一場討論，一次投票。</p>
     <h3>開房入房</h3>
     <p>一個人<b>開房做房主</b>，將 6 個字嘅<b>房號</b>俾朋友。朋友喺自己部電話或者電腦開同一個網頁，輸入房號就入到嚟——<b>唔使傳手機</b>。唔夠 4 人可以加 Bot 補位。房主部機負責主持成局，開局之後唔好熄頁面。</p>
     <h3>1 · 秘密身份 🤫</h3>
-    <p>每人私下收到一個身份：一個<b>芝士大盜</b>，其餘係<b>瞓覺鼠</b>。再㩒開個杯，睇自己秘密嘅<b>醒覺時間</b>（凌晨 1 至 6 點其中一個鐘）。其他人唔會知。</p>
+    <p>每人私下收到一個身份：一個<b>芝士大盜</b>，其餘係<b>瞓覺鼠</b>。大盜係開局嗰陣<b>隨機抽</b>嘅，每人機會均等，房主冇得揀，每局重新抽過。再㩒開個杯，睇自己秘密嘅<b>醒覺時間</b>（凌晨 1 至 6 點其中一個鐘，每人獨立隨機抽，所以可以有人同一個鐘醒）。其他人唔會知。</p>
     <h3>2 · 夜晚 🌙</h3>
     <ul>
       <li>主持人逐個鐘報時：<b>1 點、2 點……6 點</b>。你部機只會喺你嗰個鐘着燈震機，其餘時間黑屏瞓覺。</li>
-      <li><b>大盜一定要喺自己嗰個鐘偷芝士</b>，就算有人望住都要偷。</li>
-      <li>瞓覺鼠如果嗰個鐘<b>得自己一個醒</b>，可以<b>偷睇</b>一隻鼠個杯，知佢幾點醒。</li>
+      <li><b>大盜可以揀偷定唔偷</b>：喺自己嗰個鐘，大盜可以㩒「偷芝士」，或者「今晚唔偷」等下一晚。唔㩒掣／逾時就當唔偷，唔會自動偷。</li>
+      <li><b>最多 3 晚</b>：如果成晚去到 6 點嚿芝士都冇俾人偷，嗰晚就咁完，<b>唔會天光討論</b>，直接開始下一晚——<b>所有人重新擲骰</b>（新嘅醒覺時間），但大盜同身份唔變，累積分數照計，偷睇機會每晚重置（每晚一次）。去到<b>第 3 晚（最後一晚）大盜一定要偷</b>，唔可以再等，免得拖到天荒地老。</li>
+      <li>瞓覺鼠如果嗰個鐘<b>得自己一個醒</b>，可以<b>偷睇</b>一隻鼠個杯，知佢嗰晚幾點醒（每晚限偷睇一次）。</li>
       <li>如果你同大盜<b>同一個鐘醒，親眼見到佢偷芝士</b>，你<b>依然係瞓覺鼠（平民）</b>，唔使保護佢——天光可以照樣<b>指認大盜</b>。</li>
-      <li><b>天光前揀共犯（限時！）</b>：6 點之後、天光之前，大盜得 <b>15 秒</b>喺好人（瞓覺鼠）入面揀一個做<b>共犯</b>。共犯會私下收到通知，知道自己係共犯，同埋知道邊個係大盜，目標係保住大盜唔好俾人投走。大盜揀得太慢或者唔揀，就<b>冇共犯</b>，要自己一個捱。其他人嗰陣只會見到瞓覺畫面，唔會知揀咗邊個。<b>房主可以喺大堂熄咗共犯機制</b>——熄咗就得大盜同好人（瞓覺鼠）兩個角色，冇共犯，亦冇呢 15 秒，天光直接討論。</li>
+      <li><b>天光前揀共犯（限時！）</b>：只有喺<b>嚿芝士真係俾人偷咗嗰晚</b>，6 點之後、天光之前，大盜得 <b>15 秒</b>喺好人（瞓覺鼠）入面揀一個做<b>共犯</b>。共犯會私下收到通知，知道自己係共犯，同埋知道邊個係大盜，目標係保住大盜唔好俾人投走。大盜揀得太慢或者唔揀，就<b>冇共犯</b>，要自己一個捱。其他人嗰陣只會見到瞓覺畫面，唔會知揀咗邊個。<b>房主可以喺大堂熄咗共犯機制</b>——熄咗就得大盜同好人（瞓覺鼠）兩個角色，冇共犯，亦冇呢 15 秒，天光直接討論。</li>
       <li>記住你醒嗰陣嚿芝士仲喺唔喺度，同埋邊個同你一齊醒。呢啲係天光捉人嘅線索。</li>
     </ul>
     <h3>3 · 天光討論 ☀️</h3>
-    <p>嚿芝士唔見咗。每人講自己幾點醒、芝士仲喺唔喺度。就算有瞓覺鼠親眼見到大盜偷芝士，佢都依然係瞓覺鼠，可以指認大盜；不過討論嗰陣<b>平民同大盜都會講大話</b>（例如呃自己幾點醒、呃芝士嗰陣仲喺唔喺度），所以唔好盡信任何人，要自己推算偷竊發生喺邊個鐘。</p>
+    <p>嚿芝士終於唔見咗（可能係第 1、2 或 3 晚）。每人講自己嗰晚幾點醒、芝士仲喺唔喺度，之前嗰幾晚嘅事都可以攞嚟講。就算有瞓覺鼠親眼見到大盜偷芝士，佢都依然係瞓覺鼠，可以指認大盜；不過討論嗰陣<b>平民同大盜都會講大話</b>（例如呃自己幾點醒、呃芝士嗰陣仲喺唔喺度），所以唔好盡信任何人，要自己推算偷竊發生喺邊個鐘。</p>
     <h3>4 · 投票 👉</h3>
     <p>每人秘密指一個嫌疑鼠，票數最高嗰隻開估：</p>
     <ul>
       <li>如果<b>大盜</b>票數最高（同票都算），<b>瞓覺鼠贏</b>。</li>
       <li>否則大盜冇俾人投走，<b>大盜贏</b>（開咗共犯機制嗰陣，共犯同大盜一齊贏；捉到共犯都唔算捉到大盜）。</li>
     </ul>
-    <p class="muted">中途斷線唔使驚：用返同一個房號同同一個名入返嚟，就會接返你嗰個位。</p>
+    <p class="muted">中途斷線唔使驚：部機會自動重連；唔得嘅話用返同一個房號同同一個名入返嚟，就會接返你嗰個位。開估畫面會自動重傳俾未睇到嘅人，撳唔到嘅話㩒右上角「🧀 睇返開估」可以攞返。</p>
+    <p class="muted">房主喺大堂同開估畫面可以踢走玩家；俾人踢走就唔可以再用同一個名入返嗰間房。想離開嘅話閂咗個分頁就得。大家要用同一個版本先入到同一間房——入唔到嘅話重新整理頁面攞最新版。</p>
+    <p class="versionstamp" id="version-stamp-rules"></p>
     <button class="bigbtn" id="btn-closehowto" type="button">明晒 🐭</button>
   </div>
 </div>
 
+<div class="overlay" id="overlay-confirm" role="dialog" aria-modal="true" aria-label="確認">
+  <div class="sheet" style="max-width:480px">
+    <h2 id="confirm-title">確認？</h2>
+    <p id="confirm-text" style="color:var(--muted)"></p>
+    <div class="confirmbtns">
+      <button class="ghostbtn" id="confirm-no" type="button">取消</button>
+      <button class="bigbtn" id="confirm-yes" type="button">確認</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -625,6 +651,8 @@ function dieHTML(n){
    其他玩家部機唔會收到唔屬於自己嘅秘密。 */
 const BOT_NAMES = ["芝芝","灰灰","包包","糯米","芝麻","芋頭","花生","奶茶"];
 const PEER_PREFIX = "hkgames-cheese-thief-";
+const GAME_VERSION = "v2026.12.12-1";
+const MAX_NIGHTS = 3;
 const S = {
   role: null, peer: null, conn: null, conns: {}, pendingConns: {},
   code: "", myId: null, myName: "", phase: "home",
@@ -632,6 +660,8 @@ const S = {
   chat: [], claims: {}, secret: null, acked: [],
   nightView: null, accompliceView: null, dayDeadline: 0, voteState: null, result: null,
   myClaim: { hour: null, cheese: null }, token: 0, heartbeat: null,
+  nightNumber: 1, resultAckedIds: [], _resultId: null, _resultHostPhase: null,
+  _lastHostMsg: 0, _noReconnect: false, _reconnectTimer: null, _reconnectAttempts: 0,
   game: null /* 只限房主：完整遊戲狀態 */
 };
 const isHost = () => S.role === "host";
@@ -652,6 +682,27 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("show"), 3400);
 }
+function stampVersion(){
+  const t = "版本 " + GAME_VERSION;
+  ["version-stamp", "version-stamp-rules", "lobby-version"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t;
+  });
+}
+stampVersion();
+/* 通用確認彈窗（頁面內彈窗） */
+let _confirmCb = null;
+function showConfirm(title, text, yesLabel, cb){
+  $("#confirm-title").textContent = title;
+  $("#confirm-text").textContent = text;
+  $("#confirm-yes").textContent = yesLabel || "確認";
+  _confirmCb = cb;
+  $("#overlay-confirm").classList.add("open");
+}
+function closeConfirm(){ $("#overlay-confirm").classList.remove("open"); _confirmCb = null; }
+$("#confirm-no").addEventListener("click", closeConfirm);
+$("#confirm-yes").addEventListener("click", () => { const cb = _confirmCb; closeConfirm(); if (cb) cb(); });
+$("#overlay-confirm").addEventListener("click", e => { if (e.target.id === "overlay-confirm") closeConfirm(); });
 function homeStatus(msg, cls){
   const el = $("#home-status");
   el.textContent = msg || ""; el.className = "status " + (cls || "");
@@ -735,6 +786,7 @@ function setBusy(busy){
 function createRoom(attempt){
   if (!peerReady()) return;
   attempt = attempt || 0;
+  S._noReconnect = false; S._reconnectAttempts = 0;
   setBusy(true);
   homeStatus("開緊房…");
   const code = newCode();
@@ -750,9 +802,12 @@ function createRoom(attempt){
                cheeseStolen: false, stealHour: null, teamLieHour: null,
                accompliceId: null, accompliceToken: 0, accompliceDeadline: 0, accompliceEnabled: true,
                nightToken: 0, dayToken: 0, nextId: 1, hourEndsAt: 0,
-               dayDeadline: 0, dayTimer: null };
+               dayDeadline: 0, dayTimer: null,
+               nightNumber: 1, nights: [], thiefWaited: false,
+               lastResult: null, resultId: 0, resultTimer: null, kickedNames: [] };
     S.roster = publicRoster();
     S.chat = []; S.claims = {}; S.secret = null; S.result = null;
+    S.nightNumber = 1; S.resultAckedIds = []; S._resultId = null; S._resultHostPhase = null;
     setBusy(false); homeStatus("");
     enterLobby();
     sysChat("🏠 房間開好喇！將房號 " + code + " 俾朋友入嚟。");
@@ -777,29 +832,42 @@ function createRoom(attempt){
 }
 function joinRoom(code){
   if (!peerReady()) return;
-  setBusy(true);
-  homeStatus("入緊房 " + code + "…");
+  S._noReconnect = false;
+  S._reconnectAttempts = 0;
+  connectGuest(code, false);
+}
+function connectGuest(code, isReconnect){
+  if (!isReconnect){ setBusy(true); homeStatus("入緊房 " + code + "…"); }
   const peer = new Peer({ debug: 0 });
   S.peer = peer;
   let settled = false;
   const timeout = setTimeout(() => {
-    if (!settled){ homeStatus("搵唔到呢間房——房號啱唔啱？房主開咗房未？", "err"); cleanupNet(); setBusy(false); }
+    if (settled || S.peer !== peer) return;
+    if (isReconnect) scheduleReconnect(code);
+    else { homeStatus("搵唔到呢間房——房號啱唔啱？房主開咗房未？", "err"); cleanupNet(); setBusy(false); }
   }, 15000);
   peer.on("open", () => {
+    if (S.peer !== peer) return;
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
     S.conn = conn;
     conn.on("open", () => {
-      conn.send({ t: "hello", name: S.myName });
+      try{ conn.send({ t: "hello", name: S.myName, version: GAME_VERSION }); }catch(e){}
     });
     conn.on("data", msg => {
+      S._lastHostMsg = Date.now();
       if (!settled && msg && msg.t === "welcome"){
         settled = true; clearTimeout(timeout);
         S.role = "guest"; S.code = code;
+        S._reconnectAttempts = 0;
         setBusy(false); homeStatus("");
         startHeartbeat();
+        if (isReconnect) toast("🔌 返嚟喇，連返房主！");
       }
       if (!settled && msg && msg.t === "error"){
         settled = true; clearTimeout(timeout);
+        const retryable = isReconnect && (msg.code === "name-in-use" || msg.code === "started");
+        if (retryable){ scheduleReconnect(code); return; }
+        if (isReconnect){ leaveToHome(msg.msg || "入唔到房"); return; }
         homeStatus(msg.msg || "入唔到房", "err");
         cleanupNet(); setBusy(false);
         return;
@@ -807,23 +875,56 @@ function joinRoom(code){
       onServerMsg(msg);
     });
     conn.on("close", () => {
-      if (!settled){ clearTimeout(timeout); homeStatus("連線斷咗，再試一次", "err"); cleanupNet(); setBusy(false); }
-      else if (S.phase !== "home") leaveToHome("同房主斷咗線 😢 用返同一個房號同名可以入返嚟。");
+      if (S.conn !== conn) return;
+      clearTimeout(timeout);
+      if (!settled && !isReconnect){
+        homeStatus("連線斷咗，再試一次", "err"); cleanupNet(); setBusy(false);
+      } else if (!S._noReconnect && S.phase !== "home"){
+        scheduleReconnect(code);
+      }
     });
     conn.on("error", () => {
-      if (!settled){ clearTimeout(timeout); homeStatus("入房失敗，檢查吓房號再試", "err"); cleanupNet(); setBusy(false); }
+      if (S.conn !== conn) return;
+      if (!settled && !isReconnect){
+        clearTimeout(timeout);
+        homeStatus("入房失敗，檢查吓房號再試", "err"); cleanupNet(); setBusy(false);
+      } else if (!S._noReconnect && S.phase !== "home"){
+        scheduleReconnect(code);
+      }
     });
   });
   peer.on("error", err => {
-    if (!settled){
+    if (S.peer !== peer) return;
+    if (!settled && !isReconnect){
       clearTimeout(timeout);
       homeStatus(err && err.type === "peer-unavailable"
         ? "搵唔到呢間房——房號啱唔啱？房主開咗房未？"
         : "入房失敗：" + peerErrText(err), "err");
       cleanupNet(); setBusy(false);
+    } else if (!S._noReconnect && S.phase !== "home" && err && err.type === "peer-unavailable"){
+      scheduleReconnect(code);
     }
   });
   peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+}
+function scheduleReconnect(code){
+  if (S._noReconnect || isHost() || S._reconnectTimer) return;
+  if (S._reconnectAttempts >= 12){
+    leaveToHome("同房主斷咗線，重連唔到 😢 用返同一個房號同名可以入返嚟。");
+    return;
+  }
+  S._reconnectAttempts++;
+  const delay = Math.min(800 * S._reconnectAttempts, 5000);
+  toast("🔌 斷咗線，自動重連緊…（第 " + S._reconnectAttempts + " 次）");
+  S._reconnectTimer = setTimeout(() => {
+    S._reconnectTimer = null;
+    if (S._noReconnect) return;
+    const oldConn = S.conn, oldPeer = S.peer;
+    S.conn = null; S.peer = null;
+    if (oldConn){ try{ oldConn.close(); }catch(e){} }
+    if (oldPeer){ try{ oldPeer.destroy(); }catch(e){} }
+    connectGuest(code, true);
+  }, delay);
 }
 function peerErrText(err){
   const map = {
@@ -836,6 +937,8 @@ function peerErrText(err){
 }
 function cleanupNet(){
   if (S.heartbeat){ clearInterval(S.heartbeat); S.heartbeat = null; }
+  if (S._reconnectTimer){ clearTimeout(S._reconnectTimer); S._reconnectTimer = null; }
+  if (S.game && S.game.resultTimer){ clearInterval(S.game.resultTimer); S.game.resultTimer = null; }
   Object.values(S.conns).forEach(c => { try{ c.close(); }catch(e){} });
   S.conns = {}; S.pendingConns = {};
   if (S.conn){ try{ S.conn.close(); }catch(e){} S.conn = null; }
@@ -844,6 +947,7 @@ function cleanupNet(){
 }
 function leaveToHome(msg){
   S.token++;
+  S._noReconnect = true;
   cleanupNet();
   S.phase = "home"; S.roster = []; S.chat = []; S.claims = {};
   S.secret = null; S.nightView = null; S.accompliceView = null; S.result = null; S.voteState = null;
@@ -852,14 +956,34 @@ function leaveToHome(msg){
   showScreen("screen-home");
   if (msg) homeStatus(msg, "err");
 }
-$$("[data-leave]").forEach(b => b.addEventListener("click", () => leaveToHome("")));
-$("#btn-leave").addEventListener("click", () => leaveToHome(""));
+$$("[data-rerequest]").forEach(b => b.addEventListener("click", () => requestResult()));
 function startHeartbeat(){
   if (S.heartbeat) clearInterval(S.heartbeat);
+  S._lastHostMsg = Date.now();
   S.heartbeat = setInterval(() => {
-    if (isHost()) broadcast({ t: "ping" });
-    else if (S.conn && S.conn.open) { try{ S.conn.send({ t: "ping" }); }catch(e){} }
-  }, 20000);
+    if (isHost()){
+      broadcast({ t: "ping" });
+      /* 死連線偵測：好耐冇回 pong 就當斷線，踢走死連線等佢自動重連 */
+      if (S.game && document.visibilityState === "visible"){
+        const now = Date.now();
+        S.game.players.slice().forEach(p => {
+          if (p.host || p.bot || !p.conn) return;
+          if (p.lastSeen && now - p.lastSeen > 45000){
+            const conn = S.conns[p.id];
+            if (conn){ try{ conn.close(); }catch(e){} }
+          }
+        });
+      }
+    } else if (S.phase !== "home" && S.conn && S.conn.open
+        && document.visibilityState === "visible"
+        && S._lastHostMsg && Date.now() - S._lastHostMsg > 30000){
+      /* 房主好耐冇訊息：連線可能死咗，主動重連 */
+      const conn = S.conn;
+      S.conn = null;
+      try{ conn.close(); }catch(e){}
+      scheduleReconnect(S.code);
+    }
+  }, 5000);
 }
 /* 房主 -> 玩家（私下）／廣播 */
 function sendTo(id, msg){
@@ -884,7 +1008,8 @@ function freshPlayer(id, name, slot, host, bot){
   return { id, name, slot, host: !!host, bot: !!bot, ready: !!host || !!bot,
            conn: true, score: 0,
            role: null, hour: null, accomplice: false, peek: null,
-           companions: [], observed: null, claim: null, vote: null, acked: false };
+           companions: [], observed: null, claim: null, vote: null, acked: false,
+           resultAcked: false, nightLog: [], lastSeen: Date.now() };
 }
 function publicRoster(){
   return S.game.players.map(p => ({ id: p.id, name: p.name, slot: p.slot,
@@ -897,6 +1022,7 @@ function gThief(){ return S.game.players.find(p => p.role === "thief"); }
 function hostAccept(conn){
   let playerId = null;
   const helloTimeout = setTimeout(() => { if (!playerId){ try{ conn.close(); }catch(e){} } }, 10000);
+  try{ conn.reliable = true; }catch(e){}
   conn.on("data", msg => {
     if (!msg || typeof msg !== "object") return;
     if (!playerId){
@@ -904,15 +1030,27 @@ function hostAccept(conn){
       clearTimeout(helloTimeout);
       const name = clampName(msg.name) || "神秘鼠";
       const players = S.game.players;
+      if (msg.version !== GAME_VERSION){
+        try{ conn.send({ t: "error", code: "version",
+          msg: "版本唔同（你：" + (msg.version || "舊版") + "，房主：" + GAME_VERSION + "），入唔到同一間房。重新整理頁面攞最新版再入啦 🔄" }); }catch(e){}
+        setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
+        return;
+      }
+      if ((S.game.kickedNames || []).includes(name.toLowerCase())){
+        try{ conn.send({ t: "error", code: "kicked",
+          msg: "你俾房主踢走咗 🚫 唔可以再用呢個名入返呢間房。" }); }catch(e){}
+        setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
+        return;
+      }
       if (S.phase !== "lobby"){
         /* 中途斷線重入：同名 + 斷線中嘅位 */
         const slot = players.find(p => !p.bot && !p.conn && p.name === name);
         if (!slot){
-          try{ conn.send({ t: "error", msg: "呢一局已經開始咗。如果你係斷線重入，要用返原本個名。" }); }catch(e){}
+          try{ conn.send({ t: "error", code: "started", msg: "呢一局已經開始咗。如果你係斷線重入，要用返原本個名。" }); }catch(e){}
           setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
           return;
         }
-        playerId = slot.id; slot.conn = true;
+        playerId = slot.id; slot.conn = true; slot.lastSeen = Date.now();
         S.conns[playerId] = conn;
         sendTo(playerId, welcomeMsg(playerId));
         sysChat("🔌 「" + name + "」返嚟喇！");
@@ -920,19 +1058,21 @@ function hostAccept(conn){
         return;
       }
       if (players.length >= 8){
-        try{ conn.send({ t: "error", msg: "房間已滿（8/8），等下一局啦" }); }catch(e){}
+        try{ conn.send({ t: "error", code: "full", msg: "房間已滿（8/8），等下一局啦" }); }catch(e){}
         setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
         return;
       }
       if (players.some(p => p.conn && p.name === name)){
-        try{ conn.send({ t: "error", msg: "「" + name + "」呢個名已經有人用，改個名再入啦" }); }catch(e){}
+        try{ conn.send({ t: "error", code: "name-in-use", msg: "「" + name + "」呢個名已經有人用，改個名再入啦" }); }catch(e){}
         setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
         return;
       }
       S.game.nextId = (S.game.nextId || 1) + 1;
       playerId = "p" + S.game.nextId;
       const slotIdx = players.length;
-      players.push(freshPlayer(playerId, name, slotIdx, false, false));
+      const np = freshPlayer(playerId, name, slotIdx, false, false);
+      np.lastSeen = Date.now();
+      players.push(np);
       S.conns[playerId] = conn;
       sendTo(playerId, welcomeMsg(playerId));
       sysChat("🐭 「" + name + "」入咗房！");
@@ -964,6 +1104,7 @@ function hostAccept(conn){
 function welcomeMsg(playerId){
   const p = gp(playerId);
   return { t: "welcome", youId: playerId, code: S.code, phase: S.phase,
+    version: GAME_VERSION, nightNumber: S.game.nightNumber || 1,
     roster: publicRoster(), settings: S.settings,
     chat: S.chat.slice(-60), claims: publicClaims(),
     secret: S.phase === "lobby" ? null : secretFor(p),
@@ -973,9 +1114,43 @@ function welcomeMsg(playerId){
     daySeconds: S.phase === "day" ? Math.max(0, Math.round((S.game.dayDeadline - Date.now()) / 1000)) : 0,
     voteState: S.phase === "vote" ? voteStateMsg() : null,
     myVote: S.phase === "vote" ? p.vote : null,
-    result: S.phase === "result" ? S.result : null };
+    result: S.phase === "result" ? S.game.lastResult : null,
+    resultId: S.phase === "result" ? S.game.resultId : null,
+    resultHostPhase: S.phase,
+    resultAckedIds: resultAckedIds() };
 }
 function ackedIds(){ return S.game.players.filter(p => p.acked).map(p => p.id); }
+function resultAckedIds(){ return S.game.players.filter(p => p.resultAcked).map(p => p.id); }
+function pendingResultAcks(){
+  if (!S.game || !S.game.lastResult) return [];
+  return S.game.players.filter(p => !p.host && !p.bot && p.conn && !p.resultAcked);
+}
+function hostSendResultTo(p){
+  if (!isHost() || !S.game) return;
+  if (S.game.lastResult && (S.phase === "result" || S.phase === "lobby")){
+    sendTo(p.id, { t: "result", result: S.game.lastResult, resultId: S.game.resultId,
+      hostPhase: S.phase, roster: publicRoster(), resultAckedIds: resultAckedIds() });
+  } else {
+    sendTo(p.id, { t: "noResult", msg: S.phase === "lobby"
+      ? "未有開估住——打完一局先有得睇返 🧀"
+      : "開估未出住，等投票完先有得睇 🧀" });
+  }
+}
+function requestResult(){
+  if (S.phase === "home") return;
+  if (isHost()){
+    if (S.game && S.game.lastResult){
+      S.result = S.game.lastResult;
+      S._resultId = S.game.resultId;
+      S._resultHostPhase = S.phase;
+      showScreen("screen-result");
+      renderResult();
+    } else toast("未有開估住——打完一局先有得睇返 🧀");
+    return;
+  }
+  toHost({ t: "requestResult" });
+  toast("🧀 攞緊開估…");
+}
 function publicClaims(){
   const out = {};
   S.game.players.forEach(p => { if (p.claim) out[p.id] = p.claim; });
@@ -986,6 +1161,12 @@ function secretFor(p){
   const t = gThief();
   const accOn = S.game.accompliceEnabled !== false;
   return { role: p.role, hour: p.hour,
+    nightNumber: S.game.nightNumber || 1, maxNights: MAX_NIGHTS,
+    forcedSteal: (S.game.nightNumber || 1) >= MAX_NIGHTS,
+    nightLog: (p.nightLog || []).map(e => ({ night: e.night, hour: e.hour,
+      observed: e.observed,
+      companionNames: e.companions.map(id => { const x = gp(id); return x ? x.name : "？"; }),
+      peek: e.peek ? { targetName: gp(e.peek.targetId) ? gp(e.peek.targetId).name : "？", hour: e.peek.hour } : null })),
     accomplice: accOn && p.accomplice, accompliceEnabled: accOn,
     observed: p.observed, companions: p.companions.slice(),
     peek: p.peek ? { targetId: p.peek.targetId, targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
@@ -1007,8 +1188,17 @@ function hostHandle(id, msg){
   if (!S.game || !msg || typeof msg !== "object") return;
   const p = gp(id);
   if (!p) return;
+  p.lastSeen = Date.now();
   switch (msg.t){
     case "ping": return;
+    case "pong": return;
+    case "ackResult":
+      if (S.game.lastResult && msg.resultId === S.game.resultId && !p.resultAcked){
+        p.resultAcked = true;
+        broadcast({ t: "resultAcked", resultAckedIds: resultAckedIds() });
+      }
+      return;
+    case "requestResult": hostSendResultTo(p); return;
     case "ready":
       if (S.phase === "lobby" && !p.host){ p.ready = !!msg.ready; syncRoster(); }
       return;
@@ -1026,6 +1216,7 @@ function hostHandle(id, msg){
       }
       return;
     case "steal": hostSteal(p); return;
+    case "waitSteal": hostWaitSteal(p); return;
     case "peek": hostPeek(p, msg.targetId); return;
     case "pickAccomplice": hostPickAccomplice(p, msg.targetId); return;
     case "claim": hostClaim(p, msg); return;
@@ -1047,6 +1238,8 @@ function hostProgressCheck(){
 /* ================= 大堂介面 ================= */
 function enterLobby(){
   S.phase = "lobby";
+  S._resultHostPhase = null;
+  stampVersion();
   $("#lobby-code").textContent = S.code;
   showScreen("screen-lobby");
   renderLobby(); renderChat();
@@ -1061,11 +1254,14 @@ function renderLobby(){
     if (!p.conn) tags.push('<span class="tag off">斷線</span>');
     else if (!p.host) tags.push(p.ready
       ? '<span class="tag">準備好</span>' : '<span class="tag wait">未準備</span>');
+    const kick = (isHost() && !p.host && !p.bot)
+      ? '<button class="kickbtn" type="button" data-kick="' + p.id + '" aria-label="踢走 ' + esc(p.name) + '">✕ 踢走</button>' : "";
     return '<div class="prow"><span class="avatar">' + mouseSVG(p.slot, p.ready ? "awake" : "sleepy") + '</span>'
       + '<span class="pname">' + esc(p.name) + (p.id === S.myId ? "（你）" : "")
       + (p.score ? "<small>🏆 " + p.score + " 分</small>" : "") + '</span>'
-      + tags.join("") + '</div>';
+      + tags.join("") + kick + '</div>';
   }).join("");
+  $$("[data-kick]", list).forEach(b => b.addEventListener("click", () => confirmKick(b.dataset.kick)));
   const n = S.roster.length;
   const notReady = S.roster.filter(p => !p.ready);
   let hint = "而家 " + n + " / 8 人。";
@@ -1148,6 +1344,34 @@ $$("button", $("#seg-accomplice")).forEach(b => b.addEventListener("click", () =
 }));
 $("#btn-start").addEventListener("click", () => { if (isHost()) hostStartGame(); });
 
+/* ================= 房主踢人（大堂＋開估，唔可以中途踢） ================= */
+function confirmKick(id){
+  const target = rosterById(id);
+  if (!target || !isHost()) return;
+  showConfirm("踢走「" + target.name + "」？",
+    "佢會即刻離開房間，唔可以再用同一個名入返呢間房。",
+    "✕ 踢走", () => hostKick(id));
+}
+function hostKick(id){
+  if (!isHost() || !S.game) return false;
+  if (S.phase !== "lobby" && S.phase !== "result") return false;
+  const target = gp(id);
+  if (!target || target.host) return false;
+  S.game.kickedNames = S.game.kickedNames || [];
+  if (!S.game.kickedNames.includes(target.name.toLowerCase()))
+    S.game.kickedNames.push(target.name.toLowerCase());
+  sendTo(id, { t: "kicked", msg: "你俾房主踢走咗 🚫 唔可以再用呢個名入返呢間房。" });
+  const conn = S.conns[id];
+  delete S.conns[id];
+  if (conn) setTimeout(() => { try{ conn.close(); }catch(e){} }, 500);
+  S.game.players = S.game.players.filter(x => x.id !== id);
+  sysChat("🚫 房主踢走咗「" + target.name + "」。");
+  syncRoster();
+  if (S.phase === "result")
+    broadcast({ t: "resultAcked", resultAckedIds: resultAckedIds() });
+  return true;
+}
+
 /* ================= 開局：派秘密 ================= */
 function hostStartGame(){
   const players = S.game.players;
@@ -1160,11 +1384,15 @@ function hostStartGame(){
     p.hour = 1 + rand(6);
     p.accomplice = false; p.peek = null; p.companions = [];
     p.observed = null; p.claim = null; p.vote = null;
-    p.acked = p.bot;
+    p.acked = p.bot; p.resultAcked = false; p.nightLog = [];
   });
   S.game.accompliceEnabled = accompliceOn();
   S.game.cheeseStolen = false; S.game.stealHour = null; S.game.accompliceId = null;
   S.game.teamLieHour = null; S.game.hour = 0;
+  S.game.nightNumber = 1; S.game.nights = []; S.game.thiefWaited = false;
+  /* 新一局秘密派出去嗰刻，先放棄上一局開估 */
+  S.game.lastResult = null;
+  if (S.game.resultTimer){ clearInterval(S.game.resultTimer); S.game.resultTimer = null; }
   S.phase = "secret";
   sysChat("🌙 夜幕低垂……每人睇自己嘅秘密，唔好俾人知！");
   players.forEach(p => sendTo(p.id, { t: "secret", secret: secretFor(p),
@@ -1178,12 +1406,18 @@ function hostStartGame(){
 function awakeAt(h){ return S.game.players.filter(p => p.hour === h); }
 function nightViewFor(p, h){
   const remain = Math.max(0, (S.game.hourEndsAt - Date.now()) / 1000);
-  if (!h || p.hour !== h) return { hour: h || 0, awake: false, seconds: remain };
+  const nightNumber = S.game.nightNumber || 1;
+  if (!h || p.hour !== h) return { hour: h || 0, awake: false, seconds: remain,
+    nightNumber, maxNights: MAX_NIGHTS };
   const awake = awakeAt(h);
   const companions = awake.filter(x => x.id !== p.id);
   const t = gThief();
   return {
     hour: h, awake: true, seconds: remain,
+    nightNumber, maxNights: MAX_NIGHTS,
+    forcedSteal: nightNumber >= MAX_NIGHTS,
+    canWait: p.role === "thief" && !S.game.cheeseStolen && nightNumber < MAX_NIGHTS,
+    waited: p.role === "thief" && !!S.game.thiefWaited && !S.game.cheeseStolen,
     companions: companions.map(x => ({ id: x.id, name: x.name, slot: x.slot })),
     cheesePresent: !S.game.cheeseStolen,
     stolenNow: S.game.cheeseStolen && S.game.stealHour === h,
@@ -1204,11 +1438,21 @@ function sendNightViews(){
     if (!p.bot) sendTo(p.id, { t: "night", view: nightViewFor(p, S.game.hour) });
   });
 }
+function botThiefWillSteal(bot, witnessCount){
+  const night = S.game.nightNumber || 1;
+  if (night >= MAX_NIGHTS) return true;
+  let prob;
+  if (witnessCount === 0) prob = night === 1 ? 0.85 : 0.92;
+  else if (witnessCount === 1) prob = night === 1 ? 0.25 : 0.55;
+  else prob = night === 1 ? 0.15 : 0.4;
+  return Math.random() < prob;
+}
 async function startNight(){
   if (!isHost() || S.phase !== "secret") return;
   S.phase = "night";
   const token = ++S.game.nightToken;
   const secs = S.settings.nightSecs;
+  const nightNumber = S.game.nightNumber || 1;
   for (let h = 1; h <= 6; h++){
     if (token !== S.game.nightToken || S.phase !== "night") return;
     S.game.hour = h;
@@ -1218,8 +1462,12 @@ async function startNight(){
     const awake = awakeAt(h);
     const t = gThief();
     if (t.bot && t.hour === h){
-      setTimeout(() => { if (token === S.game.nightToken && S.phase === "night") hostSteal(t); },
-        secs * 1000 * (0.35 + Math.random() * 0.3));
+      const witnesses = awake.filter(x => x.id !== t.id).length;
+      const willSteal = botThiefWillSteal(t, witnesses);
+      setTimeout(() => {
+        if (token !== S.game.nightToken || S.phase !== "night") return;
+        if (willSteal) hostSteal(t); else hostWaitSteal(t);
+      }, secs * 1000 * (0.35 + Math.random() * 0.3));
     }
     if (awake.length === 1 && awake[0].bot && awake[0].role === "sleepy"){
       setTimeout(() => {
@@ -1230,8 +1478,8 @@ async function startNight(){
     }
     await sleep(secs * 1000);
     if (token !== S.game.nightToken || S.phase !== "night") return;
-    /* 大盜冇㩒掣都要偷——規則嚟㗎 */
-    if (t.hour === h && !S.game.cheeseStolen){
+    /* 最後一晚大盜冇㩒掣都要偷；之前嗰幾晚逾時＝唔偷，唔自動偷 */
+    if (t.hour === h && !S.game.cheeseStolen && nightNumber >= MAX_NIGHTS){
       hostSteal(t);
       await sleep(2000);
       if (token !== S.game.nightToken || S.phase !== "night") return;
@@ -1241,14 +1489,65 @@ async function startNight(){
       S.game.hourEndsAt = Date.now() + 1600;
       S.game.players.forEach(p => {
         if (!p.bot) sendTo(p.id, { t: "night",
-          view: { hour: h, awake: false, transition: true, seconds: 1.6 } });
+          view: { hour: h, awake: false, transition: true, seconds: 1.6,
+                  nightNumber, maxNights: MAX_NIGHTS } });
       });
       await sleep(1600);
     }
   }
   if (token !== S.game.nightToken || S.phase !== "night") return;
+  recordNightHistory();
+  if (!S.game.cheeseStolen){
+    if (nightNumber < MAX_NIGHTS){ startNextNight(); return; }
+    /* 保險：最後一晚點都要有偷竊發生先入討論 */
+    const t = gThief();
+    S.game.cheeseStolen = true;
+    S.game.stealHour = t.hour;
+    awakeAt(t.hour).forEach(x => { x.observed = x.role === "thief" ? "stole" : "stolen"; });
+    S.game.nights[S.game.nights.length - 1] = buildNightRecord();
+  }
   if (S.game.accompliceEnabled === false){ startDay(); return; }
   startAccomplicePhase();
+}
+function buildNightRecord(){
+  const nightNumber = S.game.nightNumber || 1;
+  const rows = [];
+  for (let h = 1; h <= 6; h++){
+    const awake = awakeAt(h);
+    rows.push({ hour: h, awake: awake.map(p => p.name),
+      steal: S.game.cheeseStolen && S.game.stealHour === h,
+      cheese: (S.game.cheeseStolen && S.game.stealHour <= h) ? "gone" : "present",
+      peeks: awake.filter(p => p.peek)
+        .map(p => ({ who: p.name, target: gp(p.peek.targetId).name, hour: p.peek.hour })) });
+  }
+  return { night: nightNumber, stealHour: S.game.cheeseStolen ? S.game.stealHour : null, rows };
+}
+function recordNightHistory(){
+  const nightNumber = S.game.nightNumber || 1;
+  S.game.nights = (S.game.nights || []).filter(n => n.night !== nightNumber);
+  S.game.nights.push(buildNightRecord());
+  S.game.players.forEach(p => {
+    p.nightLog = (p.nightLog || []).filter(e => e.night !== nightNumber);
+    p.nightLog.push({ night: nightNumber, hour: p.hour, observed: p.observed,
+      companions: p.companions.slice(),
+      peek: p.peek ? { targetId: p.peek.targetId, hour: p.peek.hour } : null });
+  });
+}
+function startNextNight(){
+  if (!isHost() || !S.game) return;
+  S.game.nightNumber = (S.game.nightNumber || 1) + 1;
+  S.game.cheeseStolen = false; S.game.stealHour = null; S.game.thiefWaited = false;
+  S.game.hour = 0; S.game.accompliceId = null;
+  S.game.players.forEach(p => {
+    p.hour = 1 + rand(6);
+    p.peek = null; p.companions = []; p.observed = null;
+    p.accomplice = false; p.acked = p.bot;
+  });
+  S.phase = "secret";
+  sysChat("🌙 第 " + S.game.nightNumber + " 晚——上一晚嚿芝士冇俾人偷，重新擲骰！身份唔變。");
+  S.game.players.forEach(p => sendTo(p.id, { t: "secret", secret: secretFor(p),
+    acked: ackedIds(), roster: publicRoster(), settings: S.settings }));
+  hostProgressCheck();
 }
 /* 天光前 15 秒：大盜喺好人入面揀一個共犯，唔揀／揀唔切就冇。
    成個階段永遠足 15 秒，其他人只見到瞓覺畫面，
@@ -1309,12 +1608,14 @@ function hostPickAccomplice(p, targetId){
 }
 function finalizeHour(h){
   const awake = awakeAt(h);
-  const t = gThief();
   awake.forEach(p => {
     p.companions = awake.filter(x => x.id !== p.id).map(x => x.id);
-    if (p.role === "thief") p.observed = "stole";
-    else if (t.hour === h){ p.observed = "stolen"; }
-    else p.observed = h < t.hour ? "present" : "gone";
+    if (S.game.cheeseStolen && S.game.stealHour === h)
+      p.observed = p.role === "thief" ? "stole" : "stolen";
+    else if (S.game.cheeseStolen && S.game.stealHour < h)
+      p.observed = "gone";
+    else
+      p.observed = "present";
   });
 }
 function hostSteal(p){
@@ -1322,6 +1623,7 @@ function hostSteal(p){
   if (p.hour !== S.game.hour || S.game.cheeseStolen) return false;
   S.game.cheeseStolen = true;
   S.game.stealHour = S.game.hour;
+  S.game.thiefWaited = false;
   awakeAt(S.game.hour).forEach(x => {
     if (x.role !== "thief"){ x.observed = "stolen"; }
     else x.observed = "stole";
@@ -1330,6 +1632,14 @@ function hostSteal(p){
   awakeAt(S.game.hour).forEach(x => {
     if (!x.bot) sendTo(x.id, { t: "night", view: nightViewFor(x, S.game.hour) });
   });
+  return true;
+}
+function hostWaitSteal(p){
+  if (S.phase !== "night" || !p || p.role !== "thief") return false;
+  if (p.hour !== S.game.hour || S.game.cheeseStolen) return false;
+  if ((S.game.nightNumber || 1) >= MAX_NIGHTS) return false;
+  S.game.thiefWaited = true;
+  if (!p.bot) sendTo(p.id, { t: "night", view: nightViewFor(p, S.game.hour) });
   return true;
 }
 function hostPeek(p, targetId){
@@ -1354,21 +1664,32 @@ function renderSecret(){
   const isThief = sec.role === "thief";
   const iAcked = S.acked.includes(S.myId);
   const waiting = S.roster.filter(p => !p.bot && p.conn && !S.acked.includes(p.id));
+  const nightNo = sec.nightNumber || 1;
   body.innerHTML =
-    '<div class="secretcard ' + (isThief ? "thief" : "sleepy") + '">'
+    (nightNo > 1
+      ? '<div class="center"><span class="nightlabel">🌙 第 ' + nightNo + ' 晚（最多 ' + (sec.maxNights || 3) + ' 晚）</span>'
+        + '<p class="nightmsg">上一晚嚿芝士<b>冇俾人偷</b>，所以再嚟一晚，<span class="hl">重新擲骰</span>。'
+        + '<br><span class="dim">身份唔變，累積分數照計，偷睇機會重置。'
+        + (sec.forcedSteal ? '呢晚係<b>最後一晚</b>，大盜一定要偷。' : '大盜今晚都可以揀唔偷。')
+        + '</span></p></div>'
+      : '<div class="center"><span class="nightlabel">🌙 第 1 晚（最多 ' + (sec.maxNights || 3) + ' 晚）</span></div>')
+    + '<div class="secretcard ' + (isThief ? "thief" : "sleepy") + '">'
     + '<div class="avatar" style="width:104px;height:104px;margin:0 auto">'
     +   mouseSVG(me() ? me().slot : 0, isThief ? "sneaky" : "awake") + '</div>'
     + '<div class="rolelabel">' + esc(S.myName) + '，你係</div>'
     + '<div class="rolename">' + (isThief ? "🧀 芝士大盜" : "😴 瞓覺鼠") + '</div>'
     + '<p class="roledesc">' + (isThief
-        ? "喺你醒嗰個鐘，你<b>一定要偷芝士</b>，就算有人望住都要偷。就算有人同你同一個鐘醒、見到你偷嘢，佢哋都依然係瞓覺鼠，天光可以指認你——小心佢哋。"
+        ? (sec.forcedSteal
+            ? "呢晚係<b>最後一晚</b>，喺你醒嗰個鐘你<b>一定要偷芝士</b>，唔㩒掣都會自動偷。"
+            : "喺你醒嗰個鐘，你可以揀<b>偷芝士</b>，或者<b>今晚唔偷</b>等下一晚重新擲骰。唔㩒掣就當唔偷。最多 " + (sec.maxNights || 3) + " 晚，最後一晚一定要偷。")
+          + "就算有人同你同一個鐘醒、見到你偷嘢，佢哋都依然係瞓覺鼠，天光可以指認你——小心佢哋。"
           + (sec.accompliceEnabled === false
               ? "今局<b>冇共犯機制</b>——得大盜同好人兩個角色，你要自己一個捱，唔好俾人投走。"
-              : "天光前你仲得 <b>15 秒</b>喺好人入面揀一個<b>共犯</b>保你——唔揀就冇，要自己一個捱。")
+              : "偷咗芝士嗰晚，天光前你仲得 <b>15 秒</b>喺好人入面揀一個<b>共犯</b>保你——唔揀就冇，要自己一個捱。")
         : "喺你醒嗰個鐘留意嚿芝士。如果得你<b>一個人醒</b>，可以偷睇一隻鼠嘅醒覺時間。如果你同大盜同一個鐘醒、見到佢偷芝士，你依然係瞓覺鼠，天光可以照指認佢；不過討論嗰陣平民同大盜都會講大話，唔好盡信任何人。"
           + (sec.accompliceEnabled === false
               ? "今局<b>冇共犯機制</b>——得大盜同好人兩個角色，唔會有人俾大盜揀做共犯。"
-              : "天光前大盜仲可能會揀你做<b>共犯</b>——到時你會收到私下通知。")) + '</p>'
+              : "如果大盜偷咗芝士，天光前佢仲可能會揀你做<b>共犯</b>——到時你會收到私下通知。")) + '</p>'
     + '<div class="cupzone">'
     +   '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)">' + dieHTML(sec.hour) + '</div>'
     +   '<button class="cup' + (S._cupLifted ? " lifted" : "") + '" id="sec-cup" type="button" aria-label="㩒開個杯睇醒覺時間">' + cupSVG() + '</button>'
@@ -1421,13 +1742,15 @@ function renderNight(){
     speak("而家係凌晨" + v.hour + "點");
     if (v.awake){ chime(); buzz([90, 60, 90]); }
   }
-  if (!S._nightLocal || S._nightLocal.hour !== v.hour)
-    S._nightLocal = { hour: v.hour, skippedPeek: false, stealClicked: false };
+  if (!S._nightLocal || S._nightLocal.hour !== v.hour || S._nightLocal.night !== (v.nightNumber || 1))
+    S._nightLocal = { hour: v.hour, night: v.nightNumber || 1, skippedPeek: false, stealClicked: false, waitClicked: false };
+  const nightTag = '<div><span class="nightlabel">🌙 第 ' + (v.nightNumber || 1) + ' 晚 / 最多 ' + (v.maxNights || 3) + ' 晚</span></div>';
   const bar = '<div class="hourbar"><i id="hour-bar-fill"></i></div>';
   if (!v.awake){
     body.innerHTML =
       '<div class="sleepmoon"><svg viewBox="0 0 120 120"><path d="M84 14a46 46 0 1 0 22 62A54 54 0 0 1 84 14Z" fill="#4a3fa3"/></svg></div>'
       + '<div class="moonclock" style="color:var(--faint);font-size:52px">' + v.hour + ':00 <small>AM</small></div>'
+      + nightTag
       + '<p class="hourcall">' + (v.transition ? "合埋眼，瞓返…" : "你瞓緊覺…<b style='color:var(--faint)'>凌晨 " + v.hour + " 點</b>靜靜雞過去。") + '</p>'
       + '<div class="zzz" style="font-size:36px">z z z</div>'
       + bar + hourPips(v.hour);
@@ -1449,13 +1772,25 @@ function renderNight(){
     action = '<p class="nightmsg">😱 <span class="bad">' + esc(v.thiefName || "有人") + ' 喺你面前偷咗嚿芝士！</span>'
       + '<br>你<span class="hl">依然係瞓覺鼠</span>，唔使保護佢——天光可以照樣指認佢。不過討論嗰陣平民同大盜都會講大話，你講真定講大話自己揀。'
       + '<br><span class="dim">等個鐘完就合埋眼。</span></p>';
+  } else if (v.canSteal && (v.waited || S._nightLocal.waitClicked)){
+    action = '<p class="nightmsg">🌙 你揀咗<span class="hl">今晚唔偷</span>。'
+      + '<br><span class="dim">如果成晚都冇人偷（得你先偷得），就會開始下一晚、所有人重新擲骰，身份唔變。等個鐘完就合埋眼。</span></p>'
+      + '<button class="ghostbtn" id="btn-steal" type="button" '
+      + (S._nightLocal.stealClicked ? "disabled" : "") + '>改主意，偷芝士 🤏</button>';
   } else if (v.canSteal){
-    action = '<p class="nightmsg">🧀 你係大盜。<span class="bad">而家偷芝士</span>，冇得揀。'
+    action = '<p class="nightmsg">🧀 你係大盜。'
+      + (v.forcedSteal
+          ? '<span class="bad">呢晚係最後一晚，一定要偷</span>——唔㩒掣都會自動偷。'
+          : '偷唔偷，你自己揀：<span class="bad">偷芝士</span>，定<span class="hl">今晚唔偷</span>等下一晚重新擲骰。唔㩒掣就當唔偷。')
       + (v.companions.length
-          ? '<br><span class="dim">' + esc(v.companions.map(c => c.name).join("、")) + ' 望緊住你……佢哋會睇到，但依然係瞓覺鼠，天光可以指認你。</span>'
-          : '<br><span class="dim">冇人望住你，呢鑊穩陣。😏</span>')
-      + '</p><button class="bigbtn" id="btn-steal" type="button" '
-      + (S._nightLocal.stealClicked ? "disabled" : "") + '>🤏 偷芝士</button>';
+          ? '<br><span class="dim">' + esc(v.companions.map(c => c.name).join("、")) + ' 望緊住你……你偷嘅話佢哋會睇到，但依然係瞓覺鼠，天光可以指認你。</span>'
+          : '<br><span class="dim">冇人望住你，偷嘅話呢鑊穩陣。😏</span>')
+      + '</p><div class="choicegrid">'
+      + '<button class="bigbtn" id="btn-steal" type="button" '
+      + (S._nightLocal.stealClicked ? "disabled" : "") + '>🤏 偷芝士</button>'
+      + (v.canWait
+          ? '<button class="ghostbtn" id="btn-wait" type="button">🌙 今晚唔偷</button>' : "")
+      + '</div>';
   } else if (v.peek){
     action = '<div class="peekreveal">' + dieHTML(v.peek.hour)
       + '<p class="nightmsg" style="margin-top:0">👀 ' + esc(v.peek.targetName) + ' 喺凌晨 <span class="hl">' + v.peek.hour + ' 點</span> 醒。'
@@ -1479,13 +1814,21 @@ function renderNight(){
       + '<br><span class="dim">記住邊個同你一齊醒，天光好有用。</span></p>';
   }
   body.innerHTML =
-    '<div class="moonclock">' + v.hour + ':00 <small>AM</small></div>'
+    nightTag
+    + '<div class="moonclock">' + v.hour + ':00 <small>AM</small></div>'
     + '<p class="hourcall">📳 <b>到你醒喇！</b>你擘大眼……</p>'
     + bar + hourPips(v.hour)
     + '<div class="awakerow">' + chips + '</div>'
     + '<div class="plate">' + cheeseSVG(v.cheesePresent) + '</div>'
     + '<div id="night-action">' + action + '</div>';
   animateBar(v.seconds);
+  const waitBtn = $("#btn-wait");
+  if (waitBtn) waitBtn.addEventListener("click", () => {
+    S._nightLocal.waitClicked = true;
+    buzz(40);
+    toHost({ t: "waitSteal" });
+    renderNight();
+  });
   const stealBtn = $("#btn-steal");
   if (stealBtn) stealBtn.addEventListener("click", () => {
     S._nightLocal.stealClicked = true;
@@ -1539,6 +1882,7 @@ function computeBotClaims(){
 function botClaimText(bot){
   const c = bot._botClaim;
   let s = pick(["聽住。", "我講真㗎。", "到我講：", "嗱，係咁嘅。"])
+    + ((S.game.nightNumber || 1) > 1 ? "第 " + S.game.nightNumber + " 晚，" : "")
     + "我凌晨 " + c.hour + " 點醒，";
   s += c.companions.length
     ? "嗰陣同 " + c.companions.map(id => gp(id).name).join("、") + " 一齊醒，"
@@ -1552,6 +1896,7 @@ function suspicion(bot, target){
   let score = Math.random() * 1.4;
   /* 目擊到大盜偷芝士嘅瞓覺鼠依然係平民——佢知邊個係大盜，會指認佢 */
   if (bot.observed === "stolen" && target.role === "thief") score += 100;
+  if ((bot.nightLog || []).some(e => e.observed === "stolen") && target.role === "thief") score += 100;
   const c = target.claim;
   if (bot.peek && bot.peek.targetId === target.id){
     if (c && c.hour !== bot.peek.hour) score += 7;
@@ -1591,9 +1936,10 @@ function startDay(){
   S.game.players.forEach(p => { p._reacted = false; });
   S.game.players.forEach(p => {
     if (!p.bot) sendTo(p.id, { t: "day", seconds, claims: publicClaims(),
+      nightNumber: S.game.nightNumber || 1,
       secret: secretFor(p), roster: publicRoster() });
   });
-  sysChat("☀️ 天光喇！嚿芝士唔見咗，邊個偷嘅？！");
+  sysChat("☀️ 天光喇！第 " + (S.game.nightNumber || 1) + " 晚嚿芝士唔見咗，邊個偷嘅？！");
   clearTimeout(S.game.dayTimer);
   S.game.dayTimer = setTimeout(() => { if (S.phase === "day") startVote(); }, seconds * 1000);
   /* Bot 逐個講版本 */
@@ -1692,30 +2038,42 @@ function finishVote(){
     const onThiefTeam = p.role === "thief" || (accOn && p.accomplice);
     if (sleepyWin !== onThiefTeam) p.score++;
   });
-  const timeline = [];
-  for (let h = 1; h <= 6; h++){
-    const awake = awakeAt(h);
-    timeline.push({ hour: h, awake: awake.map(p => p.name),
-      steal: h === t.hour,
-      cheese: h < t.hour ? "present" : "gone",
-      peeks: awake.filter(p => p.peek)
-        .map(p => ({ who: p.name, target: gp(p.peek.targetId).name, hour: p.peek.hour })) });
-  }
+  if (!(S.game.nights || []).some(n => n.night === (S.game.nightNumber || 1)))
+    recordNightHistory();
+  const timeline = (S.game.nights || []).slice().sort((a, b) => a.night - b.night);
   S.result = {
     sleepyWin, maxVotes,
+    nightNumber: S.game.nightNumber || 1,
     topVoted: players.filter(p => tally[p.id] === maxVotes).map(p => p.name),
-    thiefName: t.name, thiefHour: t.hour,
+    thiefName: t.name, thiefHour: S.game.stealHour || t.hour,
     witnessNames: players.filter(p => p.observed === "stolen").map(p => p.name),
     accompliceEnabled: accOn,
     accompliceName: (accOn && S.game.accompliceId) ? gp(S.game.accompliceId).name : null,
     players: players.map(p => ({ id: p.id, name: p.name, slot: p.slot,
       role: p.role, accomplice: accOn && p.accomplice, hour: p.hour,
+      hours: (p.nightLog || []).map(e => ({ night: e.night, hour: e.hour })),
       peek: p.peek ? { targetName: gp(p.peek.targetId).name, hour: p.peek.hour } : null,
+      peeks: (p.nightLog || []).filter(e => e.peek)
+        .map(e => ({ night: e.night, targetName: gp(e.peek.targetId).name, hour: e.peek.hour })),
       claim: p.claim ? { hour: p.claim.hour } : null,
       voteName: p.vote ? gp(p.vote).name : null, votes: tally[p.id], score: p.score })),
     timeline
   };
-  broadcast({ t: "result", result: S.result, roster: publicRoster() });
+  /* 開估要可靠送到每個人：房主留住結果，客人 ack，未 ack 就重傳，
+     直到下一局秘密派出去先放棄。 */
+  S.game.lastResult = S.result;
+  S.game.resultId = (S.game.resultId || 0) + 1;
+  players.forEach(p => { p.resultAcked = p.host || p.bot; });
+  broadcast({ t: "result", result: S.result, resultId: S.game.resultId,
+    hostPhase: "result", roster: publicRoster(), resultAckedIds: resultAckedIds() });
+  if (S.game.resultTimer) clearInterval(S.game.resultTimer);
+  S.game.resultTimer = setInterval(() => {
+    if (!S.game || S.phase !== "result" || !S.game.lastResult) return;
+    pendingResultAcks().forEach(p => {
+      sendTo(p.id, { t: "result", result: S.game.lastResult, resultId: S.game.resultId,
+        hostPhase: "result", roster: publicRoster(), resultAckedIds: resultAckedIds() });
+    });
+  }, 2500);
 }
 function hostBackToLobby(){
   if (!isHost() || S.phase !== "result") return;
@@ -1724,8 +2082,13 @@ function hostBackToLobby(){
     p.ready = p.host || p.bot;
     p.role = null; p.hour = null; p.accomplice = false; p.peek = null;
     p.claim = null; p.vote = null; p.acked = false; p.observed = null; p.companions = [];
+    p.nightLog = [];
   });
   S.result = null; S.game.accompliceId = null;
+  S.game.nightNumber = 1; S.game.nights = []; S.game.thiefWaited = false;
+  S.game.cheeseStolen = false; S.game.stealHour = null;
+  /* lastResult 留住，客人喺大堂㩒「睇返開估」攞得返，直到下一局派秘密 */
+  if (S.game.resultTimer){ clearInterval(S.game.resultTimer); S.game.resultTimer = null; }
   broadcast({ t: "lobby", roster: publicRoster(), settings: S.settings });
   sysChat("🐭 返到大堂，準備好就再嚟一局！");
 }
@@ -1764,6 +2127,11 @@ $$("[data-chat-send]").forEach(b => b.addEventListener("click", () =>
 /* ================= 天光介面 ================= */
 function enterDay(seconds){
   S.phase = "day";
+  const nightNo = (S.secret && S.secret.nightNumber) || S.nightNumber || 1;
+  S.nightNumber = nightNo;
+  $("#day-title").textContent = nightNo > 1
+    ? "第 " + nightNo + " 晚，嚿芝士唔見咗！🧀💨"
+    : "嚿芝士唔見咗！🧀💨";
   if (S._accInt){ clearInterval(S._accInt); S._accInt = null; }
   S.dayDeadline = Date.now() + seconds * 1000;
   S.myClaim = { hour: null, cheese: null };
@@ -1842,7 +2210,15 @@ function renderClaimBuilder(){
         ? "，同 <b>" + sec.companions.map(id => esc(nameOf(id))).join("、") + "</b> 一齊醒"
         : "，得你一個人醒")
     + (sec.peek ? "，偷睇到 <b>" + esc(sec.peek.targetName) + "</b> 凌晨 " + sec.peek.hour + " 點醒" : "")
-    + "。";
+    + "。"
+    + ((sec.nightLog && sec.nightLog.length > 1)
+        ? "<br>" + sec.nightLog.slice(0, -1).map(e =>
+            "第 " + e.night + " 晚你凌晨 " + e.hour + " 點醒，芝士"
+            + (e.observed === "gone" ? "已經唔見咗" : "仲喺度")
+            + (e.companionNames.length ? "，同 " + esc(e.companionNames.join("、")) + " 一齊醒" : "，得你一個")
+            + (e.peek ? "，偷睇到 " + esc(e.peek.targetName) + " 凌晨 " + e.peek.hour + " 點" : "")
+            + "。").join("<br>")
+        : "");
   $("#secret-peek").innerHTML = secretPeekHTML();
 }
 $("#my-cheese").addEventListener("click", () => {
@@ -2040,7 +2416,7 @@ function enterResult(){
 function renderResult(){
   const r = S.result;
   const body = $("#result-body");
-  if (!r){ body.innerHTML = '<p class="waitnote">開估緊…</p>'; return; }
+  if (!r || !r.players){ body.innerHTML = '<p class="waitnote">開估緊…</p>'; return; }
   const myCard = r.players.find(p => p.id === S.myId);
   const iWon = myCard ? (r.sleepyWin !== (myCard.role === "thief" || myCard.accomplice)) : null;
   const banner =
@@ -2049,7 +2425,7 @@ function renderResult(){
     + '<div class="btitle">' + (r.sleepyWin ? "瞓覺鼠贏咗！" : "大盜走甩咗！") + '</div>'
     + '<p>' + (iWon === null ? "" : "<b>" + (iWon ? "🎉 你贏咗！" : "💀 呢局你輸咗。") + "</b><br>")
     + '最多票：<b>' + esc(r.topVoted.join("、")) + '</b>（' + r.maxVotes + ' 票）。'
-    + '真正嘅芝士大盜係 <b>' + esc(r.thiefName) + '</b>，佢凌晨 <b>' + r.thiefHour + ' 點</b>醒嚟偷芝士'
+    + '真正嘅芝士大盜係 <b>' + esc(r.thiefName) + '</b>，佢喺第 <b>' + (r.nightNumber || 1) + ' 晚</b>凌晨 <b>' + r.thiefHour + ' 點</b>醒嚟偷芝士'
     + (r.witnessNames.length
         ? '，仲俾 <b>' + esc(r.witnessNames.join("、")) + '</b> 睇到——不過佢哋依然係瞓覺鼠，可以指認大盜。'
         : '，<b>冇人睇到</b>。')
@@ -2063,49 +2439,109 @@ function renderResult(){
     + r.players.map(p => {
         const roleTxt = p.role === "thief" ? "🧀 芝士大盜" : p.accomplice ? "🤝 共犯" : "😴 瞓覺鼠";
         const roleColor = p.role === "thief" ? "var(--red)" : p.accomplice ? "var(--cheese2)" : "var(--mint)";
+        const inRoster = S.roster.some(x => x.id === p.id);
+        const kick = (isHost() && S.phase === "result" && inRoster && p.id !== S.myId
+            && !(S.roster.find(x => x.id === p.id) || {}).bot)
+          ? '<br><button class="kickbtn" type="button" data-kick="' + p.id + '" style="margin-top:8px">✕ 踢走</button>' : "";
         return '<div class="rcard' + (p.role === "thief" ? " is-thief" : p.accomplice ? " is-accomplice" : "") + '">'
           + '<div class="avatar">' + mouseSVG(p.slot, p.role === "thief" ? "sneaky" : "awake") + '</div>'
           + '<b>' + esc(p.name) + '</b>' + (p.id === S.myId ? ' <span style="color:var(--cheese)">（你）</span>' : '')
           + '<div class="rrole" style="color:' + roleColor + '">' + roleTxt + '</div>'
-          + '<div class="rmeta">凌晨 <b>' + p.hour + ' 點</b>醒'
-          + (p.peek ? '<br>偷睇咗 ' + esc(p.peek.targetName) + '（凌晨 ' + p.peek.hour + ' 點）' : '')
+          + '<div class="rmeta">'
+          + ((p.hours && p.hours.length > 1)
+              ? p.hours.map(h => '第' + h.night + '晚凌晨 <b>' + h.hour + ' 點</b>').join('<br>')
+              : '凌晨 <b>' + p.hour + ' 點</b>醒')
+          + ((p.peeks && p.peeks.length)
+              ? p.peeks.map(pk => '<br>👀 第' + pk.night + '晚偷睇咗 ' + esc(pk.targetName) + '（凌晨 ' + pk.hour + ' 點）').join("")
+              : (p.peek ? '<br>偷睇咗 ' + esc(p.peek.targetName) + '（凌晨 ' + p.peek.hour + ' 點）' : ''))
           + (p.claim ? '<br>聲稱凌晨 ' + p.claim.hour + ' 點' + (p.claim.hour !== p.hour ? ' 🤥' : ' ✓') : '<br>冇出聲')
           + '<br>指住 ' + (p.voteName ? esc(p.voteName) : "（棄權）")
-          + '</div><span class="votecount">👉 ' + p.votes + ' 票</span></div>';
+          + '</div><span class="votecount">👉 ' + p.votes + ' 票</span>' + kick + '</div>';
       }).join("")
     + '</div></div>';
-  const timeline = '<div class="card"><h2>🌙 嗰晚真係發生咩事</h2>'
-    + r.timeline.map(row => {
-        let events = [];
-        if (!row.awake.length) events.push('<span>冇人醒，成間屋瞓到死。</span>');
-        else events.push('<b>' + esc(row.awake.join("、")) + '</b> 醒咗。');
-        if (row.steal) events.push('<span style="color:var(--red);font-weight:900">🧀 ' + esc(r.thiefName) + ' 偷咗嚿芝士'
-          + (r.witnessNames.length ? '——俾 ' + esc(r.witnessNames.join("、")) + ' 睇到（佢哋依然係瞓覺鼠）' : '——冇人睇到') + '。</span>');
-        else if (row.awake.length) events.push('<span>嚿芝士' + (row.cheese === "present" ? "仲喺度。" : "已經唔見咗。") + '</span>');
-        row.peeks.forEach(pk => events.push('<span>👀 ' + esc(pk.who) + ' 偷睇咗 ' + esc(pk.target) + '（凌晨 ' + pk.hour + ' 點）。</span>'));
-        return '<div class="tlrow"><div class="tlhour">凌晨' + row.hour + '點</div><p>' + events.join(" ") + '</p></div>';
-      }).join("")
+  const nightGroups = (r.timeline && r.timeline.length && r.timeline[0].rows)
+    ? r.timeline
+    : [{ night: r.nightNumber || 1, rows: r.timeline || [] }];
+  const timeline = '<div class="card"><h2>🌙 真係發生咩事</h2>'
+    + nightGroups.map(group =>
+        (nightGroups.length > 1
+          ? '<div class="tl-night">🌙 第 ' + group.night + ' 晚'
+            + (group.stealHour ? '' : ' — 冇人偷芝士') + '</div>' : "")
+        + group.rows.map(row => {
+            let events = [];
+            if (!row.awake.length) events.push('<span>冇人醒，成間屋瞓到死。</span>');
+            else events.push('<b>' + esc(row.awake.join("、")) + '</b> 醒咗。');
+            if (row.steal) events.push('<span style="color:var(--red);font-weight:900">🧀 ' + esc(r.thiefName) + ' 偷咗嚿芝士'
+              + (r.witnessNames.length ? '——俾 ' + esc(r.witnessNames.join("、")) + ' 睇到（佢哋依然係瞓覺鼠）' : '——冇人睇到') + '。</span>');
+            else if (row.awake.length) events.push('<span>嚿芝士' + (row.cheese === "present" ? "仲喺度。" : "已經唔見咗。") + '</span>');
+            row.peeks.forEach(pk => events.push('<span>👀 ' + esc(pk.who) + ' 偷睇咗 ' + esc(pk.target) + '（凌晨 ' + pk.hour + ' 點）。</span>'));
+            return '<div class="tlrow"><div class="tlhour">凌晨' + row.hour + '點</div><p>' + events.join(" ") + '</p></div>';
+          }).join("")
+      ).join("")
     + '</div>';
   const scores = '<div class="card"><h2>🏆 累積分數</h2><div class="scorechips">'
     + r.players.map(p => '<span class="scorechip"><span class="avatar">' + mouseSVG(p.slot, "awake")
         + '</span>' + esc(p.name) + ' <b>' + p.score + '</b></span>').join("")
     + '</div><p class="sub" style="margin-top:10px">每局贏家加 1 分。身份每局重新派，唔好信任何一隻鼠。</p></div>';
   body.innerHTML = banner + cards + timeline + scores;
-  $("#btn-again").style.display = isHost() ? "block" : "none";
-  $("#btn-backlobby").style.display = isHost() ? "block" : "none";
-  $("#result-wait").textContent = isHost() ? "" : "等房主決定再嚟一局定返大堂…";
+  $$("[data-kick]", body).forEach(b => b.addEventListener("click", () => confirmKick(b.dataset.kick)));
+  const viewingOld = S._resultHostPhase === "lobby" || S.phase === "lobby";
+  $("#btn-again").style.display = (isHost() && S.phase === "result") ? "block" : "none";
+  $("#btn-backlobby").style.display = (viewingOld || (isHost() && S.phase === "result")) ? "block" : "none";
+  if (isHost() && S.phase === "result"){
+    const pending = S.roster.filter(p => !p.host && !p.bot && p.conn
+      && !S.resultAckedIds.includes(p.id));
+    $("#result-wait").textContent = pending.length
+      ? "⏳ 等緊 " + pending.map(p => p.name).join("、") + " 睇到開估…（會自動重傳俾佢哋）"
+      : "✅ 所有連線緊嘅玩家都睇到開估喇。";
+  } else if (viewingOld){
+    $("#result-wait").textContent = "呢個係上一局嘅開估。";
+  } else {
+    $("#result-wait").textContent = "等房主決定再嚟一局定返大堂…睇唔到嘅話㩒右上角「🧀 睇返開估」。";
+  }
 }
-$("#btn-again").addEventListener("click", () => { if (isHost()) hostStartGame(); });
-$("#btn-backlobby").addEventListener("click", () => { if (isHost()) hostBackToLobby(); });
+function confirmAdvance(action){
+  const pending = pendingResultAcks();
+  if (!pending.length){ action(); return; }
+  showConfirm("仲有人未睇到開估",
+    pending.map(p => p.name).join("、") + " 仲未確認睇到開估。照樣繼續？佢哋之後可以㩒「🧀 睇返開估」攞返（下一局派秘密之前都得）。",
+    "照樣繼續", action);
+}
+$("#btn-again").addEventListener("click", () => {
+  if (isHost() && S.phase === "result") confirmAdvance(() => hostStartGame());
+});
+$("#btn-backlobby").addEventListener("click", () => {
+  if (isHost() && S.phase === "result") confirmAdvance(() => hostBackToLobby());
+  else enterLobby();
+});
 
 /* ================= 收到房主訊息（房主自己都行呢度） ================= */
 function onServerMsg(msg){
   if (!msg || typeof msg !== "object") return;
+  S._lastHostMsg = Date.now();
   switch (msg.t){
-    case "ping": return;
+    case "ping":
+      if (!isHost() && S.conn && S.conn.open){ try{ S.conn.send({ t: "pong" }); }catch(e){} }
+      return;
     case "error": toast(msg.msg || "出咗問題"); return;
+    case "kicked":
+      leaveToHome(msg.msg || "你俾房主踢走咗 🚫");
+      return;
+    case "noResult": toast(msg.msg || "未有開估住 🧀"); return;
+    case "resultAcked":
+      S.resultAckedIds = msg.resultAckedIds || [];
+      if (S.phase === "result") renderResult();
+      return;
     case "welcome": {
+      if (msg.version !== GAME_VERSION){
+        leaveToHome("版本唔同（你：" + GAME_VERSION + "，房主：" + (msg.version || "舊版") + "），入唔到同一間房。重新整理頁面攞最新版再入啦 🔄");
+        return;
+      }
       S.myId = msg.youId; S.code = msg.code;
+      S.nightNumber = msg.nightNumber || 1;
+      S._resultId = msg.resultId || null;
+      S._resultHostPhase = msg.resultHostPhase || msg.phase;
+      S.resultAckedIds = msg.resultAckedIds || [];
       S.roster = msg.roster || []; S.settings = msg.settings || S.settings;
       S.chat = msg.chat || []; S.claims = msg.claims || {};
       S.secret = msg.secret || null; S.acked = msg.acked || [];
@@ -2120,7 +2556,10 @@ function onServerMsg(msg){
       else if (msg.phase === "accomplice"){ S.phase = "accomplice"; renderAccomplice(true); }
       else if (msg.phase === "day") enterDay(msg.daySeconds || 60);
       else if (msg.phase === "vote") enterVote();
-      else if (msg.phase === "result") enterResult();
+      else if (msg.phase === "result"){
+        enterResult();
+        if (!isHost() && msg.resultId) toHost({ t: "ackResult", resultId: msg.resultId });
+      }
       return;
     }
     case "roster":
@@ -2129,6 +2568,7 @@ function onServerMsg(msg){
       if (S.phase === "lobby") renderLobby();
       if (S.phase === "secret") renderSecret();
       if (S.phase === "day") renderClaimBoard();
+      if (S.phase === "result") renderResult();
       return;
     case "chat":
       S.chat.push(msg.msg);
@@ -2138,6 +2578,10 @@ function onServerMsg(msg){
     case "secret":
       S.phase = "secret";
       S.secret = msg.secret; S.acked = msg.acked || [];
+      S.nightNumber = (msg.secret && msg.secret.nightNumber) || 1;
+      S._resultHostPhase = null;
+      if (S.nightNumber > 1)
+        toast("🌙 第 " + S.nightNumber + " 晚——上一晚冇人偷芝士，重新擲骰！");
       if (msg.roster) S.roster = msg.roster;
       if (msg.settings) S.settings = msg.settings;
       S.claims = {}; S.result = null; S.voteState = null; S.accompliceView = null;
@@ -2167,6 +2611,7 @@ function onServerMsg(msg){
       return;
     case "day":
       if (msg.roster) S.roster = msg.roster;
+      if (msg.nightNumber) S.nightNumber = msg.nightNumber;
       S.claims = msg.claims || {};
       if (msg.secret) S.secret = msg.secret;
       enterDay(msg.seconds || 60);
@@ -2184,12 +2629,21 @@ function onServerMsg(msg){
       S.voteState = msg.voteState;
       if (S.phase === "vote") renderVote();
       return;
-    case "result":
+    case "result": {
       if (msg.roster) S.roster = msg.roster;
+      if (msg.resultAckedIds) S.resultAckedIds = msg.resultAckedIds;
+      const alreadyShowing = S.phase === "result" && S.result
+        && msg.resultId && S._resultId === msg.resultId;
       S.result = msg.result;
+      S._resultId = msg.resultId || S._resultId;
+      S._resultHostPhase = msg.hostPhase || "result";
+      if (!isHost() && msg.resultId) toHost({ t: "ackResult", resultId: msg.resultId });
+      if (alreadyShowing){ renderResult(); return; }
       enterResult();
       return;
+    }
     case "lobby":
+      S.nightNumber = 1;
       S.roster = msg.roster || S.roster;
       if (msg.settings) S.settings = msg.settings;
       S.secret = null; S.result = null; S.claims = {}; S.voteState = null; S.accompliceView = null;
