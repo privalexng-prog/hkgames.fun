@@ -4004,8 +4004,12 @@ function updateGhost(dt){
       ghost.repath-=dt;
       if(ghost.repath<=0 && ghost.lastSeen){
         ghost.repath=0.35;
-        setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
-        if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f){
+        const _lsTx = Math.floor(ghost.lastSeen.x/TILE), _lsTy = Math.floor(ghost.lastSeen.y/TILE);
+        setGhostPath(_lsTx, _lsTy, ghost.lastSeen.f);
+        // (patch 179: empty path != unreachable — see the header. Only
+        // a lastSeen on a tile she cannot stand on (banned safe room)
+        // earns the wait-at-door stakeout; already standing on the
+        // lastSeen tile (the post-kill case) must not.)
           // target unreachable (safe room): wait at ITS door instead —
           // toilets door (33,12) · caretaker closet door (19,12)
           // (patch 119: the old test compared lastSeen.x in PIXELS
@@ -4013,7 +4017,8 @@ function updateGhost(dt){
           // door even when the player was in the closet. Tile units.)
           // (patch 150: room-mapped wait door + corridor-side wait
           // tile — see the header.)
-          const _lsTx = Math.floor(ghost.lastSeen.x/TILE), _lsTy = Math.floor(ghost.lastSeen.y/TILE);
+        if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f
+           && !walkableGhost(ghost.lastSeen.f, _lsTx, _lsTy)){
           const _lsRoom = roomAt(ghost.lastSeen.f, _lsTx, _lsTy);
           const _roomDoor = _lsRoom ? { '4A 課室':{x:6,y:8}, '洗手間':{x:33,y:12}, '校工儲物室':{x:19,y:12} }[_lsRoom.zh] : null;
           const door = _roomDoor || (Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12});
@@ -4022,7 +4027,7 @@ function updateGhost(dt){
             if(walkableGhost(ghost.f, _c.x, _c.y) && !ghostBanned(ghost.f, _c.x, _c.y)){ _wait = _c; break; }
           }
           if(_wait){ setGhostPath(_wait.x, _wait.y, ghost.f); ghost._waitTarget = _wait; }
-        }
+        } else ghost._waitTarget = null; // (patch 179: reachable lastSeen — no stakeout, chase may time out)
       }
       const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
       // (patch 154: face the wait — see the header. Arriving at a

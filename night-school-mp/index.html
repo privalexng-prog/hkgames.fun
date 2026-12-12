@@ -4218,8 +4218,12 @@ function updateGhost(dt){
       ghost.repath-=dt;
       if(ghost.repath<=0 && ghost.lastSeen){
         ghost.repath=0.35;
-        setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
-        if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f){
+        const _lsTx = Math.floor(ghost.lastSeen.x/TILE), _lsTy = Math.floor(ghost.lastSeen.y/TILE);
+        setGhostPath(_lsTx, _lsTy, ghost.lastSeen.f);
+        // (patch 179: empty path != unreachable — see the header. Only
+        // a lastSeen on a tile she cannot stand on (banned safe room)
+        // earns the wait-at-door stakeout; already standing on the
+        // lastSeen tile (the post-kill case) must not.)
           // target unreachable (safe room): wait at ITS door instead —
           // toilets door (33,12) · caretaker closet door (19,12)
           // (patch 119: the old test compared lastSeen.x in PIXELS
@@ -4227,7 +4231,8 @@ function updateGhost(dt){
           // door even when the player was in the closet. Tile units.)
           // (patch 150: room-mapped wait door + corridor-side wait
           // tile — see the header.)
-          const _lsTx = Math.floor(ghost.lastSeen.x/TILE), _lsTy = Math.floor(ghost.lastSeen.y/TILE);
+        if(ghost.path.length===0 && ghost.lastSeen.f===ghost.f
+           && !walkableGhost(ghost.lastSeen.f, _lsTx, _lsTy)){
           const _lsRoom = roomAt(ghost.lastSeen.f, _lsTx, _lsTy);
           const _roomDoor = _lsRoom ? { '4A 課室':{x:6,y:8}, '洗手間':{x:33,y:12}, '校工儲物室':{x:19,y:12} }[_lsRoom.zh] : null;
           const door = _roomDoor || (Math.floor(ghost.lastSeen.x/TILE)>=29 ? {x:33,y:12} : {x:19,y:12});
@@ -4236,7 +4241,7 @@ function updateGhost(dt){
             if(walkableGhost(ghost.f, _c.x, _c.y) && !ghostBanned(ghost.f, _c.x, _c.y)){ _wait = _c; break; }
           }
           if(_wait){ setGhostPath(_wait.x, _wait.y, ghost.f); ghost._waitTarget = _wait; }
-        }
+        } else ghost._waitTarget = null; // (patch 179: reachable lastSeen — no stakeout, chase may time out)
       }
       const chased = followPath(dt, state.finale?GS.finaleChase:GS.chase);
       // (patch 154: face the wait — see the header. Arriving at a
@@ -6619,6 +6624,10 @@ function mpRespawnPlayer(pid, cause){
   const grace= prog.chapter===1 ? 8 : 6;   // SP patches 100/130: 8s Ch1, 6s elsewhere
   const mi=NSMP.mpInv[pid];
   if(mi && prog.chapter===1 && mi.crackers<=0) mi.crackers=1;   // Ch1 cracker top-up
+  // Where the victim fell — captured before the teleport so the ghost
+  // aggro check below can tell whether SHE was hunting this player.
+  const _victim = pid===NSMP.pid ? player : NSMP.ents[pid];
+  const _fall = _victim ? { f:_victim.f, x:_victim.x, y:_victim.y } : null;
   if(pid===NSMP.pid){
     player.hidden=false; player.hiddenLocker=null;
     player.speedWalk=150; player.speedRun=225;
@@ -6643,6 +6652,20 @@ function mpRespawnPlayer(pid, cause){
     mpClearPlayerOverlays(pid);
     if(NSMP.liftRider===pid){ liftRideT=0; liftBlackout=false; NSMP.liftRider=null; }
     privMsg(pid, { kind:'respawned' });
+  }
+  // Ghost aggro drop (2026-12-12 stuck-circling report): in MP the
+  // world does not reset on a respawn, so if she was hunting THIS
+  // player (lastSeen at/near where they fell — including a safe-room
+  // stakeout at the door they died beside), the chase has no living
+  // target any more. Left alone she stayed in chase at the kill spot
+  // forever, circling ~1 tile (SP patch 179 fixes the empty-path half
+  // of that; this drops the aggro itself). She investigates the spot,
+  // then rejoins patrol. A chase aimed at a teammate (lastSeen far
+  // from the fall) is untouched — she keeps hunting them.
+  if(_fall && ghost.mode==='chase' && ghost.lastSeen && ghost.lastSeen.f===_fall.f
+     && Math.hypot(ghost.lastSeen.x-_fall.x, ghost.lastSeen.y-_fall.y) < 3*TILE){
+    ghost.mode='investigate'; ghost.lingerT=0; ghost._waitTarget=null; ghost.loseT=0;
+    setGhostPath(Math.floor(ghost.lastSeen.x/TILE), Math.floor(ghost.lastSeen.y/TILE), ghost.lastSeen.f);
   }
   mpBroadcastToast('💀 「'+mpPlayerName(pid)+'」俾'+(cause==='he'?'嗰個男人':'阿琳')+'捉到 — 返返去課室門口，重新嚟過！', 3000);
 }
