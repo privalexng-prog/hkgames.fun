@@ -1437,7 +1437,8 @@ function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:
   photoRevealed:false, heFinale:false, doorBlock1:false, doorBlock2:false,
   chungGateMsg:false, ch5Done:false,
   classphotoRead:false, pumpnoteRead:false, portraitRead:false,
-  congpowerShown:false, photoCoveredShown:false }; }
+  congpowerShown:false, photoCoveredShown:false,
+  clinicRead:false, cubicleRead:false }; } // (patch 180: one-time flavour props.)
 inv = freshInv(); prog = freshProg();
 /* Failsafe (Ch4 step 24): a spare cracker in the entrance hall. */
 function ensureRescueSpare(){
@@ -1623,7 +1624,8 @@ function snapshot(){
       chungGateMsg:prog.chungGateMsg, ch5Done:prog.ch5Done,
       classphotoRead:prog.classphotoRead, pumpnoteRead:prog.pumpnoteRead,
       portraitRead:prog.portraitRead,
-      congpowerShown:prog.congpowerShown, photoCoveredShown:prog.photoCoveredShown },
+      congpowerShown:prog.congpowerShown, photoCoveredShown:prog.photoCoveredShown,
+      clinicRead:prog.clinicRead, cubicleRead:prog.cubicleRead },
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
@@ -2464,18 +2466,19 @@ let kpCtx=null, kpBuf='';
 function mpPuzzleOpened(which){
   if(!(window.__NSMP && __NSMP.engine)) return;
   const actor=__NSMP.swapPid;
+  // (patch 180: never transfer ownership or close another player's
+  // mirror — interactGuard refuses second openers upstream; this is
+  // defense in depth if a path slips past it.)
+  if(__NSMP.puzzleFor && __NSMP.puzzleFor!==actor) return;
   if(actor){
-    if(__NSMP.puzzleFor && __NSMP.puzzleFor!==actor) privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'});
     __NSMP.puzzleFor=actor; __NSMP.puzzleOpen=which;
     privMsg(actor, {kind:'puzzle-open', which, buf:kpBuf, prog:pianoProg, bprog:bottleProg, idx:sosIdx, duet:piano2Mode, ctx:kpCtx});
-  } else if(__NSMP.puzzleFor){
-    privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'});
-    __NSMP.puzzleFor=null; __NSMP.puzzleOpen=null;
   }
 }
 function mpPuzzleClosed(){
   if(!(window.__NSMP && __NSMP.engine)) return;
   if(__NSMP.puzzleFor){ privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'}); __NSMP.puzzleFor=null; __NSMP.puzzleOpen=null; }
+  __NSMP.puzzleKind=null; // (patch 180)
 }
 function openKeypad(ctxName){
   kpCtx=ctxName; kpBuf=''; state.mode='keypad';
@@ -3028,7 +3031,8 @@ function promptTargetValid(it){
     case 'door': return tileAt(player.f,it.x,it.y)===T.DOOR;
     case 'exitlocker': return !!player.hiddenLocker;
     case 'pickup': { const p=PICKUPS.find(q=>q.id===it.pickup.id);
-      return !!(p && !p.taken && !p.dormant && p.f===player.f); }
+      return !!(p && !p.taken && !p.dormant && p.f===player.f
+        && !(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p))); } // (patch 180)
     case 'note': return NOTE_SPOTS.some(n=>n.id===it.noteId && n.f===player.f)
       && !prog.notes.has(it.noteId);
     default: {
@@ -3059,7 +3063,7 @@ function nearestInteractable(){
   };
   for(let y=ty-1;y<=ty+1;y++) for(let x=tx-1;x<=tx+1;x++){
     const t=tileAt(player.f,x,y);
-    if(t===T.LOCKER) consider(x,y,{kind:'locker',label:'匿入儲物櫃'});
+    if(t===T.LOCKER && !(window.__NSMP && __NSMP.engine && __NSMP.lockerOccupied(player.f,x,y))) consider(x,y,{kind:'locker',label:'匿入儲物櫃'}); // (patch 180: occupied locker does not prompt.)
     else if(t===T.GATE) consider(x,y,{kind:'gate',label: inv.gateKey?'開大閘 — 走！':'大閘（鎖住）'});
     else if(t===T.DOOR_LOCKED){
       const d=lockedDoorAt(player.f,x,y);
@@ -3084,6 +3088,7 @@ function nearestInteractable(){
   }
   for(const p of PICKUPS){
     if(p.taken||p.dormant||p.f!==player.f) continue;
+    if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180: own copy already looted.)
     consider(p.x,p.y,{kind:'pickup',pickup:p,label:'執起'+p.name});
   }
   for(const n of NOTE_SPOTS){
@@ -3094,11 +3099,13 @@ function nearestInteractable(){
   return best;
 }
 function propInteractable(p){
+  // (patch 180: a puzzle another player is operating does not prompt.)
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP._puzzleBusyKind===p.kind) return null;
   switch(p.kind){
     case 'desk': return prog.deskOpen ? null : {kind:'desk', label:'開教師枱抽屜'}; // opened drawers stop prompting (patch 104)
     case 'classphoto': return prog.classphotoRead ? null : {kind:'classphoto', label:'睇班相'}; // (patch 176: one-time — see the header.)
-    case 'shelf': if(prog.booksShelved>=3) return null; return {kind:'shelf', cls:p.cls,
-      label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'}; // (patch 176: all books shelved stops prompting.)
+    case 'shelf': if(prog.booksShelved>=3 || !inv.books.includes(p.cls)) return null; // (patch 180: prompt only when actionable — carrying that class's book.)
+      return {kind:'shelf', cls:p.cls, label:'放返本書入去'};
     case 'cabinet': return prog.cabinetOpened ? null : {kind:'cabinet', label: prog.booksShelved>=3?'開還書櫃':'還書櫃（鎖住 — '+prog.booksShelved+'/3）'}; // (patch 162: label shows the shelved count while locked — see the header. Patch 176: opened stops prompting.)
     case 'instcab': return (prog.pianoSolved && inv.brassKey) ? null : {kind:'instcab', label: prog.pianoSolved?'拎黃銅鎖匙':'樂器櫃（鎖住）'}; // (patch 176: empty stops prompting.)
     case 'piano': return prog.pianoSolved ? null : {kind:'piano', label:'彈鋼琴'}; // (patch 176: solved stops prompting.)
@@ -3110,7 +3117,7 @@ function propInteractable(p){
     case 'powerbox': return prog.powerBoxDone ? null : {kind:'powerbox', label:'開西翼電箱'}; // (patch 176: done stops prompting.)
     case 'portrait': return prog.portraitRead ? null : {kind:'portrait', label:'舊校長肖像畫'}; // (patch 176: one-time. 'portrait' is not in LORE_NOTES, so it needs its own flag — readNote does not register it.)
     case 'chart': return prog.chartRead ? null : {kind:'chart', label:'睇後台企位表'}; // (patch 176: read stops prompting. The hint survives in the objective text.)
-    case 'cctv': if(!prog.cardGot) return {kind:'cctv', label:'保安室 CCTV'}; if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return prog.cctvMet ? null : {kind:'cctv', label:'保安室 CCTV'}; // (patch 176: the note is one-time; the rescue branch stays promptable.)
+    case 'cctv': if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return prog.cctvMet ? null : {kind:'cctv', label:'保安室 CCTV'}; // (patch 180: cctvMet gates before the card check — the spare-keycard path reopened the note forever. Rescue stays promptable.)
     case 'valveMain': return prog.pumpMain ? null : {kind:'valveMain', label:'開主水掣'}; // (patch 176: done stops prompting.)
     case 'valveDrain': return prog.pumpDrain ? null : {kind:'valveDrain', label:'開排水掣'}; // (patch 176: done stops prompting.)
     case 'pumpnote': return prog.pumpnoteRead ? null : {kind:'pumpnote', label:'睇泵房守則'}; // (patch 176: one-time.)
@@ -3125,9 +3132,9 @@ function propInteractable(p){
     case 'masterswitch': return prog.gatePowered ? null : {kind:'masterswitch', label:'禮堂總掣 — 外閘開關'}; // (patch 176: done stops prompting.)
     case 'memorial': return prog.notes.has('memorial') ? null : {kind:'memorial', label:'睇紀念角'}; // (patch 176: lore note, one-time.)
     case 'cistern': return prog.badgeGot ? null : {kind:'cistern', label:'擰開水箱蓋'}; // (patch 176: empty stops prompting.)
-    case 'cubicle': return {kind:'cubicle', label:'廁格'};
+    case 'cubicle': return prog.cubicleRead ? null : {kind:'cubicle', label:'廁格'}; // (patch 180: one-time.)
     case 'cong': if(prog.cardGot) return null; if(inv.inhaler && !prog.powerBoxDone) return prog.congpowerShown ? null : {kind:'cong', label:'阿聰（先開西翼電箱）'}; if(inv.inhaler) return {kind:'cong', label:'俾吸入器阿聰'}; return prog.congMet ? null : {kind:'cong', label:'阿聰（枱底有人）'}; // (patch 162: no handover is promised until the power box is done — see the header. Patch 176: the rescue is done and both notes are one-time.)
-    case 'clinic': return {kind:'clinic', label:'醫療櫃'};
+    case 'clinic': return prog.clinicRead ? null : {kind:'clinic', label:'醫療櫃'}; // (patch 180: one-time.)
     case 'fusebox': return prog.fuseInstalled ? null : {kind:'fusebox', label: inv.fuse?'裝保險絲':'電掣箱'}; // (patch 176: done stops prompting.)
     case 'lever': return prog.floodPowered ? null : {kind:'lever', label:'拉泛光燈電閘'}; // (patch 176: done stops prompting.)
     case 'labbench': return prog.bottlesSolved ? null : {kind:'labbench', label:'排試劑瓶'}; // (patch 176: solved stops prompting.)
@@ -3188,6 +3195,9 @@ function doInteract(){
   // was told E would do. Fall back to a fresh scan if it went stale.
   const it=(currentPrompt && promptTargetValid(currentPrompt)) ? currentPrompt : nearestInteractable();
   if(!it) return;
+  // (patch 180: puzzle occupancy lock — a second opener is refused,
+  // whoever they are; the operator keeps their mirror and progress.)
+  if(window.__NSMP && __NSMP.engine && __NSMP.interactGuard(it.kind, __NSMP.swapPid || __NSMP.pid)) return;
   switch(it.kind){
     case 'locker': enterLocker(it); break;
     case 'gate':
@@ -3322,6 +3332,7 @@ function doInteract(){
       }
       break;
     case 'clinic':
+      prog.clinicRead=true; saveGame(); // (patch 180: one-time.)
       if(!prog.cardGot && !inv.inhaler)
         showToast(gameMode==='hard'
           ? '醫療櫃——紗布、消毒水……吸入器唔喺度，可能跌咗喺走廊嗰邊'
@@ -3490,7 +3501,7 @@ function doInteract(){
         if(!prog.ch1Done) completeChapter(1); else saveGame();
       }
       break;
-    case 'cubicle': showToast('廁格 — 入面咩都冇（好彩）'); break;
+    case 'cubicle': prog.cubicleRead=true; saveGame(); showToast('廁格 — 入面咩都冇（好彩）'); break; // (patch 180: one-time.)
     case 'pickup': pickupItem(it.pickup); break;
     case 'note': readNote(it.noteId); break;
   }
@@ -3537,6 +3548,12 @@ function tryUnlockDoor(door){
   }
 }
 function enterLocker(it){
+  // (patch 180: one player per locker in MP.)
+  if(window.__NSMP && __NSMP.engine && __NSMP.lockerOccupied(player.f,it.x,it.y)){
+    if(__NSMP.swapPid) privToast(__NSMP.swapPid, '呢個儲物櫃有人匿緊！', 2000);
+    else showToast('呢個儲物櫃有人匿緊！', 2000);
+    return;
+  }
   player.hidden=true; player.hiddenLocker={f:player.f,x:it.x,y:it.y};
   noiseHit(0.05,0.15,900);
   showToast('匿入儲物櫃… 唞啖氣先', 1500);
@@ -5275,6 +5292,7 @@ function render(){
   // physical pickups lying around — per-kind pixel sprites + a glint
   for(const p of PICKUPS){
     if(p.taken||p.dormant||p.f!==player.f) continue;
+    if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180: looted personal spot disappears for the looter.)
     const sx=(p.x+0.5)*TILE-camX, sy=(p.y+0.5)*TILE-camY;
     const bobY=Math.sin(state.time*3+p.x*1.7)*2;
     const cy=sy+bobY;
@@ -5583,6 +5601,7 @@ function render(){
     }
     for(const p of PICKUPS){
       if(p.taken||p.dormant||p.f!==player.f) continue;
+      if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180)
       if(Math.hypot(p.x+0.5-player.x/TILE, p.y+0.5-player.y/TILE)<=3) mark(p.x,p.y);
     }
     for(const n of NOTE_SPOTS){
@@ -6494,7 +6513,23 @@ const NSMP = {
   // ('keypad'|'piano'|'bottles'|'sos'). liftRider is the pid on the
   // first lift ride (patch 175). hostPaused mirrors the host's pause.
   guestPaused:false, guestMapOpen:false, hostPaused:false,
-  puzzleFor:null, puzzleOpen:null, liftRider:null, _batLow:false,
+  puzzleFor:null, puzzleOpen:null, puzzleKind:null, liftRider:null, _batLow:false,
+  // One-time interact enforcement (2026-12-12): puzzleKind is the prop
+  // kind of the open puzzle (desk/safe share 'keypad'); _puzzleBusyKind
+  // is the guest-side mirror of occupancy from snapshots (prompt hide);
+  // myLooted is the guest's own personal-pickup looted set (synced in
+  // the player line) so looted spots stop prompting for the looter.
+  _puzzleBusyKind:null, myLooted:new Set(),
+  // Connection resilience (2026-12-12 lobby-kick fix): the lobby socket
+  // used to sit 100% idle (no heartbeat) so NAT/Cloudflare/iOS killed
+  // it, and any close was an instant game over. Now: relay heartbeat
+  // ping + zombie watchdog + auto-reconnect with backoff (same room
+  // code + name; guests rejoin the lobby roster / mid-run slot, the
+  // host re-creates the room and guests' own retries rejoin it).
+  _hbMs:15000, _hbTimeoutMs:40000,
+  _reconnectDelays:[1000,2000,4000,8000,15000,15000],
+  _hbTimer:null, _lastRx:0, _connGen:0,
+  _intentional:false, _reconnecting:false, _connecting:false, _wasReady:false,
 };
 window.__NSMP = NSMP;
 const mpEl = id => document.getElementById(id);
@@ -6547,6 +6582,57 @@ NSMP.swapNote=function(id){
 };
 NSMP.swapNoteObj=function(note){
   privMsg(NSMP.swapPid, { kind:'note', id:'', title:(note&&note.title)||'', body:(note&&note.body)||'' });
+};
+/* Puzzle occupancy lock (2026-12-12): while one player has a keypad /
+   piano / bottles / SOS open, nobody else may open it — the old code
+   transferred ownership, closing the first player's mirror and
+   resetting progress, repeatable forever. Called from doInteract
+   (patch 180) for both host and guest interacts; returns true when
+   the interact must be refused. */
+NSMP.puzzleOperator=function(){
+  if(NSMP.puzzleFor) return NSMP.puzzleFor;
+  if(NSMP.puzzleOpen || sosActive || state.mode==='keypad' ||
+     state.mode==='piano' || state.mode==='bottles') return NSMP.pid;
+  return null;
+};
+NSMP.interactGuard=function(kind, pid){
+  if(kind!=='desk' && kind!=='safe' && kind!=='piano' && kind!=='piano2' &&
+     kind!=='labbench' && kind!=='floodlight') return false;
+  const op=NSMP.puzzleOperator();
+  if(op && op!==pid){
+    if(pid===NSMP.pid) showToast('有人用緊呢樣嘢 — 等佢用完先', 2200);
+    else privToast(pid, '有人用緊呢樣嘢 — 等佢用完先', 2200);
+    return true;
+  }
+  NSMP.puzzleKind=kind;
+  return false;
+};
+/* Personal pickups: hide a spot from a player who already looted their
+   copy (or is carrying a music box). Other players still see/loot
+   their own copy. Used by prompt + render loops (patch 180). */
+NSMP.pickupHiddenForMe=function(p){
+  if(p.kind!=='cracker' && p.kind!=='musicbox' && p.kind!=='battery') return false;
+  const pid=NSMP.swapPid || NSMP.pid;
+  if(NSMP.role==='guest' && pid===NSMP.pid){
+    if(NSMP.myLooted && NSMP.myLooted.has('L'+p.id)) return true;
+    return p.kind==='musicbox' && !!NSMP.myInv.musicBox;
+  }
+  const mi=NSMP.mpInv[pid];
+  if(!mi) return false;
+  if(mi.looted && mi.looted.has('L'+p.id)) return true;
+  return p.kind==='musicbox' && !!mi.musicBox;
+};
+/* One player per locker (2026-12-12). Actor is swapPid (host computing
+   a guest prompt/interact) or self. */
+NSMP.lockerOccupied=function(f, x, y){
+  const actor=NSMP.swapPid || NSMP.pid;
+  const hit=lk=>!!lk && lk.f===f && lk.x===x && lk.y===y;
+  for(const pid in NSMP.ents){
+    if(pid===actor) continue;
+    if(hit(NSMP.ents[pid].hiddenLocker)) return true;
+  }
+  if(actor!==NSMP.pid && hit(player.hiddenLocker)) return true;
+  return false;
 };
 /* Consumable pickups (cracker / music box / battery) are PERSONAL in MP:
    one copy per player per spot; they never enter the shared SP inventory. */
@@ -6676,7 +6762,7 @@ function mpRespawnPlayer(pid, cause){
 function mpClearPlayerOverlays(pid){
   if(NSMP.puzzleFor===pid || (pid===NSMP.pid && NSMP.puzzleFor)){
     if(NSMP.puzzleFor && NSMP.puzzleFor!==NSMP.pid) privMsg(NSMP.puzzleFor, {kind:'puzzle-close'});
-    NSMP.puzzleFor=null; NSMP.puzzleOpen=null;
+    NSMP.puzzleFor=null; NSMP.puzzleOpen=null; NSMP.puzzleKind=null;
     for(const id of ['keypadOverlay','pianoOverlay','bottleOverlay','sosOverlay'])
       { const el=document.getElementById(id); if(el) el.classList.add('hidden'); }
     if(state.mode==='keypad' || state.mode==='piano' || state.mode==='bottles') state.mode='playing';
@@ -6877,7 +6963,8 @@ function mpStartPlay(msg){
   NSMP.snapBuf=[]; NSMP.clockOff=null; NSMP.phase='play'; NSMP.engine=true;
   // (bugs 1-3) a fresh run starts with no local map/pause/note/puzzle.
   NSMP.guestPaused=false; NSMP.guestMapOpen=false; NSMP.hostPaused=false;
-  NSMP.puzzleFor=null; NSMP.puzzleOpen=null; NSMP.liftRider=null; NSMP._batLow=false;
+  NSMP.puzzleFor=null; NSMP.puzzleOpen=null; NSMP.puzzleKind=null; NSMP._puzzleBusyKind=null;
+  NSMP.myLooted=new Set(); NSMP.liftRider=null; NSMP._batLow=false;
   gameMode=msg.mode||'normal'; selMode=gameMode;
   newRun(NSMP.seed);
   resetWorld();
@@ -7096,7 +7183,8 @@ function mpPlayerLine(pid){
     mv:e.moving?1:0, run:e.running?1:0, hid:e.hidden?1:0,
     lk:e.hiddenLocker? [e.hiddenLocker.f, e.hiddenLocker.x, e.hiddenLocker.y] : null,
     esc:mpIsEscaped(pid)?1:0,
-    bat:mi.batteries, crk:mi.crackers, box:mi.musicBox?1:0 };
+    bat:mi.batteries, crk:mi.crackers, box:mi.musicBox?1:0,
+    loot:mi.looted? [...mi.looted] : [] };
 }
 function mpBroadcastSnapshot(){
   NSMP.seq++;
@@ -7127,6 +7215,7 @@ function mpBroadcastSnapshot(){
     clock:clockMin, obj:NSMP.objText, finale:state.finale?1:0,
     paused: state.paused?1:0,   // (bug 1) guests freeze while the host pauses
     liftPid: NSMP.liftRider || null,   // (bug 3) who is on the first lift ride
+    pz: NSMP.puzzleOperator()? { by:NSMP.puzzleOperator(), kind:NSMP.puzzleKind } : null, // puzzle occupancy: guests hide that prompt
     world, tiles,
   }});
 }
@@ -7156,6 +7245,7 @@ function mpGuestApplySnapshot(st){
   }
   // (bug 3) the lift rider is frozen on their own screen too.
   NSMP.liftRider = st.liftPid || null;
+  NSMP._puzzleBusyKind = (st.pz && st.pz.by!==NSMP.pid) ? st.pz.kind : null;
   NSMP.liftRideT = (st.liftPid && st.liftPid===NSMP.pid) ? 0.001 : 0;
   ghost.f=st.ghost.f; ghost.x=st.ghost.x; ghost.y=st.ghost.y; ghost.dir=st.ghost.dir; ghost.mode=st.ghost.mode;
   HE.active=!!st.he.a; HE.patrol=!!st.he.p; HE.f=st.he.f; HE.x=st.he.x; HE.y=st.he.y; HE.gaze=st.he.gaze||0;
@@ -7173,6 +7263,7 @@ function mpGuestApplySnapshot(st){
     (NSMP._barLines=NSMP._barLines||{})[pl.pid]='🧨×'+pl.crk+' 🔋×'+pl.bat+(pl.box?' 🎵':'');
     if(pl.pid===NSMP.pid){
       NSMP.myInv={ crackers:pl.crk, musicBox:!!pl.box, batteries:pl.bat };
+      NSMP.myLooted=new Set(pl.loot||[]);
       player.speedWalk=150; player.speedRun=225;
     } else {
       let e=NSMP.ents[pl.pid];
@@ -7419,31 +7510,112 @@ function mpRelayBase(){
 }
 function mpConnect(code, asHost){
   return new Promise((resolve, reject)=>{
-    let settled=false;
+    let settled=false, established=false;
+    const gen=++NSMP._connGen;   // stale sockets must not touch the session
+    NSMP._intentional=false;
     try{
       const ws=new WebSocket(mpRelayBase()+'/ws/nsroom/'+encodeURIComponent(code)+'?role='+(asHost?'host':'guest'));
       NSMP.ws=ws;
       const to=setTimeout(()=>{ if(!settled){ settled=true; try{ws.close();}catch(e){} reject(new Error('timeout')); } }, 9000);
       ws.onmessage=ev=>{
+        NSMP._lastRx=Date.now();
         let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
-        if((m.type==='room_created' || m.type==='room_joined') && !settled){
+        if(m.type==='pong') return;              // relay heartbeat answer
+        if(m.type==='error' && !settled){
+          // room full / not found / host exists: fail fast with the
+          // relay's message instead of hanging until the 9s timeout
           settled=true; clearTimeout(to);
+          reject(new Error(m.msg||'連線失敗'));
+          return;
+        }
+        if((m.type==='room_created' || m.type==='room_joined') && !settled){
+          settled=true; established=true; clearTimeout(to);
           NSMP.pid=m.pid; NSMP.code=code; NSMP.role=m.role;
           mpSend({ type:'hello', name:mpEl('mpName').value.trim()||'同學' });
+          mpStartHeartbeat();
           resolve(m);
           return;
         }
         mpOnMessage(m);
       };
       ws.onerror=()=>{ if(!settled){ settled=true; clearTimeout(to); reject(new Error('連線失敗')); } };
-      ws.onclose=()=>{
-        if(NSMP.phase==='lobby' || NSMP.phase==='play'){
-          if(NSMP.role==='host') mpGameOver('連線中斷咗。重新開房，用返同一個房號，再用「繼續上次進度」就可以接返。');
-          else mpGameOver('連線中斷咗（可能房主已離開）。如果房主仲喺度：用返同一個房號 + 同一個名字，就可以重新加入返局入面。');
+      ws.onclose=ev=>{
+        if(gen!==NSMP._connGen) return;          // a newer socket owns the session
+        mpStopHeartbeat();
+        if(!settled){ settled=true; clearTimeout(to); reject(new Error('連線失敗')); return; }
+        if(!established || NSMP._intentional) return;
+        if(ev && ev.code===4001){                // relay handed the room to a newer host socket
+          mpGameOver('呢間房俾另一個連線接管咗（可能你開咗兩個分頁）。');
+          return;
         }
+        if(NSMP.phase==='lobby' || NSMP.phase==='play') mpScheduleReconnect();
       };
     }catch(e){ reject(e); }
   });
+}
+/* Heartbeat: the relay answers {type:'ping'} itself. Without traffic
+   an idle lobby socket is killed by NAT/Cloudflare/iOS within minutes
+   ("kicked out of lobby randomly"); in play the 20Hz state/input
+   traffic already keeps it alive. The watchdog catches zombie sockets
+   (open but dead — e.g. after iOS backgrounding): no message at all
+   for _hbTimeoutMs means force-close, which triggers auto-reconnect.
+   Skipped while the tab is hidden (timers throttle to 1/min there and
+   would false-trigger); visibilitychange re-checks on return. */
+function mpStartHeartbeat(){
+  mpStopHeartbeat();
+  NSMP._lastRx=Date.now();
+  NSMP._hbTimer=setInterval(()=>{
+    if(!NSMP.ws || NSMP.ws.readyState!==1) return;
+    if(!document.hidden && Date.now()-NSMP._lastRx>NSMP._hbTimeoutMs){
+      try{ NSMP.ws.close(); }catch(e){}
+      return;
+    }
+    mpSend({ type:'ping', ts:Date.now() });
+    // Self-heal a lost join: if the host was mid-reconnect when we
+    // joined, peer_joined/hello may have been dropped by the relay and
+    // we'd sit in the room invisible. Re-hello until the roster has us.
+    if(NSMP.role==='guest' && NSMP.phase==='lobby' &&
+       !NSMP.roster.some(p=>p.pid===NSMP.pid)){
+      mpSend({ type:'hello', name:mpEl('mpName').value.trim()||'同學' });
+    }
+  }, NSMP._hbMs);
+}
+function mpStopHeartbeat(){
+  if(NSMP._hbTimer){ clearInterval(NSMP._hbTimer); NSMP._hbTimer=null; }
+}
+function mpSleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+/* Auto-reconnect after an unexpected drop. Guests rejoin the same room
+   (lobby: host re-adds them on hello; play: mid-run rejoin by name).
+   A host re-creates the same code — the relay drops guests when the
+   host socket dies, but their own retry loops rejoin once the room is
+   back, so the whole room self-heals in any order. Only after every
+   retry fails do we show the old disconnect screen. */
+async function mpScheduleReconnect(){
+  if(NSMP._reconnecting || NSMP._intentional) return;
+  NSMP._reconnecting=true;
+  const me=NSMP.roster.find(p=>p.pid===NSMP.pid);
+  NSMP._wasReady=!!(me && me.ready);
+  showToast('連線中斷咗，重新連接緊…', 3000);
+  for(const delay of NSMP._reconnectDelays){
+    await mpSleep(delay);
+    if(NSMP._intentional || (NSMP.phase!=='lobby' && NSMP.phase!=='play')){
+      NSMP._reconnecting=false; return;
+    }
+    try{
+      await mpConnect(NSMP.code, NSMP.role==='host');
+      NSMP._reconnecting=false;
+      showToast('重新連接成功 ✓', 2000);
+      if(NSMP.role==='host') mpBroadcastRoster();
+      else if(NSMP.phase==='lobby' && NSMP._wasReady){
+        mpSend({ type:'ready', ready:true });
+        mpEl('mpReady').textContent='取消準備';
+      }
+      return;
+    }catch(e){ /* room not back yet / old socket not reaped: keep trying */ }
+  }
+  NSMP._reconnecting=false;
+  if(NSMP.role==='host') mpGameOver('連線中斷咗。重新開房，用返同一個房號，再用「繼續上次進度」就可以接返。');
+  else mpGameOver('連線中斷咗（可能房主已離開）。如果房主仲喺度：用返同一個房號 + 同一個名字，就可以重新加入返局入面。');
 }
 function mpOnMessage(m){
   if(!m || !m.type) return;
@@ -7479,6 +7651,8 @@ function mpOnMessage(m){
     return;
   }
   if(m.type==='toast'){ showToast(m.msg, m.ms||2600); return; }
+  if(m.type==='host_away'){ showToast('房主連線中斷咗，等佢返嚟…', 4000); return; }
+  if(m.type==='host_back'){ showToast('房主返嚟喇 ✓', 2000); return; }
   if(m.type==='ping2' && NSMP.role!=='host'){
     if(m.pid && m.pid!==NSMP.pid) NSMP.pings[m.pid]={ n:m.n, until:NSMP.time+2.2 };
     return;
@@ -7486,7 +7660,7 @@ function mpOnMessage(m){
   if(NSMP.role!=='host') return;
   /* ---- host-side relay events ---- */
   if(m.type==='peer_joined'){
-    if(NSMP.phase==='lobby'){
+    if(NSMP.phase==='lobby' && !NSMP.roster.some(q=>q.pid===m.pid)){
       NSMP.roster.push({ pid:m.pid, name:'…', ready:false, host:false, slot:NSMP.roster.length, conn:true });
       mpBroadcastRoster();
     }
@@ -7521,6 +7695,13 @@ function mpOnMessage(m){
       return;
     }
     if(p){ p.name=(m.name||'同學').slice(0,12); mpBroadcastRoster(); }
+    else if(NSMP.phase==='lobby'){
+      // hello from a guest whose peer_joined we missed (we were
+      // reconnecting when they joined): adopt them into the roster
+      NSMP.roster.push({ pid:m.pid, name:(m.name||'同學').slice(0,12), ready:false,
+        host:false, slot:NSMP.roster.length, conn:true });
+      mpBroadcastRoster();
+    }
     return;
   }
   if(m.type==='ready'){
@@ -7609,7 +7790,7 @@ function mpPuzzleCloseHost(pid){
   else if(NSMP.puzzleOpen==='piano') closePiano();
   else if(NSMP.puzzleOpen==='bottles') closeBottles();
   else if(NSMP.puzzleOpen==='sos') closeSOS();
-  NSMP.puzzleFor=null; NSMP.puzzleOpen=null;
+  NSMP.puzzleFor=null; NSMP.puzzleOpen=null; NSMP.puzzleKind=null;
 }
 /* Mirror the puzzle's display state back to its operator after a key. */
 function mpSendPuzzleState(pid){
@@ -7657,7 +7838,7 @@ function mpMirrorPuzzleState(m){
 }
 function mpMirrorPuzzleClose(){
   if(!NSMP.puzzleOpen) return;
-  NSMP.puzzleFor=null; NSMP.puzzleOpen=null;
+  NSMP.puzzleFor=null; NSMP.puzzleOpen=null; NSMP.puzzleKind=null;
   for(const id of ['keypadOverlay','pianoOverlay','bottleOverlay','sosOverlay'])
     { const el=mpEl(id); if(el) el.classList.add('hidden'); }
   sosActive=false; sosPressT=0; piano2Mode=false;
@@ -7688,31 +7869,37 @@ function mpOpenLobby(){
 }
 function mpSetErr(t){ mpEl('mpStatus').textContent=t||'揀「建立房間」做房主，或者輸入朋友嘅房號加入。'; }
 async function mpCreateRoom(){
+  if(NSMP._connecting) return;      // double-tap must not open two sockets
   const name=mpEl('mpName').value.trim();
   if(!name){ mpSetErr('入咗你個名先'); return; }
   localStorage.setItem('nsmp_name', name);
   mpSetErr('');
   const ABC='ABCDEFGHJKMNPQRSTUVWXYZ';
   let code=''; for(let i=0;i<4;i++) code+=ABC[(Math.random()*ABC.length)|0];
+  NSMP._connecting=true;
   try{
     await mpConnect(code, true);
     NSMP.roster=[{ pid:NSMP.pid, name, ready:true, host:true, slot:0, conn:true }];
     mpShowRoom();
   }catch(e){ mpSetErr('開房失敗：'+e.message+'（本地測試要先行 relay）'); }
+  NSMP._connecting=false;
 }
 async function mpJoinRoom(){
+  if(NSMP._connecting) return;
   const name=mpEl('mpName').value.trim();
   const code=mpEl('mpCode').value.trim().toUpperCase();
   if(!name){ mpSetErr('入咗你個名先'); return; }
   if(code.length!==4){ mpSetErr('房號係 4 個字'); return; }
   localStorage.setItem('nsmp_name', name);
   mpSetErr('');
+  NSMP._connecting=true;
   try{
     await mpConnect(code, false);
     const me=NSMP.roster.find(p=>p.pid===NSMP.pid);
     if(!me && NSMP.phase!=='play'){ /* roster arrives via broadcast */ }
     mpShowRoom();
   }catch(e){ mpSetErr('入房失敗：'+e.message+'（房號啱唔啱？房主開咗房未？）'); }
+  NSMP._connecting=false;
 }
 function mpShowRoom(){
   mpEl('mpHome').classList.add('hidden');
@@ -7754,6 +7941,9 @@ function mpStartGame(cont){
   mpStartPlay(msg);
 }
 function mpLeaveRoom(){
+  // intentional: the close event must not fire the disconnect screen
+  // or the auto-reconnect loop (it used to — phase was still 'lobby')
+  NSMP._intentional=true; mpStopHeartbeat();
   try{ if(NSMP.ws) NSMP.ws.close(); }catch(e){}
   NSMP.ws=null; NSMP.roster=[]; NSMP.role=null; NSMP.phase='lobby';
   mpShowRoomBack();
@@ -7763,6 +7953,7 @@ function mpShowRoomBack(){
   mpEl('mpHome').classList.remove('hidden');
 }
 function mpCleanupToTitle(){
+  NSMP._intentional=true; mpStopHeartbeat();
   try{ if(NSMP.ws) NSMP.ws.close(); }catch(e){}
   NSMP.ws=null; NSMP.active=false; NSMP.engine=false; NSMP.phase='off'; NSMP.role=null;
   NSMP.roster=[]; NSMP.ents={}; NSMP.pstat={}; NSMP.results={};
@@ -7781,6 +7972,7 @@ function mpCleanupToTitle(){
 function mpGameOver(msg){
   if(NSMP.phase==='over') return;
   NSMP.phase='over';
+  mpStopHeartbeat();
   mpEl('mpOverMsg').textContent=msg;
   mpEl('mpOverlay').classList.remove('hidden');
   mpEl('mpOverlay').classList.add('over');
@@ -7844,6 +8036,16 @@ function deployMusicBox(){
   });
   document.querySelectorAll('#mpPings .mpping').forEach(btn=>{
     btn.addEventListener('click', ()=>mpPing(+btn.dataset.ping));
+  });
+  // iOS/Android suspend the socket while the tab/app is backgrounded.
+  // On return: ping immediately if it looks alive, reconnect at once
+  // if it's dead or has been silent past the watchdog timeout.
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.hidden || NSMP._intentional) return;
+    if(NSMP.phase!=='lobby' && NSMP.phase!=='play') return;
+    if(!NSMP.ws || NSMP.ws.readyState!==1){ mpScheduleReconnect(); return; }
+    if(Date.now()-NSMP._lastRx>NSMP._hbTimeoutMs){ try{ NSMP.ws.close(); }catch(e){} return; }
+    mpSend({ type:'ping', ts:Date.now() });
   });
   window.addEventListener('keydown', e=>{
     if(NSMP.phase!=='play') return;

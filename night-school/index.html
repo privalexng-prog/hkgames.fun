@@ -1229,7 +1229,8 @@ function freshProg(){ return { deskOpen:false, doorUnlocked:false, hallUnlocked:
   photoRevealed:false, heFinale:false, doorBlock1:false, doorBlock2:false,
   chungGateMsg:false, ch5Done:false,
   classphotoRead:false, pumpnoteRead:false, portraitRead:false,
-  congpowerShown:false, photoCoveredShown:false }; }
+  congpowerShown:false, photoCoveredShown:false,
+  clinicRead:false, cubicleRead:false }; } // (patch 180: one-time flavour props.)
 inv = freshInv(); prog = freshProg();
 /* Failsafe (Ch4 step 24): a spare cracker in the entrance hall. */
 function ensureRescueSpare(){
@@ -1415,7 +1416,8 @@ function snapshot(){
       chungGateMsg:prog.chungGateMsg, ch5Done:prog.ch5Done,
       classphotoRead:prog.classphotoRead, pumpnoteRead:prog.pumpnoteRead,
       portraitRead:prog.portraitRead,
-      congpowerShown:prog.congpowerShown, photoCoveredShown:prog.photoCoveredShown },
+      congpowerShown:prog.congpowerShown, photoCoveredShown:prog.photoCoveredShown,
+      clinicRead:prog.clinicRead, cubicleRead:prog.cubicleRead },
     clockMin,
     taken:PICKUPS.filter(p=>p.taken).map(p=>p.id),
     dormant:PICKUPS.filter(p=>p.dormant).map(p=>p.id),
@@ -2253,18 +2255,19 @@ let kpCtx=null, kpBuf='';
 function mpPuzzleOpened(which){
   if(!(window.__NSMP && __NSMP.engine)) return;
   const actor=__NSMP.swapPid;
+  // (patch 180: never transfer ownership or close another player's
+  // mirror — interactGuard refuses second openers upstream; this is
+  // defense in depth if a path slips past it.)
+  if(__NSMP.puzzleFor && __NSMP.puzzleFor!==actor) return;
   if(actor){
-    if(__NSMP.puzzleFor && __NSMP.puzzleFor!==actor) privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'});
     __NSMP.puzzleFor=actor; __NSMP.puzzleOpen=which;
     privMsg(actor, {kind:'puzzle-open', which, buf:kpBuf, prog:pianoProg, bprog:bottleProg, idx:sosIdx, duet:piano2Mode, ctx:kpCtx});
-  } else if(__NSMP.puzzleFor){
-    privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'});
-    __NSMP.puzzleFor=null; __NSMP.puzzleOpen=null;
   }
 }
 function mpPuzzleClosed(){
   if(!(window.__NSMP && __NSMP.engine)) return;
   if(__NSMP.puzzleFor){ privMsg(__NSMP.puzzleFor, {kind:'puzzle-close'}); __NSMP.puzzleFor=null; __NSMP.puzzleOpen=null; }
+  __NSMP.puzzleKind=null; // (patch 180)
 }
 function openKeypad(ctxName){
   kpCtx=ctxName; kpBuf=''; state.mode='keypad';
@@ -2815,7 +2818,8 @@ function promptTargetValid(it){
     case 'door': return tileAt(player.f,it.x,it.y)===T.DOOR;
     case 'exitlocker': return !!player.hiddenLocker;
     case 'pickup': { const p=PICKUPS.find(q=>q.id===it.pickup.id);
-      return !!(p && !p.taken && !p.dormant && p.f===player.f); }
+      return !!(p && !p.taken && !p.dormant && p.f===player.f
+        && !(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p))); } // (patch 180)
     case 'note': return NOTE_SPOTS.some(n=>n.id===it.noteId && n.f===player.f)
       && !prog.notes.has(it.noteId);
     default: {
@@ -2846,7 +2850,7 @@ function nearestInteractable(){
   };
   for(let y=ty-1;y<=ty+1;y++) for(let x=tx-1;x<=tx+1;x++){
     const t=tileAt(player.f,x,y);
-    if(t===T.LOCKER) consider(x,y,{kind:'locker',label:'匿入儲物櫃'});
+    if(t===T.LOCKER && !(window.__NSMP && __NSMP.engine && __NSMP.lockerOccupied(player.f,x,y))) consider(x,y,{kind:'locker',label:'匿入儲物櫃'}); // (patch 180: occupied locker does not prompt.)
     else if(t===T.GATE) consider(x,y,{kind:'gate',label: inv.gateKey?'開大閘 — 走！':'大閘（鎖住）'});
     else if(t===T.DOOR_LOCKED){
       const d=lockedDoorAt(player.f,x,y);
@@ -2871,6 +2875,7 @@ function nearestInteractable(){
   }
   for(const p of PICKUPS){
     if(p.taken||p.dormant||p.f!==player.f) continue;
+    if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180: own copy already looted.)
     consider(p.x,p.y,{kind:'pickup',pickup:p,label:'執起'+p.name});
   }
   for(const n of NOTE_SPOTS){
@@ -2881,11 +2886,13 @@ function nearestInteractable(){
   return best;
 }
 function propInteractable(p){
+  // (patch 180: a puzzle another player is operating does not prompt.)
+  if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP._puzzleBusyKind===p.kind) return null;
   switch(p.kind){
     case 'desk': return prog.deskOpen ? null : {kind:'desk', label:'開教師枱抽屜'}; // opened drawers stop prompting (patch 104)
     case 'classphoto': return prog.classphotoRead ? null : {kind:'classphoto', label:'睇班相'}; // (patch 176: one-time — see the header.)
-    case 'shelf': if(prog.booksShelved>=3) return null; return {kind:'shelf', cls:p.cls,
-      label: inv.books.includes(p.cls)?'放返本書入去':'書架（'+CLS_NAME[p.cls]+'）'}; // (patch 176: all books shelved stops prompting.)
+    case 'shelf': if(prog.booksShelved>=3 || !inv.books.includes(p.cls)) return null; // (patch 180: prompt only when actionable — carrying that class's book.)
+      return {kind:'shelf', cls:p.cls, label:'放返本書入去'};
     case 'cabinet': return prog.cabinetOpened ? null : {kind:'cabinet', label: prog.booksShelved>=3?'開還書櫃':'還書櫃（鎖住 — '+prog.booksShelved+'/3）'}; // (patch 162: label shows the shelved count while locked — see the header. Patch 176: opened stops prompting.)
     case 'instcab': return (prog.pianoSolved && inv.brassKey) ? null : {kind:'instcab', label: prog.pianoSolved?'拎黃銅鎖匙':'樂器櫃（鎖住）'}; // (patch 176: empty stops prompting.)
     case 'piano': return prog.pianoSolved ? null : {kind:'piano', label:'彈鋼琴'}; // (patch 176: solved stops prompting.)
@@ -2897,7 +2904,7 @@ function propInteractable(p){
     case 'powerbox': return prog.powerBoxDone ? null : {kind:'powerbox', label:'開西翼電箱'}; // (patch 176: done stops prompting.)
     case 'portrait': return prog.portraitRead ? null : {kind:'portrait', label:'舊校長肖像畫'}; // (patch 176: one-time. 'portrait' is not in LORE_NOTES, so it needs its own flag — readNote does not register it.)
     case 'chart': return prog.chartRead ? null : {kind:'chart', label:'睇後台企位表'}; // (patch 176: read stops prompting. The hint survives in the objective text.)
-    case 'cctv': if(!prog.cardGot) return {kind:'cctv', label:'保安室 CCTV'}; if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return prog.cctvMet ? null : {kind:'cctv', label:'保安室 CCTV'}; // (patch 176: the note is one-time; the rescue branch stays promptable.)
+    case 'cctv': if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return prog.cctvMet ? null : {kind:'cctv', label:'保安室 CCTV'}; // (patch 180: cctvMet gates before the card check — the spare-keycard path reopened the note forever. Rescue stays promptable.)
     case 'valveMain': return prog.pumpMain ? null : {kind:'valveMain', label:'開主水掣'}; // (patch 176: done stops prompting.)
     case 'valveDrain': return prog.pumpDrain ? null : {kind:'valveDrain', label:'開排水掣'}; // (patch 176: done stops prompting.)
     case 'pumpnote': return prog.pumpnoteRead ? null : {kind:'pumpnote', label:'睇泵房守則'}; // (patch 176: one-time.)
@@ -2912,9 +2919,9 @@ function propInteractable(p){
     case 'masterswitch': return prog.gatePowered ? null : {kind:'masterswitch', label:'禮堂總掣 — 外閘開關'}; // (patch 176: done stops prompting.)
     case 'memorial': return prog.notes.has('memorial') ? null : {kind:'memorial', label:'睇紀念角'}; // (patch 176: lore note, one-time.)
     case 'cistern': return prog.badgeGot ? null : {kind:'cistern', label:'擰開水箱蓋'}; // (patch 176: empty stops prompting.)
-    case 'cubicle': return {kind:'cubicle', label:'廁格'};
+    case 'cubicle': return prog.cubicleRead ? null : {kind:'cubicle', label:'廁格'}; // (patch 180: one-time.)
     case 'cong': if(prog.cardGot) return null; if(inv.inhaler && !prog.powerBoxDone) return prog.congpowerShown ? null : {kind:'cong', label:'阿聰（先開西翼電箱）'}; if(inv.inhaler) return {kind:'cong', label:'俾吸入器阿聰'}; return prog.congMet ? null : {kind:'cong', label:'阿聰（枱底有人）'}; // (patch 162: no handover is promised until the power box is done — see the header. Patch 176: the rescue is done and both notes are one-time.)
-    case 'clinic': return {kind:'clinic', label:'醫療櫃'};
+    case 'clinic': return prog.clinicRead ? null : {kind:'clinic', label:'醫療櫃'}; // (patch 180: one-time.)
     case 'fusebox': return prog.fuseInstalled ? null : {kind:'fusebox', label: inv.fuse?'裝保險絲':'電掣箱'}; // (patch 176: done stops prompting.)
     case 'lever': return prog.floodPowered ? null : {kind:'lever', label:'拉泛光燈電閘'}; // (patch 176: done stops prompting.)
     case 'labbench': return prog.bottlesSolved ? null : {kind:'labbench', label:'排試劑瓶'}; // (patch 176: solved stops prompting.)
@@ -2974,6 +2981,9 @@ function doInteract(){
   // was told E would do. Fall back to a fresh scan if it went stale.
   const it=(currentPrompt && promptTargetValid(currentPrompt)) ? currentPrompt : nearestInteractable();
   if(!it) return;
+  // (patch 180: puzzle occupancy lock — a second opener is refused,
+  // whoever they are; the operator keeps their mirror and progress.)
+  if(window.__NSMP && __NSMP.engine && __NSMP.interactGuard(it.kind, __NSMP.swapPid || __NSMP.pid)) return;
   switch(it.kind){
     case 'locker': enterLocker(it); break;
     case 'gate':
@@ -3108,6 +3118,7 @@ function doInteract(){
       }
       break;
     case 'clinic':
+      prog.clinicRead=true; saveGame(); // (patch 180: one-time.)
       if(!prog.cardGot && !inv.inhaler)
         showToast(gameMode==='hard'
           ? '醫療櫃——紗布、消毒水……吸入器唔喺度，可能跌咗喺走廊嗰邊'
@@ -3276,7 +3287,7 @@ function doInteract(){
         if(!prog.ch1Done) completeChapter(1); else saveGame();
       }
       break;
-    case 'cubicle': showToast('廁格 — 入面咩都冇（好彩）'); break;
+    case 'cubicle': prog.cubicleRead=true; saveGame(); showToast('廁格 — 入面咩都冇（好彩）'); break; // (patch 180: one-time.)
     case 'pickup': pickupItem(it.pickup); break;
     case 'note': readNote(it.noteId); break;
   }
@@ -3323,6 +3334,12 @@ function tryUnlockDoor(door){
   }
 }
 function enterLocker(it){
+  // (patch 180: one player per locker in MP.)
+  if(window.__NSMP && __NSMP.engine && __NSMP.lockerOccupied(player.f,it.x,it.y)){
+    if(__NSMP.swapPid) privToast(__NSMP.swapPid, '呢個儲物櫃有人匿緊！', 2000);
+    else showToast('呢個儲物櫃有人匿緊！', 2000);
+    return;
+  }
   player.hidden=true; player.hiddenLocker={f:player.f,x:it.x,y:it.y};
   noiseHit(0.05,0.15,900);
   showToast('匿入儲物櫃… 唞啖氣先', 1500);
@@ -5048,6 +5065,7 @@ function render(){
   // physical pickups lying around — per-kind pixel sprites + a glint
   for(const p of PICKUPS){
     if(p.taken||p.dormant||p.f!==player.f) continue;
+    if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180: looted personal spot disappears for the looter.)
     const sx=(p.x+0.5)*TILE-camX, sy=(p.y+0.5)*TILE-camY;
     const bobY=Math.sin(state.time*3+p.x*1.7)*2;
     const cy=sy+bobY;
@@ -5354,6 +5372,7 @@ function render(){
     }
     for(const p of PICKUPS){
       if(p.taken||p.dormant||p.f!==player.f) continue;
+      if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180)
       if(Math.hypot(p.x+0.5-player.x/TILE, p.y+0.5-player.y/TILE)<=3) mark(p.x,p.y);
     }
     for(const n of NOTE_SPOTS){
