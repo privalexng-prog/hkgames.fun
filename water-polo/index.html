@@ -2239,7 +2239,15 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       snapBuffer: [],
       clockOffset: null,
       interpDelay: 100,
-      lastOwnCtrlId: null
+      lastOwnCtrlId: null,
+      // Connection resilience (2026-12-12, same pattern as Night School):
+      // heartbeat + zombie watchdog + auto-reconnect with backoff (same
+      // room code + role) + opponent-away grace freeze. Before this, any
+      // close was final: lobby status flipped to disconnected (invisible
+      // mid-match) and the match just froze / ran on without the opponent.
+      _intentional: false, _reconnecting: false, _everEstablished: false,
+      _connGen: 0, _lastRx: 0, _lastPingAt: 0, _hbTimer: null, _awayUntil: 0,
+      _reconnectDelays: [1000, 2000, 4000, 8000, 15000, 15000]
     };
 
     function getSubModeLabel(subMode) {
@@ -2259,7 +2267,7 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       }
     }
 
-    function getCloudflareWsUrl(roomCode) {
+    function getCloudflareWsUrl(roomCode, role) {
       const customInput = document.getElementById('mp-worker-url')?.value.trim();
       if (customInput) {
         let base = customInput.replace(/\/+$/, '');
@@ -2268,13 +2276,13 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
           base = `wss://${base}`;
         }
         base = base.replace(/\/ws\/room\/[A-Za-z0-9]+$/i, '');
-        return `${base}/ws/room/${roomCode}`;
+        return `${base}/ws/room/${roomCode}?role=${role}`;
       }
       if (window.location.protocol === 'file:') {
         return '';
       }
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      return `${proto}//${window.location.host}/ws/room/${roomCode}`;
+      return `${proto}//${window.location.host}/ws/room/${roomCode}?role=${role}`;
     }
 
     function setMpLobbyStatus(text, state = 'wait') {
@@ -2290,7 +2298,60 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       return String(Math.floor(1000 + Math.random() * 9000));
     }
 
+    function mpInMatch() {
+      return mp.active && game.mode === 'online1v1' &&
+        game.screen !== 'menu' && game.screen !== 'summary';
+    }
+
+    function mpClearRemoteKeys() {
+      Object.keys(mp.remoteKeys).forEach(k => { mp.remoteKeys[k] = false; });
+    }
+
+    // In-match connection banner (lobby status text is invisible mid-match,
+    // which is why a drop used to look like a silent freeze).
+    function mpShowConnBanner(text) {
+      let el = document.getElementById('mp-conn-banner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'mp-conn-banner';
+        el.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);' +
+          'z-index:60;pointer-events:none;background:rgba(3,10,22,0.92);color:#ffd541;' +
+          'border:2px solid #29e5ff;border-radius:10px;padding:8px 16px;font-size:15px;' +
+          'font-weight:bold;text-align:center;max-width:92vw;';
+        document.body.appendChild(el);
+      }
+      el.textContent = text;
+      el.style.display = 'block';
+    }
+
+    function mpHideConnBanner() {
+      const el = document.getElementById('mp-conn-banner');
+      if (el) el.style.display = 'none';
+    }
+
+    // Opponent dropped but may reconnect: freeze the match (updateGame gate)
+    // for a 45s grace instead of letting the clock/score run away.
+    function mpSetOpponentAway() {
+      if (!mpInMatch()) return;
+      mp._awayUntil = Date.now() + 45000;
+      mpShowConnBanner('⏳ 對手斷線，等待重新連線… 45s');
+    }
+
+    function mpClearOpponentAway() {
+      if (!mp._awayUntil) return;
+      mp._awayUntil = 0;
+      if (!mp._reconnecting) mpHideConnBanner();
+    }
+
     function disconnectMultiplayer() {
+      mp._intentional = true;
+      mp._connGen++;
+      mp._reconnecting = false;
+      mp._everEstablished = false;
+      mp._awayUntil = 0;
+      mpStopHeartbeat();
+      mpHideConnBanner();
+      mpClearRemoteKeys();
       if (mp.ws) {
         try { mp.ws.close(); } catch (e) {}
         mp.ws = null;
@@ -2314,67 +2375,234 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       mp.roomCode = roomCode.toUpperCase();
       mp.role = role;
       mp.active = true;
+      mp._intentional = false;
 
-      const wsUrl = getCloudflareWsUrl(mp.roomCode);
-      if (!wsUrl) {
+      if (!getCloudflareWsUrl(mp.roomCode, mp.role)) {
         mp.active = false;
         setMpLobbyStatus('本機檔案模式請在下方輸入 Cloudflare Worker 網址 (wss://...)', 'err');
         return;
       }
       setMpLobbyStatus(`正在連接房間 #${mp.roomCode} ...`, 'wait');
+      mpConnectOnce().catch(err => {
+        if (mp._intentional) return;
+        // First connect failed (wrong code / room full / worker down):
+        // show the relay's own reason instead of a generic disconnect.
+        mp.active = false;
+        setMpLobbyStatus(`⚠️ ${err && err.message ? err.message : '連線失敗'}`, 'err');
+      });
+    }
 
-      try {
-        const ws = new WebSocket(wsUrl);
+    // One connection attempt. Resolves once the room confirms us
+    // (room_created / room_joined); rejects on the relay's {type:'error'}
+    // (room not found yet / slot still held by a zombie socket), which is
+    // exactly what the reconnect loop retries through. The ?role= param is
+    // what makes retry safe: without it the relay auto-assigns first-come
+    // = host, so a guest reconnecting before the host would STEAL host.
+    function mpConnectOnce() {
+      return new Promise((resolve, reject) => {
+        let settled = false, established = false, confirmTimer = null;
+        const gen = ++mp._connGen; // stale sockets must not touch the session
+        let ws;
+        try {
+          ws = new WebSocket(getCloudflareWsUrl(mp.roomCode, mp.role));
+        } catch (err) {
+          reject(new Error(`WebSocket 連線失敗：${err && err.message ? err.message : '網址格式錯誤'}`));
+          return;
+        }
         mp.ws = ws;
+        const timeout = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          try { ws.close(); } catch (e) {}
+          reject(new Error('連線逾時，請再試一次'));
+        }, 9000);
+        const confirm = () => {
+          if (settled) return;
+          settled = true;
+          established = true;
+          mp._everEstablished = true;
+          clearTimeout(timeout);
+          if (confirmTimer) clearTimeout(confirmTimer);
+          if (mp.role === 'guest') {
+            // Fresh socket = fresh snapshot stream (host seq may have
+            // restarted); never interpolate across the disconnect gap.
+            mp.lastSnapSeq = 0;
+            mp.snapBuffer = [];
+            mp.clockOffset = null;
+          }
+          mpStartHeartbeat();
+          resolve();
+        };
 
         ws.onopen = () => {
-          if (mp.ws !== ws) return;
-          setMpLobbyStatus(
-            role === 'host'
-              ? `房間 #${mp.roomCode} 已建立（${getSubModeLabel(mp.subMode)}）！等待好友加入...`
-              : `已進入房間 #${mp.roomCode}！等待房主開波...`,
-            'ok'
-          );
+          if (gen !== mp._connGen) return;
+          mp._lastRx = Date.now();
+          if (!mp._reconnecting) {
+            setMpLobbyStatus(
+              mp.role === 'host'
+                ? `房間 #${mp.roomCode} 已建立（${getSubModeLabel(mp.subMode)}）！等待好友加入...`
+                : `已進入房間 #${mp.roomCode}！等待房主開波...`,
+              'ok'
+            );
+          }
           sendMpMessage({
             type: 'hello',
             role: mp.role,
             subMode: mp.subMode,
+            resume: mpInMatch(),
             profile: { ...playerProfile, name: document.getElementById('player-name-input').value.trim() || '香港飛魚' }
           });
+          // Legacy/custom worker that never sends room_created/room_joined:
+          // accept the open socket if no {type:'error'} arrives promptly.
+          confirmTimer = setTimeout(confirm, 600);
         };
 
         ws.onmessage = event => {
-          if (mp.ws !== ws) return;
+          if (gen !== mp._connGen) return;
+          mp._lastRx = Date.now();
           let msg;
           try {
             msg = JSON.parse(event.data);
           } catch (e) {
             return;
           }
+          if (msg.type === 'error') {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timeout);
+              if (confirmTimer) clearTimeout(confirmTimer);
+              reject(new Error(msg.msg || '連線失敗'));
+            } else if (!mp._reconnecting) {
+              setMpLobbyStatus(`⚠️ ${msg.msg || '連線失敗'}`, 'err');
+            }
+            return;
+          }
+          if (msg.type === 'room_created' || msg.type === 'room_joined') confirm();
           handleMpMessage(msg);
         };
 
         ws.onerror = () => {
-          if (mp.ws !== ws) return;
-          setMpLobbyStatus(`無法連上 Cloudflare Worker（請檢查網址或 Durable Objects 綁定）`, 'err');
+          if (gen !== mp._connGen || settled) return;
+          settled = true;
+          clearTimeout(timeout);
+          if (confirmTimer) clearTimeout(confirmTimer);
+          reject(new Error('無法連上 Cloudflare Worker（請檢查網址或 Durable Objects 綁定）'));
         };
 
-        ws.onclose = () => {
-          if (mp.ws !== ws) return;
-          if (mp.active) {
-            setMpLobbyStatus(`房間 #${mp.roomCode} 連線已中斷`, 'err');
-            mp.opponentConnected = false;
+        ws.onclose = event => {
+          if (gen !== mp._connGen) return;
+          mpStopHeartbeat();
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            if (confirmTimer) clearTimeout(confirmTimer);
+            reject(new Error('連線失敗'));
+            return;
           }
+          if (!established || mp._intentional) return;
+          if (event && event.code === 4001) {
+            // Relay handed the room to a newer socket (future worker
+            // takeover): retrying would fight it, so stop here.
+            mp._intentional = true;
+            mp.active = false;
+            mpHideConnBanner();
+            setMpLobbyStatus('⚠️ 呢間房俾另一個連線接管咗（可能你開咗兩個分頁）', 'err');
+            return;
+          }
+          mpScheduleReconnect();
         };
-      } catch (err) {
-        mp.active = false;
-        setMpLobbyStatus(`WebSocket 連線失敗：${err && err.message ? err.message : '網址格式錯誤'}`, 'err');
-      }
+      });
     }
+
+    function mpSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // Auto-reconnect after an unexpected drop, same room + role. Host drop
+    // also drops the guest (relay closes it), so both sides retry and the
+    // room self-heals in any order: guest attempts fail with room-not-found
+    // until the host is back, then hello/host_ready resyncs the match.
+    async function mpScheduleReconnect() {
+      if (mp._reconnecting || mp._intentional || !mp.active) return;
+      mp._reconnecting = true;
+      mp.opponentConnected = false;
+      mpClearRemoteKeys();
+      mpShowConnBanner('🔄 連線中斷，重新連線中…');
+      setMpLobbyStatus(`🔄 房間 #${mp.roomCode} 連線中斷，重新連線中…`, 'err');
+      for (const delay of mp._reconnectDelays) {
+        await mpSleep(delay);
+        if (mp._intentional || !mp.active) { mp._reconnecting = false; return; }
+        try {
+          await mpConnectOnce();
+          mp._reconnecting = false;
+          mpHideConnBanner();
+          setMpLobbyStatus(`✅ 已重新連線房間 #${mp.roomCode}！`, 'ok');
+          // Host back mid-match: guest is probably still retrying - hold
+          // the freeze until their hello lands (or grace expires).
+          if (mp.role === 'host') mpSetOpponentAway();
+          return;
+        } catch (e) { /* room not back yet / zombie slot: keep trying */ }
+      }
+      mp._reconnecting = false;
+      mpShowConnBanner('⚠️ 連線已中斷 — 返主頁用同一房號可以再入返嚟');
+      setMpLobbyStatus(`房間 #${mp.roomCode} 連線已中斷`, 'err');
+    }
+
+    // Heartbeat on a timer, NOT the rAF loop: a backgrounded/minimised tab
+    // stops rAF, the socket sat 100% idle and NAT/Cloudflare/iOS killed it
+    // (the lobby-kick bug). The relay answers {type:'ping'} itself.
+    // Watchdog: nothing received for 40s = zombie socket (open but dead,
+    // e.g. after iOS backgrounding) -> force-close -> auto-reconnect.
+    // Skipped while hidden (timers throttle there and would false-trigger);
+    // visibilitychange re-checks on return.
+    function mpStartHeartbeat() {
+      mpStopHeartbeat();
+      mp._lastRx = Date.now();
+      mp._hbTimer = setInterval(() => {
+        if (!mp.active || mp._intentional) return;
+        if (mp._awayUntil) {
+          const left = Math.ceil((mp._awayUntil - Date.now()) / 1000);
+          if (left <= 0) {
+            mp._awayUntil = 0;
+            if (!mp._reconnecting) mpHideConnBanner();
+            if (mpInMatch()) {
+              spawnFloatingText(POOL.centerX, POOL.centerY - 40, '⚠️ 對手未返嚟，比賽繼續', '#ff4b5c');
+            }
+          } else if (!mp._reconnecting) {
+            mpShowConnBanner(`⏳ 對手斷線，等待重新連線… ${left}s`);
+          }
+        }
+        if (!mp.ws || mp.ws.readyState !== WebSocket.OPEN) return;
+        if (!document.hidden && Date.now() - mp._lastRx > 40000) {
+          try { mp.ws.close(); } catch (e) {}
+          return;
+        }
+        if (Date.now() - mp._lastPingAt >= 15000) {
+          mp._lastPingAt = Date.now();
+          sendMpMessage({ type: 'ping', ts: performance.now() });
+        }
+      }, 1000);
+    }
+
+    function mpStopHeartbeat() {
+      if (mp._hbTimer) { clearInterval(mp._hbTimer); mp._hbTimer = null; }
+    }
+
+    // iOS/Android suspend the socket while backgrounded. On return: ping
+    // immediately if it looks alive, reconnect at once if dead/silent.
+    function mpKickConnection() {
+      if (document.hidden || !mp.active || mp._intentional || !mp._everEstablished) return;
+      if (!mp.ws || mp.ws.readyState !== WebSocket.OPEN) { mpScheduleReconnect(); return; }
+      if (Date.now() - mp._lastRx > 40000) {
+        try { mp.ws.close(); } catch (e) {}
+        return;
+      }
+      sendMpMessage({ type: 'ping', ts: performance.now() });
+    }
+    document.addEventListener('visibilitychange', mpKickConnection);
+    window.addEventListener('online', mpKickConnection);
 
     function sendMpMessage(payload) {
       if (mp.ws && mp.ws.readyState === WebSocket.OPEN) {
-        mp.ws.send(JSON.stringify(payload));
+        try { mp.ws.send(JSON.stringify(payload)); } catch (e) {}
       }
     }
 
@@ -2389,6 +2617,7 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
           setMpSubMode(msg.subMode, false);
         }
         mp.opponentConnected = true;
+        mpClearOpponentAway();
         audio.sfxPowerup();
         setMpLobbyStatus(`✅ 對手【${mp.opponentProfile.name}】已連線！(${getSubModeLabel(mp.subMode)})`, 'ok');
 
@@ -2396,9 +2625,16 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
           sendMpMessage({
             type: 'host_ready',
             subMode: mp.subMode,
+            inMatch: mpInMatch(),
             profile: { ...playerProfile, name: document.getElementById('player-name-input').value.trim() || '香港飛魚' }
           });
-          document.getElementById('btn-mp-start-now').classList.remove('hidden');
+          if (mpInMatch()) {
+            // Guest rejoined mid-match: resync score/state immediately
+            // instead of waiting for the next regular snapshot.
+            sendMpMessage({ type: 'state', state: buildAuthoritativeSnapshot() });
+          } else {
+            document.getElementById('btn-mp-start-now').classList.remove('hidden');
+          }
         }
       } else if (msg.type === 'host_ready') {
         if (msg.profile) {
@@ -2408,17 +2644,45 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
           setMpSubMode(msg.subMode, false);
         }
         mp.opponentConnected = true;
+        mpClearOpponentAway();
         setMpLobbyStatus(`✅ 已配對房主【${mp.opponentProfile.name}】(${getSubModeLabel(mp.subMode)})！等待開波...`, 'ok');
+        if (msg.inMatch && !mpInMatch()) {
+          // Match already running (started / continued while we were
+          // disconnected): jump in, snapshots overwrite score/period/state.
+          document.getElementById('mp-modal').classList.add('hidden');
+          startMatch('online1v1', true);
+        }
       } else if (msg.type === 'room_config') {
         if (msg.subMode) {
           setMpSubMode(msg.subMode, false);
           setMpLobbyStatus(`🏆 房間賽制已切換為：${getSubModeLabel(mp.subMode)}`, 'ok');
           audio.sfxClick();
         }
-      } else if (msg.type === 'peer_left') {
+      } else if (msg.type === 'room_joined') {
+        if (msg.profile) {
+          mp.opponentProfile = { ...mp.opponentProfile, ...msg.profile };
+        }
+        if (msg.subMode) {
+          setMpSubMode(msg.subMode, false);
+        }
+        mp.opponentConnected = true;
+      } else if (msg.type === 'peer_left' || msg.type === 'host_away') {
         mp.opponentConnected = false;
+        mpClearRemoteKeys(); // else the blue player keeps running on stuck keys
+        document.getElementById('btn-mp-start-now').classList.add('hidden');
         setMpLobbyStatus(`⚠️ 對手已離開房間 #${mp.roomCode}`, 'err');
-        spawnFloatingText(POOL.centerX, POOL.centerY - 40, '⚠️ 對手已斷線！', '#ff4b5c');
+        if (mpInMatch()) {
+          // Grace period: freeze + banner, opponent may reconnect.
+          // (As guest our own socket is closed next by the relay, which
+          // starts our reconnect loop and replaces this banner.)
+          mpSetOpponentAway();
+        } else {
+          spawnFloatingText(POOL.centerX, POOL.centerY - 40, '⚠️ 對手已斷線！', '#ff4b5c');
+        }
+      } else if (msg.type === 'host_back') {
+        mp.opponentConnected = true;
+        mpClearOpponentAway();
+        setMpLobbyStatus(`✅ 對手返嚟喇！(${getSubModeLabel(mp.subMode)})`, 'ok');
       } else if (msg.type === 'ping') {
         sendMpMessage({ type: 'pong', ts: msg.ts });
       } else if (msg.type === 'pong') {
@@ -2435,10 +2699,12 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
         document.getElementById('summary-score-line').textContent = '🔥 對手請求再戰一場！按下方按鈕開波！';
         audio.sfxPowerup();
       } else if (msg.type === 'input' && mp.role === 'host') {
+        if (mp._awayUntil) { mp.opponentConnected = true; mpClearOpponentAway(); }
         if (msg.keys) {
           mp.remoteKeys = { ...mp.remoteKeys, ...msg.keys };
         }
       } else if (msg.type === 'state' && mp.role === 'guest') {
+        if (mp._awayUntil) { mp.opponentConnected = true; mpClearOpponentAway(); }
         applyAuthoritativeSnapshot(msg.state);
       } else if (msg.type === 'match_over' && mp.role === 'guest') {
         applyAuthoritativeSnapshot(msg.state);
@@ -4079,6 +4345,13 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
           mp.pingTimer = 0;
           sendMpMessage({ type: 'ping', ts: performance.now() });
         }
+      }
+
+      // 🔄 連線閘門：自己重連緊 / 對手斷線 grace 期內，凍結比賽（時鐘/比數唔會
+      // 趁人斷線走晒），renderGame 照常繪製 + banner 顯示重新連線中。
+      if (mp.active && mpInMatch() &&
+          (mp._reconnecting || (mp._awayUntil && Date.now() < mp._awayUntil))) {
+        return;
       }
 
       // ⏸ 暫停閘門：跳過所有比賽狀態更新（時鐘/球員/波/入球全凍結），renderGame 照常繪製並疊加暫停畫面
@@ -6099,6 +6372,10 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
     });
 
     document.getElementById('btn-mp-start-now').addEventListener('click', () => {
+      if (!mp.active || !mp.opponentConnected) {
+        setMpLobbyStatus('⏳ 對手未連線，等待好友加入...', 'wait');
+        return;
+      }
       document.getElementById('mp-modal').classList.add('hidden');
       startMatch('online1v1');
     });
