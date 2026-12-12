@@ -125,12 +125,15 @@ input:focus,select:focus{border-color:var(--cyan)}
 #conn-banner.show{display:flex}
 #conn-banner-leave{background:transparent;border:2px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:900;min-height:36px;flex:none}
 footer{text-align:center;color:var(--muted);font-size:12px;padding-top:12px}
+.homebtn{flex:none;width:auto;padding:0 14px;font-size:15px;font-weight:900;color:var(--cyan);
+  border-color:var(--cyan);box-shadow:0 4px 0 rgba(46,230,230,.35);text-shadow:1px 1px 0 rgba(255,79,163,.8)}
 @media (max-height:480px){h1{font-size:30px}.face svg{width:52px;height:52px}.term{font-size:36px}}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
+    <button class="iconbtn homebtn" id="btn-home" aria-label="返去 hkgames.fun 主頁">🏠 主頁</button>
     <div class="logo">9-BIT-UPPER<small>吹水估人王</small></div>
     <div class="row" style="flex:none">
       <button class="iconbtn" id="btn-how" aria-label="點玩">？</button>
@@ -285,7 +288,7 @@ const WORD_BANK = [{"id":1,"term":"饔飧不繼","honest_explanation":"形容連
 
 <script>
 "use strict";
-const GAME_VERSION = "v2026.12.12-5";
+const GAME_VERSION = "v2026.12.12-6";
 const PEER_PREFIX = "9bitupper-hk-";
 const ROLE_META = {
   thinker:{ name:"諗樣", color:"var(--thinker)", desc:"你負責聽晒所有人講，再估邊個係老實人。可以盤問，唔好咁易畀人呃！" },
@@ -341,6 +344,12 @@ function beep(freq, dur){
 function buzz(){ try{ if (navigator.vibrate) navigator.vibrate(60); }catch(e){} }
 function syncMute(){ $("btn-mute").textContent = muted ? "🔇" : "🔊"; }
 $("btn-mute").onclick = () => { muted = !muted; localStorage.setItem("9bu_muted", muted?"1":"0"); syncMute(); beep(880,.08); };
+/* 左上角返主頁掣：首頁／大堂直接走，遊戲中途先確認 */
+$("btn-home").onclick = () => {
+  const midGame = $("scr-game").classList.contains("on");
+  if (!midGame || confirm("遊戲進行緊，離開會唔見咗你個位（之後可以用「入返上一間房」試吓接返）。真係返主頁？"))
+    location.href = "https://hkgames.fun/";
+};
 syncMute();
 $("btn-how").onclick = $("btn-how2").onclick = () => $("modal-how").classList.add("on");
 $("btn-how-close").onclick = () => $("modal-how").classList.remove("on");
