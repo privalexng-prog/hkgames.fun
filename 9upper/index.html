@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#12071f">
+<title>9-bit-upper</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{
+  --bg:#12071f; --bg2:#1d0b33; --panel:#241040; --panel2:#2e1450;
+  --ink:#fff7e6; --muted:#c9b8e8; --line:#4b2a7a;
+  --cyan:#2ee6e6; --yellow:#ffd23f; --orange:#ff8a3d; --pink:#ff4fa3; --purple:#a259ff;
+  --green:#3dff8e; --red:#ff5470;
+  --thinker:#ffd23f; --honest:#3dff8e; --bluffer:#ff4fa3;
+}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#34145e 0%,var(--bg2) 45%,var(--bg) 100%);color:var(--ink);
+  font-family:"PingFang HK","PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  min-height:100dvh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.55) 3px 4px)}
+#app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(18px + env(safe-area-inset-bottom,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 10px}
+.logo{font-weight:900;font-size:22px;letter-spacing:.02em;text-shadow:2px 2px 0 var(--pink),-2px -1px 0 rgba(46,230,230,.75)}
+.logo small{display:block;font-size:11px;letter-spacing:.34em;color:var(--cyan);text-shadow:none;font-weight:800}
+.iconbtn{background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:12px;
+  min-width:44px;min-height:44px;font-size:19px;cursor:pointer}
+button,input,select{font-family:inherit}
+button{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+@media (hover:hover) and (pointer:fine){button:hover{filter:brightness(1.12)}}
+.screen{display:none;flex-direction:column;gap:14px;flex:1}
+.screen.on{display:flex}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:2px solid var(--line);border-radius:18px;
+  padding:16px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+h1{font-size:40px;margin:6px 0 2px;line-height:1.05;text-shadow:3px 3px 0 var(--pink),-2px -2px 0 rgba(46,230,230,.7)}
+h2{font-size:22px;margin:0 0 8px}
+p{margin:6px 0;line-height:1.55}
+.muted{color:var(--muted)} .small{font-size:13px} .center{text-align:center}
+.tagline{color:var(--yellow);font-weight:800;font-size:17px}
+.faces{display:flex;justify-content:center;gap:14px;padding:8px 0 2px}
+.face{width:84px;text-align:center;font-weight:900;font-size:14px}
+.face svg{width:76px;height:76px;filter:drop-shadow(0 4px 0 rgba(0,0,0,.4))}
+.face .flabel{margin-top:2px}
+label{display:block;font-weight:800;margin:10px 0 6px;font-size:14px;color:var(--muted)}
+input,select{width:100%;font-size:16px;padding:13px 14px;border-radius:13px;border:2px solid var(--line);
+  background:#170a2b;color:var(--ink);outline:none}
+input:focus,select:focus{border-color:var(--cyan)}
+.btn{display:block;width:100%;padding:15px 16px;border-radius:15px;border:0;font-size:18px;font-weight:900;
+  background:var(--yellow);color:#241040;box-shadow:0 5px 0 #b98a00}
+.btn.cyan{background:var(--cyan);box-shadow:0 5px 0 #128a8a;color:#06303a}
+.btn.pink{background:var(--pink);box-shadow:0 5px 0 #a81e63;color:#fff}
+.btn.green{background:var(--green);box-shadow:0 5px 0 #159a4e;color:#06351a}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.smallbtn{padding:10px 12px;font-size:15px;border-radius:12px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.roomcode{font-size:42px;font-weight:900;letter-spacing:.28em;color:var(--yellow);text-align:center;
+  text-shadow:2px 2px 0 var(--pink);padding-left:.28em}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{display:flex;align-items:center;gap:10px;background:#170a2b;border:2px solid var(--line);
+  border-radius:13px;padding:10px 12px;font-weight:800}
+.prow .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:12px;height:12px;border-radius:3px;background:#6b5a8a;flex:none}
+.dot.on{background:var(--green)} .dot.off{background:var(--red)}
+.badge{font-size:12px;font-weight:900;padding:3px 9px;border-radius:999px;background:var(--purple);color:#fff;flex:none}
+.badge.ready{background:var(--green);color:#06351a}.badge.host{background:var(--yellow);color:#241040}
+.badge.thinker{background:var(--thinker);color:#241040}.badge.honest{background:var(--honest);color:#06351a}
+.badge.bluffer{background:var(--bluffer);color:#fff}.badge.off{background:#55456e;color:#d8ccf2}
+.kick{background:transparent;border:2px solid var(--red);color:var(--red);border-radius:10px;
+  min-width:40px;min-height:40px;font-weight:900;flex:none}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.settings label{margin-top:2px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#170a2b;
+  border:2px solid var(--line);border-radius:13px;padding:12px;font-weight:800}
+.toggle button{min-width:64px;min-height:42px;border-radius:11px;border:0;font-weight:900;font-size:15px;
+  background:#55456e;color:#fff}
+.toggle button.on{background:var(--green);color:#06351a}
+.phasebar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.phasepill{font-weight:900;background:var(--cyan);color:#06303a;border-radius:999px;padding:6px 14px;font-size:15px}
+.timer{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--yellow);min-width:74px;text-align:right}
+.timer.low{color:var(--red);animation:pulse .5s infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.12)}}
+.termcard{text-align:center;padding:24px 14px;background:linear-gradient(180deg,#2e1450,#1d0b33);
+  border:3px solid var(--cyan);border-radius:20px;box-shadow:0 0 0 3px rgba(46,230,230,.18),0 8px 0 rgba(0,0,0,.35)}
+.term{font-size:clamp(38px,11vw,58px);font-weight:900;line-height:1.2;word-break:break-all;
+  text-shadow:3px 3px 0 var(--pink)}
+.termmeta{margin-top:10px;color:var(--muted);font-weight:800}
+.rolecard{text-align:center;padding:22px 14px;border-radius:20px;border:3px solid var(--line);background:#170a2b}
+.rolecard.thinker{border-color:var(--thinker)} .rolecard.honest{border-color:var(--honest)}
+.rolecard.bluffer{border-color:var(--bluffer)}
+.rolecard svg{width:110px;height:110px}
+.rolename{font-size:38px;font-weight:900;margin:4px 0}
+.covered{filter:blur(14px);opacity:.55;pointer-events:none}
+.secretbox{background:#0d2b18;border:2px solid var(--green);border-radius:15px;padding:14px;line-height:1.6}
+.secretbox h3{margin:0 0 6px;color:var(--green)}
+.blurwrap{position:relative}
+.speakerbig{text-align:center;font-size:30px;font-weight:900;padding:14px}
+.speakerbig .who{color:var(--yellow);font-size:38px;display:block;margin-top:4px}
+.pickgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{padding:16px 10px;border-radius:15px;border:3px solid var(--line);background:#170a2b;color:var(--ink);
+  font-size:18px;font-weight:900;min-height:64px;word-break:break-all}
+.pick.sel{border-color:var(--yellow);background:#3a2a05}
+.pick.duk{border-color:var(--red);background:#3a0d18}
+.pick .sub{display:block;font-size:12px;color:var(--muted);margin-top:4px;font-weight:800}
+.scoreRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:#170a2b;
+  border:2px solid var(--line);font-weight:800}
+.scoreRow .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pts{font-size:20px;font-weight:900;color:var(--yellow);font-variant-numeric:tabular-nums}
+.delta{font-weight:900}.delta.plus{color:var(--green)}.delta.minus{color:var(--red)}
+.announce{background:#3a2a05;border:2px solid var(--yellow);color:var(--yellow);border-radius:13px;
+  padding:11px 14px;font-weight:900;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(8,2,18,.82);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.on{display:flex}
+.sheet{background:var(--panel);border:2px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;
+  max-width:560px;width:100%;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet li{margin:8px 0;line-height:1.55}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(22px + env(safe-area-inset-bottom,0px));
+  background:#fff7e6;color:#241040;font-weight:900;padding:12px 18px;border-radius:999px;z-index:60;
+  opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding-top:12px}
+@media (max-height:480px){h1{font-size:30px}.face svg{width:52px;height:52px}.term{font-size:36px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo">9-BIT-UPPER<small>吹水估人王</small></div>
+    <div class="row" style="flex:none">
+      <button class="iconbtn" id="btn-how" aria-label="點玩">？</button>
+      <button class="iconbtn" id="btn-mute" aria-label="聲音開關">🔊</button>
+    </div>
+  </header>
+
+  <!-- HOME -->
+  <section class="screen on" id="scr-home">
+    <div class="center">
+      <h1>9-bit-upper</h1>
+      <p class="tagline">一個講真話，其餘鬥吹水！</p>
+      <div class="faces" id="home-faces"></div>
+      <p class="muted small">3–9 人 · 每人一部手機 · 諗樣要揾出唯一老實人</p>
+    </div>
+    <div class="card">
+      <label for="inp-name">你個名</label>
+      <input id="inp-name" maxlength="12" placeholder="例如：阿明" autocomplete="off" enterkeyhint="done">
+      <div style="height:12px"></div>
+      <button class="btn" id="btn-create">開房做房主</button>
+      <label for="inp-code">入房號加入朋友間房</label>
+      <div class="row">
+        <input id="inp-code" maxlength="6" placeholder="房號" autocomplete="off" autocapitalize="characters"
+          style="text-transform:uppercase;letter-spacing:.3em;text-align:center;font-weight:900" enterkeyhint="go">
+        <button class="btn cyan" id="btn-join" style="flex:.7">入房</button>
+      </div>
+      <p class="muted small center" id="home-status"></p>
+    </div>
+    <button class="btn ghost" id="btn-how2">📖 點玩？睇玩法</button>
+  </section>
+
+  <!-- LOBBY -->
+  <section class="screen" id="scr-lobby">
+    <div class="card">
+      <p class="center muted" style="margin:0;font-weight:800">房號 — 叫朋友入嚟</p>
+      <div class="roomcode" id="lobby-code">------</div>
+      <p class="center muted small" id="lobby-hint"></p>
+    </div>
+    <div class="card">
+      <h2>玩家 <span class="muted small" id="lobby-count"></span></h2>
+      <div class="plist" id="lobby-players"></div>
+    </div>
+    <div class="card" id="settings-card">
+      <h2>遊戲設定 <span class="muted small" id="settings-note"></span></h2>
+      <div class="settings">
+        <div><label>回合數</label>
+          <select id="set-rounds"><option>3</option><option selected>5</option><option>8</option><option>10</option></select></div>
+        <div><label>每人發言時間</label>
+          <select id="set-speak"><option value="20">20 秒</option><option value="30" selected>30 秒</option><option value="45">45 秒</option></select></div>
+        <div><label>詞語難度</label>
+          <select id="set-diff">
+            <option value="all" selected>全部</option><option value="1">Lv1 輕鬆</option>
+            <option value="2">Lv2 正常</option><option value="3">Lv3 地獄</option>
+          </select></div>
+        <div><label>篤爆規則</label>
+          <div class="toggle"><span>篤爆</span><button id="set-duk" class="on">開</button></div></div>
+      </div>
+    </div>
+    <button class="btn green" id="btn-ready">我準備好啦</button>
+    <button class="btn pink" id="btn-start" style="display:none">開始遊戲</button>
+    <button class="btn ghost" id="btn-leave-lobby">離開間房</button>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="scr-game">
+    <div class="phasebar">
+      <span class="phasepill" id="phase-pill">—</span>
+      <span class="muted small" id="round-label"></span>
+      <span class="timer" id="timer"></span>
+    </div>
+    <div class="announce" id="announce" style="display:none"></div>
+    <div id="game-body" style="display:flex;flex-direction:column;gap:14px"></div>
+    <button class="btn ghost smallbtn" id="btn-host-redraw" style="display:none">🛠 房主：重抽呢回合（有人斷線時用）</button>
+  </section>
+
+  <footer id="ver-label"></footer>
+</div>
+
+<div class="modal" id="modal-how">
+  <div class="sheet">
+    <h2>📖 點玩？</h2>
+    <ol style="padding-left:20px;margin:0">
+      <li>每回合有 <b style="color:var(--thinker)">1 個諗樣</b>（公開身份）、<b style="color:var(--honest)">1 個老實人</b>、其餘全部係 <b style="color:var(--bluffer)">9噏er</b>。角色只會喺自己部手機顯示，唔好畀人偷睇！</li>
+      <li>每回合抽一個<b>困難詞語</b>，所有人都見到個詞。老實人私下收到真解釋，要用自己說話自然講出嚟；9噏er 唔知真意思，要作一個似真嘅解釋加例句，呃諗樣估佢係老實人。</li>
+      <li>準備時間之後逐個發言，跟住諗樣可以<b>盤問</b>任何人。</li>
+      <li>大家先投「最似真」嘅人，之後諗樣要揀出佢認為嘅老實人，仲可以<b>篤爆</b>最多 2 個肯定係 9噏er 嘅人。</li>
+      <li>計分：估中諗樣同老實人各 +3；估錯，被揀中嘅 9噏er +3；篤爆中一個 +1，篤錯老實人 −2；「最似真」得票最高 +1。</li>
+      <li>真係識個詞？每人每局可以用一次「我識呢個詞」換詞。</li>
+      <li>唔准查字典、唔准上網、唔准講自己係咩角色。吹得似，先係贏家！</li>
+    </ol>
+    <div style="height:14px"></div>
+    <button class="btn cyan" id="btn-how-close">明啦，開玩！</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script id="logic">
+"use strict";
+/* Pure game logic (also exercised by the node harness). */
+const PHASE_ORDER = ["role","prep","speak","interrogate","vote","guess","reveal","scoreboard"];
+function shuffle(arr, rng){
+  const a = arr.slice(); rng = rng || Math.random;
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(rng() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+/* players: [{id,...}] in seat order. round is 1-based.
+   Thinker rotates in seat order; honest is random among non-thinkers,
+   avoiding the previous honest when there is an alternative. */
+function assignRoles(players, round, prevHonestId, rng){
+  rng = rng || Math.random;
+  const thinker = players[(round - 1) % players.length];
+  let pool = players.filter(p => p.id !== thinker.id);
+  const noRepeat = pool.filter(p => p.id !== prevHonestId);
+  if (noRepeat.length) pool = noRepeat;
+  const honest = pool[Math.floor(rng() * pool.length)];
+  const roles = {};
+  players.forEach(p => {
+    roles[p.id] = p.id === thinker.id ? "thinker" : (p.id === honest.id ? "honest" : "bluffer");
+  });
+  return { thinkerId: thinker.id, honestId: honest.id, roles };
+}
+function drawTerm(bank, usedIds, difficulty, rng){
+  rng = rng || Math.random;
+  let pool = bank.filter(w => !usedIds.has(w.id));
+  if (difficulty && difficulty !== "all")
+    pool = pool.filter(w => String(w.difficulty) === String(difficulty));
+  if (!pool.length) return null;
+  return pool[Math.floor(rng() * pool.length)];
+}
+/* votes: {voterId: targetId|null}; guess: {main, duk:[ids]}.
+   Returns {deltas:{id:points}, correct:boolean, mostConvincing:[ids]} */
+function computeScores(players, thinkerId, honestId, guess, votes, dukEnabled){
+  const deltas = {};
+  players.forEach(p => deltas[p.id] = 0);
+  const correct = guess.main === honestId;
+  if (correct){ deltas[thinkerId] += 3; deltas[honestId] += 3; }
+  else if (guess.main && deltas.hasOwnProperty(guess.main)){ deltas[guess.main] += 3; }
+  if (dukEnabled && guess.duk){
+    guess.duk.slice(0, 2).forEach(id => {
+      if (id === guess.main || !deltas.hasOwnProperty(id)) return;
+      deltas[thinkerId] += (id === honestId ? -2 : 1);
+    });
+  }
+  const tally = {};
+  Object.keys(votes || {}).forEach(voter => {
+    const t = votes[voter];
+    if (t && t !== voter && t !== thinkerId && deltas.hasOwnProperty(t))
+      tally[t] = (tally[t] || 0) + 1;
+  });
+  let best = 0;
+  Object.keys(tally).forEach(id => { if (tally[id] > best) best = tally[id]; });
+  const mostConvincing = best ? Object.keys(tally).filter(id => tally[id] === best) : [];
+  mostConvincing.forEach(id => deltas[id] += 1);
+  return { deltas, correct, mostConvincing, tally };
+}
+function rankPlayers(players){
+  return players.slice().sort((a, b) => b.score - a.score)
+    .map((p, i, arr) => ({ id: p.id, name: p.name, score: p.score,
+      rank: i && arr[i-1].score === p.score ? null : i + 1 }));
+}
+if (typeof module !== "undefined" && module.exports)
+  module.exports = { PHASE_ORDER, shuffle, assignRoles, drawTerm, computeScores, rankPlayers };
+</script>
+<script id="wordbank">
+const WORD_BANK = [{"id":1,"term":"韜光養晦","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"隱藏才能同鋒芒，低調等待適當時機先出手。","example_sentence":"佢今次嘅表現，正好可以用「韜光養晦」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":2,"term":"沆瀣一氣","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"形容壞人互相勾結，狼狽為奸。","example_sentence":"老師用「沆瀣一氣」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":3,"term":"趨之若鶩","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"好多人爭先恐後奔向某個地方或事物，多含貶義。","example_sentence":"講起「趨之若鶩」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":4,"term":"黔驢技窮","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"本領已經用盡，再無計可施。","example_sentence":"佢今次嘅表現，正好可以用「黔驢技窮」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":5,"term":"葉公好龍","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"表面話鍾意某樣嘢，實際見到真嘅反而驚，唔係真心鍾意。","example_sentence":"老師用「葉公好龍」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":6,"term":"邯鄲學步","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"盲目模仿別人，結果連自己原本嘅本領都忘記埋。","example_sentence":"講起「邯鄲學步」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":7,"term":"東施效顰","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"盲目模仿別人，結果出醜，效果適得其反。","example_sentence":"佢今次嘅表現，正好可以用「東施效顰」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":8,"term":"濫竽充數","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"無真才實學嘅人混喺行家入面充數。","example_sentence":"老師用「濫竽充數」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":9,"term":"杯弓蛇影","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"因疑神疑鬼，將虛幻嘅影當成真威脅而驚恐。","example_sentence":"講起「杯弓蛇影」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":10,"term":"臥薪嘗膽","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"刻苦自勵，忍辱發奮，立志報仇或成功。","example_sentence":"佢今次嘅表現，正好可以用「臥薪嘗膽」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":11,"term":"破釜沉舟","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"下定決心，不留退路，一往無前。","example_sentence":"老師用「破釜沉舟」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":12,"term":"螳臂當車","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"不自量力，妄想阻擋強大力量。","example_sentence":"講起「螳臂當車」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":13,"term":"刻舟求劍","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"拘泥固執，不知因應情況變通。","example_sentence":"佢今次嘅表現，正好可以用「刻舟求劍」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":14,"term":"掩耳盜鈴","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"自己欺騙自己，以為掩住耳仔別人就聽唔到。","example_sentence":"老師用「掩耳盜鈴」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":15,"term":"杞人憂天","category":"冷門成語／文言詞","difficulty":1,"honest_explanation":"為唔必要或唔可能發生嘅事過分憂慮。","example_sentence":"講起「杞人憂天」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":16,"term":"不落窠臼","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"不落俗套，有獨創風格，唔跟舊格式。","example_sentence":"佢今次嘅表現，正好可以用「不落窠臼」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":17,"term":"振聾發聵","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"用有力言論喚醒糊塗麻木嘅人。","example_sentence":"老師用「振聾發聵」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":18,"term":"醍醐灌頂","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"受到啟發而頓時醒悟；亦形容清涼舒暢。","example_sentence":"講起「醍醐灌頂」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":19,"term":"含英咀華","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"細細品味文章或作品入面嘅精華。","example_sentence":"佢今次嘅表現，正好可以用「含英咀華」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":20,"term":"韋編三絕","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"讀書極勤奮，連串書嘅皮繩都斷咗多次。","example_sentence":"老師用「韋編三絕」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":21,"term":"懸樑刺股","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"形容刻苦學習，唔怕辛苦。","example_sentence":"講起「懸樑刺股」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":22,"term":"鑿壁偷光","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"家貧無錢買燈油，鑿穿牆借鄰居燈光讀書，形容勤學。","example_sentence":"佢今次嘅表現，正好可以用「鑿壁偷光」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":23,"term":"程門立雪","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"學生恭敬等候老師，形容尊師重道。","example_sentence":"老師用「程門立雪」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":24,"term":"囊螢映雪","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"用螢火蟲同雪光照明讀書，形容家貧勤學。","example_sentence":"講起「囊螢映雪」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":25,"term":"孺子可教","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"年輕人有前途，可以栽培教導。","example_sentence":"佢今次嘅表現，正好可以用「孺子可教」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":26,"term":"青出於藍","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"學生或後輩超越老師或前輩。","example_sentence":"老師用「青出於藍」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":27,"term":"汗牛充棟","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"形容藏書極多，搬運時牛都出汗、屋都堆滿。","example_sentence":"講起「汗牛充棟」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":28,"term":"洛陽紙貴","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"著作風行一時，好多人爭相傳抄，連紙都貴咗。","example_sentence":"佢今次嘅表現，正好可以用「洛陽紙貴」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":29,"term":"陽春白雪","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"高雅深奧嘅文藝作品，欣賞嘅人較少。","example_sentence":"老師用「陽春白雪」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":30,"term":"下里巴人","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"通俗流行嘅文藝作品，大眾都鍾意。","example_sentence":"講起「下里巴人」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":31,"term":"曲高和寡","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"作品太高深，識欣賞同附和嘅人好少。","example_sentence":"佢今次嘅表現，正好可以用「曲高和寡」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":32,"term":"別具匠心","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"設計或構思獨特巧妙，與眾不同。","example_sentence":"老師用「別具匠心」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":33,"term":"鬼斧神工","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"工藝精妙到好似神仙造出嚟一樣。","example_sentence":"講起「鬼斧神工」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":34,"term":"巧奪天工","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"人工精巧勝過天然，技藝極高。","example_sentence":"佢今次嘅表現，正好可以用「巧奪天工」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":35,"term":"栩栩如生","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"形象生動逼真，好似真嘅一樣。","example_sentence":"老師用「栩栩如生」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":36,"term":"入木三分","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"書法筆力強勁；亦形容見解深刻透徹。","example_sentence":"講起「入木三分」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":37,"term":"力透紙背","category":"冷門成語／文言詞","difficulty":2,"honest_explanation":"寫字或文章筆力強勁，穿透紙背。","example_sentence":"佢今次嘅表現，正好可以用「力透紙背」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":38,"term":"揮灑自如","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"寫作或繪畫流暢自然，毫不拘束。","example_sentence":"老師用「揮灑自如」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":39,"term":"魑魅魍魎","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"傳說中各種妖怪；亦比喻形形色色嘅壞人。","example_sentence":"講起「魑魅魍魎」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":40,"term":"饕餮","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"傳說貪食嘅怪獸；亦比喻貪婪貪食嘅人。","example_sentence":"佢今次嘅表現，正好可以用「饕餮」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":41,"term":"耄耋之年","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"八九十歲嘅高齡。","example_sentence":"老師用「耄耋之年」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":42,"term":"期頤之年","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"一百歲嘅高齡。","example_sentence":"講起「期頤之年」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":43,"term":"總角之交","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"童年時結交嘅朋友，交情深厚。","example_sentence":"佢今次嘅表現，正好可以用「總角之交」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":44,"term":"弱冠之年","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"古代男子二十歲成年嘅年紀。","example_sentence":"老師用「弱冠之年」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":45,"term":"懸壺濟世","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"行醫救人，濟助世人。","example_sentence":"講起「懸壺濟世」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":46,"term":"杏林","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"醫學界嘅代稱，源自古代醫者種杏樹嘅故事。","example_sentence":"佢今次嘅表現，正好可以用「杏林」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":47,"term":"梨園","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"戲曲界嘅代稱，源自唐玄宗教樂工嘅梨園。","example_sentence":"老師用「梨園」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":48,"term":"芝蘭玉樹","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"比喻優秀出眾嘅子弟。","example_sentence":"講起「芝蘭玉樹」，重點係背後嗰個典故同用法。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":49,"term":"椿萱並茂","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"父母都健在安康，椿代表父、萱代表母。","example_sentence":"佢今次嘅表現，正好可以用「椿萱並茂」嚟形容。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":50,"term":"含飴弄孫","category":"冷門成語／文言詞","difficulty":3,"honest_explanation":"晚年含住糖逗孫兒玩，享天倫之樂。","example_sentence":"老師用「含飴弄孫」形容呢種情況，叫我哋記住個意思。","speaking_tip":"先講佢係形容邊種人或情況，再用一個生活例子收尾，唔好背典故。"},{"id":51,"term":"奧卡姆剃刀","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"如無必要，勿增假設；解釋事物時優先揀最簡單嗰個。","example_sentence":"開會嗰陣有人提起「奧卡姆剃刀」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":52,"term":"倖存者偏差","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"只睇到成功倖存嘅例子，忽略失敗者，令判斷出錯。","example_sentence":"呢個現象正正可以用「倖存者偏差」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":53,"term":"安慰劑效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"病人以為接受治療，即使係假藥，症狀都可能改善。","example_sentence":"如果唔明「安慰劑效應」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":54,"term":"達克效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"能力不足嘅人往往高估自己，唔知自己唔識。","example_sentence":"開會嗰陣有人提起「達克效應」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":55,"term":"曼德拉效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"好多人集體記錯同一件事，記憶同事實不符。","example_sentence":"呢個現象正正可以用「曼德拉效應」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":56,"term":"帕金森定律","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"工作會不斷膨脹，填滿所有可用時間。","example_sentence":"如果唔明「帕金森定律」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":57,"term":"史特金定律","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"任何範疇入面，九成事物都係平庸甚至垃圾。","example_sentence":"開會嗰陣有人提起「史特金定律」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":58,"term":"墨菲定律","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"凡係可能出錯嘅事，遲早都會出錯。","example_sentence":"呢個現象正正可以用「墨菲定律」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":59,"term":"彼得原理","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"人會被晉升到自己不能勝任嘅職位為止。","example_sentence":"如果唔明「彼得原理」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":60,"term":"馬太效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"強者愈強、弱者愈弱，優勢不斷累積。","example_sentence":"開會嗰陣有人提起「馬太效應」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":61,"term":"蝴蝶效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"微小變化經連鎖反應，可以造成巨大後果。","example_sentence":"呢個現象正正可以用「蝴蝶效應」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":62,"term":"破窗效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"環境有破壞唔修理，會誘發更多破壞同失序。","example_sentence":"如果唔明「破窗效應」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":63,"term":"羊群效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"人跟隨大眾行為，唔獨立思考判斷。","example_sentence":"開會嗰陣有人提起「羊群效應」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":64,"term":"暈輪效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"因一個好印象，就覺得對方各方面都好。","example_sentence":"呢個現象正正可以用「暈輪效應」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":65,"term":"首因效應","category":"科學概念／定律效應","difficulty":1,"honest_explanation":"第一印象對之後嘅判斷有強烈持久影響。","example_sentence":"如果唔明「首因效應」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":66,"term":"錨定效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"判斷受最先接觸嘅資訊或數字影響，難以擺脫。","example_sentence":"開會嗰陣有人提起「錨定效應」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":67,"term":"旁觀者效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"在場人愈多，個人出手幫人嘅機會反而愈低。","example_sentence":"呢個現象正正可以用「旁觀者效應」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":68,"term":"權威效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"人傾向相信同服從權威人物嘅意見。","example_sentence":"如果唔明「權威效應」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":69,"term":"框架效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"同一資訊用唔同方式表達，會影響人嘅決定。","example_sentence":"開會嗰陣有人提起「框架效應」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":70,"term":"稟賦效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"人擁有某樣嘢之後，會高估佢嘅價值唔捨得放手。","example_sentence":"呢個現象正正可以用「稟賦效應」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":71,"term":"沉沒成本謬誤","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"因已經投入咗時間金錢，即使唔值得都繼續投入。","example_sentence":"如果唔明「沉沒成本謬誤」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":72,"term":"確認偏誤","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"人傾向只留意支持自己睇法嘅證據，忽略反證。","example_sentence":"開會嗰陣有人提起「確認偏誤」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":73,"term":"可得性捷思","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"愈容易諗起嘅事，人愈高估佢發生嘅機率。","example_sentence":"呢個現象正正可以用「可得性捷思」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":74,"term":"基本歸因謬誤","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"解釋別人行為時高估性格因素，低估環境因素。","example_sentence":"如果唔明「基本歸因謬誤」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":75,"term":"自利偏誤","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"成功歸功自己，失敗就怪外在因素。","example_sentence":"開會嗰陣有人提起「自利偏誤」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":76,"term":"樂觀偏誤","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"人傾向高估好事發生喺自己身上嘅機率，低估風險。","example_sentence":"呢個現象正正可以用「樂觀偏誤」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":77,"term":"損失趨避","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"人對損失嘅痛苦感覺，強過同等收益帶嚟嘅快樂。","example_sentence":"如果唔明「損失趨避」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":78,"term":"現狀偏誤","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"人傾向維持現狀，抗拒改變，即使改變可能更好。","example_sentence":"開會嗰陣有人提起「現狀偏誤」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":79,"term":"選擇悖論","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"選擇太多反而令人焦慮、難以決定同唔滿足。","example_sentence":"呢個現象正正可以用「選擇悖論」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":80,"term":"邊際效用遞減","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"同一樣嘢消費愈多，每多一份帶嚟嘅滿足感愈少。","example_sentence":"如果唔明「邊際效用遞減」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":81,"term":"機會成本","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"揀咗一個選項，就要放棄其他選項入面最好嗰個價值。","example_sentence":"開會嗰陣有人提起「機會成本」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":82,"term":"公地悲劇","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"公共資源人人濫用，最後大家都受害。","example_sentence":"呢個現象正正可以用「公地悲劇」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":83,"term":"囚徒困境","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"兩人各自追求自利，最後結果反而對雙方都更差。","example_sentence":"如果唔明「囚徒困境」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":84,"term":"納殊均衡","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"博弈中無人可以單方面改變策略而得益嘅穩定狀態。","example_sentence":"開會嗰陣有人提起「納殊均衡」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":85,"term":"零和博弈","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"一方贏幾多，另一方就輸幾多，總和為零。","example_sentence":"呢個現象正正可以用「零和博弈」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":86,"term":"帕累托最優","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"資源分配到無法再令任何人更好而不損害別人嘅狀態。","example_sentence":"如果唔明「帕累托最優」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":87,"term":"長尾效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"大量冷門產品各自銷量細，加埋可以匹敵熱門產品。","example_sentence":"開會嗰陣有人提起「長尾效應」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":88,"term":"網絡效應","category":"科學概念／定律效應","difficulty":2,"honest_explanation":"用嘅人愈多，產品或服務對每個用戶嘅價值愈高。","example_sentence":"呢個現象正正可以用「網絡效應」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":89,"term":"費米悖論","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"宇宙咁大應該有外星文明，但點解至今未見到證據。","example_sentence":"如果唔明「費米悖論」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":90,"term":"祖父悖論","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"回到過去阻止祖父，咁自己又點會存在嘅時間旅行矛盾。","example_sentence":"開會嗰陣有人提起「祖父悖論」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":91,"term":"薛丁格的貓","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"思想實驗：未觀察前，貓處於生同死疊加狀態。","example_sentence":"呢個現象正正可以用「薛丁格的貓」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":92,"term":"雙縫實驗","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"證明光同粒子同時有波動同粒子性質嘅著名實驗。","example_sentence":"如果唔明「雙縫實驗」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":93,"term":"量子糾纏","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"兩個粒子狀態互相連繫，測量一個即時影響另一個。","example_sentence":"開會嗰陣有人提起「量子糾纏」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":94,"term":"不確定性原理","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"粒子位置同動量唔可以同時被精確測量。","example_sentence":"呢個現象正正可以用「不確定性原理」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":95,"term":"熵增定律","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"孤立系統嘅混亂程度只會增加，唔會自然減少。","example_sentence":"如果唔明「熵增定律」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":96,"term":"熱寂","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"宇宙最終能量平均分佈，再無變化嘅假設結局。","example_sentence":"開會嗰陣有人提起「熱寂」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":97,"term":"奧伯斯佯謬","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"如果宇宙無限多星，點解夜空仍然係黑嘅疑問。","example_sentence":"呢個現象正正可以用「奧伯斯佯謬」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":98,"term":"麥克斯韋妖","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"假想生物能分辨快慢分子，挑戰熱力學第二定律。","example_sentence":"如果唔明「麥克斯韋妖」，好容易會判斷錯成件事。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":99,"term":"拉普拉斯妖","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"假想智者知道宇宙一切狀態，就能預測未來。","example_sentence":"開會嗰陣有人提起「拉普拉斯妖」，提醒大家唔好淨係睇表面。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":100,"term":"芝諾悖論","category":"科學概念／定律效應","difficulty":3,"honest_explanation":"用無限分割論證運動不可能嘅古代哲學悖論。","example_sentence":"呢個現象正正可以用「芝諾悖論」嚟解釋。","speaking_tip":"先講現象係咩，再舉一個日常例子，語氣自然似分享冷知識。"},{"id":101,"term":"水熊蟲","category":"生物／動物／植物","difficulty":1,"honest_explanation":"極細小嘅緩步動物，能喺極端環境甚至太空生存。","example_sentence":"紀錄片介紹「水熊蟲」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":102,"term":"墨西哥鈍口螈","category":"生物／動物／植物","difficulty":1,"honest_explanation":"俗稱六角恐龍嘅蠑螈，終生保持幼體形態，再生能力強。","example_sentence":"動物園新嚟嘅「墨西哥鈍口螈」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":103,"term":"鴨嘴獸","category":"生物／動物／植物","difficulty":1,"honest_explanation":"澳洲哺乳動物，有鴨嘴同蹼足，會生蛋。","example_sentence":"講到「鴨嘴獸」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":104,"term":"蜜獾","category":"生物／動物／植物","difficulty":1,"honest_explanation":"非洲小型猛獸，皮厚膽大，敢挑戰毒蛇。","example_sentence":"紀錄片介紹「蜜獾」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":105,"term":"儒艮","category":"生物／動物／植物","difficulty":1,"honest_explanation":"海洋哺乳動物，以海草為食，係美人魚傳說來源之一。","example_sentence":"動物園新嚟嘅「儒艮」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":106,"term":"大鯢","category":"生物／動物／植物","difficulty":1,"honest_explanation":"俗稱娃娃魚嘅大型兩棲動物，叫聲似嬰兒哭。","example_sentence":"講到「大鯢」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":107,"term":"中華鱘","category":"生物／動物／植物","difficulty":1,"honest_explanation":"中國特有大型洄游魚類，有活化石之稱。","example_sentence":"紀錄片介紹「中華鱘」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":108,"term":"江豚","category":"生物／動物／植物","difficulty":1,"honest_explanation":"生活喺長江同沿海嘅小型鯨類，無背鰭。","example_sentence":"動物園新嚟嘅「江豚」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":109,"term":"藏羚羊","category":"生物／動物／植物","difficulty":1,"honest_explanation":"青藏高原特有羚羊，以絨毛珍貴曾被大量盜獵。","example_sentence":"講到「藏羚羊」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":110,"term":"金絲猴","category":"生物／動物／植物","difficulty":1,"honest_explanation":"中國特有靈長類，毛色金黃，鼻孔向上。","example_sentence":"紀錄片介紹「金絲猴」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":111,"term":"生物發光","category":"生物／動物／植物","difficulty":1,"honest_explanation":"生物體自己發出光，例如螢火蟲同深海魚。","example_sentence":"動物園新嚟嘅「生物發光」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":112,"term":"擬態","category":"生物／動物／植物","difficulty":1,"honest_explanation":"生物模仿其他生物或環境，藉此避敵或捕食。","example_sentence":"講到「擬態」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":113,"term":"孤雌生殖","category":"生物／動物／植物","difficulty":1,"honest_explanation":"雌性唔需要雄性受精就能繁殖後代。","example_sentence":"紀錄片介紹「孤雌生殖」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":114,"term":"夏眠","category":"生物／動物／植物","difficulty":1,"honest_explanation":"動物喺炎熱乾旱季節降低活動同代謝，避開惡劣環境。","example_sentence":"動物園新嚟嘅「夏眠」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":115,"term":"洄游","category":"生物／動物／植物","difficulty":1,"honest_explanation":"魚類等動物定期喺唔同水域之間遷移繁殖或覓食。","example_sentence":"講到「洄游」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":116,"term":"倭河馬","category":"生物／動物／植物","difficulty":2,"honest_explanation":"體型細小嘅河馬，生活喺西非森林。","example_sentence":"紀錄片介紹「倭河馬」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":117,"term":"霍加狓","category":"生物／動物／植物","difficulty":2,"honest_explanation":"非洲雨林動物，似馬又似長頸鹿，腿有斑馬紋。","example_sentence":"動物園新嚟嘅「霍加狓」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":118,"term":"針鼴","category":"生物／動物／植物","difficulty":2,"honest_explanation":"澳洲哺乳動物，身上有刺，會生蛋，用長舌食蟻。","example_sentence":"講到「針鼴」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":119,"term":"袋狼","category":"生物／動物／植物","difficulty":2,"honest_explanation":"澳洲已滅絕有袋肉食動物，背上有虎紋。","example_sentence":"紀錄片介紹「袋狼」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":120,"term":"渡渡鳥","category":"生物／動物／植物","difficulty":2,"honest_explanation":"毛里裘斯已滅絕唔識飛嘅鳥，因人類活動消失。","example_sentence":"動物園新嚟嘅「渡渡鳥」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":121,"term":"旅鴿","category":"生物／動物／植物","difficulty":2,"honest_explanation":"北美曾經數量極多，後來被獵殺到滅絕嘅鴿。","example_sentence":"講到「旅鴿」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":122,"term":"大海雀","category":"生物／動物／植物","difficulty":2,"honest_explanation":"北大西洋已滅絕唔識飛嘅海鳥。","example_sentence":"紀錄片介紹「大海雀」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":123,"term":"恐鳥","category":"生物／動物／植物","difficulty":2,"honest_explanation":"新西蘭已滅絕巨型唔識飛嘅鳥，高度可達三米。","example_sentence":"動物園新嚟嘅「恐鳥」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":124,"term":"劍齒虎","category":"生物／動物／植物","difficulty":2,"honest_explanation":"史前大型貓科動物，有兩隻長劍形犬齒。","example_sentence":"講到「劍齒虎」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":125,"term":"猛獁象","category":"生物／動物／植物","difficulty":2,"honest_explanation":"史前長毛象，生活喺寒冷地區，已經滅絕。","example_sentence":"紀錄片介紹「猛獁象」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":126,"term":"三葉蟲","category":"生物／動物／植物","difficulty":2,"honest_explanation":"史前海洋節肢動物化石，身體分三部分。","example_sentence":"動物園新嚟嘅「三葉蟲」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":127,"term":"菊石","category":"生物／動物／植物","difficulty":2,"honest_explanation":"已滅絕海洋軟體動物，殼呈螺旋形，化石常見。","example_sentence":"講到「菊石」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":128,"term":"始祖鳥","category":"生物／動物／植物","difficulty":2,"honest_explanation":"兼具恐龍同鳥類特徵嘅史前動物，有羽毛同牙齒。","example_sentence":"紀錄片介紹「始祖鳥」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":129,"term":"腔棘魚","category":"生物／動物／植物","difficulty":2,"honest_explanation":"曾以為已滅絕嘅古老魚類，後來喺深海被發現。","example_sentence":"動物園新嚟嘅「腔棘魚」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":130,"term":"蜉蝣","category":"生物／動物／植物","difficulty":2,"honest_explanation":"蜉蝣係一種昆蟲，成蟲壽命好短，有啲只活一日左右。","example_sentence":"蜉蝣朝生暮死，成蟲好快就死。","speaking_tip":"講完之後停一停，俾大家消化下。"},{"id":131,"term":"文昌魚","category":"生物／動物／植物","difficulty":2,"honest_explanation":"原始脊索動物，形似小魚，無真正頭部。","example_sentence":"紀錄片介紹「文昌魚」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":132,"term":"七鰓鰻","category":"生物／動物／植物","difficulty":2,"honest_explanation":"原始無頜魚類，口呈吸盤狀，會寄生喺其他魚身上。","example_sentence":"動物園新嚟嘅「七鰓鰻」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":133,"term":"盲鰻","category":"生物／動物／植物","difficulty":2,"honest_explanation":"原始無頜魚類，眼退化，受驚會分泌大量黏液。","example_sentence":"講到「盲鰻」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":134,"term":"彈塗魚","category":"生物／動物／植物","difficulty":2,"honest_explanation":"能喺泥灘上爬行同跳躍嘅魚，用皮膚呼吸。","example_sentence":"紀錄片介紹「彈塗魚」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":135,"term":"射水魚","category":"生物／動物／植物","difficulty":2,"honest_explanation":"會噴水柱擊落水面昆蟲嚟捕食嘅魚。","example_sentence":"動物園新嚟嘅「射水魚」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":136,"term":"電鰻","category":"生物／動物／植物","difficulty":2,"honest_explanation":"南美魚類，能放出強電擊暈獵物同自衛。","example_sentence":"講到「電鰻」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":137,"term":"吸血蝠","category":"生物／動物／植物","difficulty":2,"honest_explanation":"以吸食其他動物血液為生嘅蝙蝠。","example_sentence":"紀錄片介紹「吸血蝠」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":138,"term":"裸鼴鼠","category":"生物／動物／植物","difficulty":3,"honest_explanation":"非洲地下群居齧齒動物，幾乎無毛，壽命異常長。","example_sentence":"動物園新嚟嘅「裸鼴鼠」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":139,"term":"葉海龍","category":"生物／動物／植物","difficulty":3,"honest_explanation":"澳洲海馬近親，身上有葉狀附肢用作偽裝。","example_sentence":"講到「葉海龍」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":140,"term":"深海斧頭魚","category":"生物／動物／植物","difficulty":3,"honest_explanation":"深海小魚，身體側扁似斧頭，有發光器官。","example_sentence":"紀錄片介紹「深海斧頭魚」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":141,"term":"鮟鱇魚","category":"生物／動物／植物","difficulty":3,"honest_explanation":"深海魚，頭上有發光誘餌吸引獵物，俗稱琵琶魚。","example_sentence":"動物園新嚟嘅「鮟鱇魚」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":142,"term":"吸血烏賊","category":"生物／動物／植物","difficulty":3,"honest_explanation":"深海頭足類，唔吸血，名來自斗篷般嘅蹼膜。","example_sentence":"講到「吸血烏賊」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":143,"term":"皺鰓鯊","category":"生物／動物／植物","difficulty":3,"honest_explanation":"原始深海鯊魚，身體似鰻魚，鰓裂有皺褶。","example_sentence":"紀錄片介紹「皺鰓鯊」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":144,"term":"哥布林鯊","category":"生物／動物／植物","difficulty":3,"honest_explanation":"深海鯊魚，吻部突出，顎可以向前彈出捕食。","example_sentence":"動物園新嚟嘅「哥布林鯊」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":145,"term":"巨口鯊","category":"生物／動物／植物","difficulty":3,"honest_explanation":"稀有深海鯊魚，口極大，以浮游生物為食。","example_sentence":"講到「巨口鯊」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":146,"term":"巨花魔芋","category":"生物／動物／植物","difficulty":3,"honest_explanation":"開出世界最大不分枝花序嘅植物，花有腐肉臭味。","example_sentence":"紀錄片介紹「巨花魔芋」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":147,"term":"水晶蘭","category":"生物／動物／植物","difficulty":3,"honest_explanation":"白色半透明腐生植物，無葉綠素，靠真菌取得養分。","example_sentence":"動物園新嚟嘅「水晶蘭」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":148,"term":"猴麵包樹","category":"生物／動物／植物","difficulty":3,"honest_explanation":"非洲巨樹，樹幹粗大儲水，果實可食。","example_sentence":"講到「猴麵包樹」，最特別係佢嘅生存方式。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":149,"term":"龍血樹","category":"生物／動物／植物","difficulty":3,"honest_explanation":"樹脂呈紅色似龍血嘅樹，樹冠呈傘形。","example_sentence":"紀錄片介紹「龍血樹」，睇完先知大自然咁神奇。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":150,"term":"千歲蘭","category":"生物／動物／植物","difficulty":3,"honest_explanation":"納米比沙漠植物，一生只長兩片葉，壽命可達千年。","example_sentence":"動物園新嚟嘅「千歲蘭」，吸引好多人圍觀。","speaking_tip":"先講佢係邊類生物或現象，再講一個最特別嘅特徵。"},{"id":151,"term":"幻肢痛","category":"人體／心理學","difficulty":1,"honest_explanation":"截肢後仍然感到已失去嘅肢體疼痛。","example_sentence":"醫生解釋「幻肢痛」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":152,"term":"似曾相識","category":"人體／心理學","difficulty":1,"honest_explanation":"明明第一次經歷，卻覺得好似以前發生過。","example_sentence":"佢最近出現「似曾相識」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":153,"term":"舌尖現象","category":"人體／心理學","difficulty":1,"honest_explanation":"說話到嘴邊卻想唔起某個詞嘅感覺。","example_sentence":"心理學課提到「舌尖現象」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":154,"term":"耳蟲效應","category":"人體／心理學","difficulty":1,"honest_explanation":"一首歌或旋律喺腦入面不斷重複，揮之不去。","example_sentence":"醫生解釋「耳蟲效應」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":155,"term":"動暈症","category":"人體／心理學","difficulty":1,"honest_explanation":"乘車乘船時因感官訊息矛盾而頭暈作嘔。","example_sentence":"佢最近出現「動暈症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":156,"term":"減壓病","category":"人體／心理學","difficulty":1,"honest_explanation":"潛水後上升太快，體內氮氣形成氣泡引致嘅病。","example_sentence":"心理學課提到「減壓病」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":157,"term":"晝夜節律","category":"人體／心理學","difficulty":1,"honest_explanation":"生物體約二十四小時嘅生理周期，調節睡眠同清醒。","example_sentence":"醫生解釋「晝夜節律」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":158,"term":"快速眼動睡眠","category":"人體／心理學","difficulty":1,"honest_explanation":"睡眠階段，眼球快速轉動，多數夢境喺呢時發生。","example_sentence":"佢最近出現「快速眼動睡眠」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":159,"term":"多巴胺","category":"人體／心理學","difficulty":1,"honest_explanation":"腦內神經傳遞物質，同獎賞、動機同快感有關。","example_sentence":"心理學課提到「多巴胺」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":160,"term":"血清素","category":"人體／心理學","difficulty":1,"honest_explanation":"神經傳遞物質，影響情緒、睡眠同食慾。","example_sentence":"醫生解釋「血清素」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":161,"term":"皮質醇","category":"人體／心理學","difficulty":1,"honest_explanation":"壓力荷爾蒙，身體受壓時分泌增加。","example_sentence":"佢最近出現「皮質醇」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":162,"term":"褪黑激素","category":"人體／心理學","difficulty":1,"honest_explanation":"調節睡眠周期嘅荷爾蒙，黑暗時分泌增加。","example_sentence":"心理學課提到「褪黑激素」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":163,"term":"內啡肽","category":"人體／心理學","difficulty":1,"honest_explanation":"身體產生嘅止痛物質，亦帶嚟愉悅感。","example_sentence":"醫生解釋「內啡肽」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":164,"term":"腎上腺素","category":"人體／心理學","difficulty":1,"honest_explanation":"緊急時分泌嘅荷爾蒙，令心跳加速、提高警覺。","example_sentence":"佢最近出現「腎上腺素」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":165,"term":"迷走神經","category":"人體／心理學","difficulty":1,"honest_explanation":"連接腦同內臟嘅長神經，調節心跳同消化。","example_sentence":"心理學課提到「迷走神經」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":166,"term":"睡眠癱瘓症","category":"人體／心理學","difficulty":2,"honest_explanation":"醒來或入睡時意識清醒但身體郁唔到，俗稱鬼壓床。","example_sentence":"醫生解釋「睡眠癱瘓症」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":167,"term":"發作性嗜睡症","category":"人體／心理學","difficulty":2,"honest_explanation":"日間突然不可控制咁入睡嘅睡眠障礙。","example_sentence":"佢最近出現「發作性嗜睡症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":168,"term":"臉盲症","category":"人體／心理學","difficulty":2,"honest_explanation":"難以辨認人臉嘅神經心理障礙，連熟人都認唔出。","example_sentence":"心理學課提到「臉盲症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":169,"term":"失語症","category":"人體／心理學","difficulty":2,"honest_explanation":"腦損傷後語言理解或表達能力受損。","example_sentence":"醫生解釋「失語症」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":170,"term":"失讀症","category":"人體／心理學","difficulty":2,"honest_explanation":"閱讀能力明顯低於智力水平嘅學習障礙。","example_sentence":"佢最近出現「失讀症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":171,"term":"失寫症","category":"人體／心理學","difficulty":2,"honest_explanation":"書寫能力受損，難以寫出正確文字。","example_sentence":"心理學課提到「失寫症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":172,"term":"失認症","category":"人體／心理學","difficulty":2,"honest_explanation":"感官正常但無法辨認物件、聲音或觸感。","example_sentence":"醫生解釋「失認症」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":173,"term":"偏側忽略","category":"人體／心理學","difficulty":2,"honest_explanation":"腦損傷後忽略身體或空間其中一側。","example_sentence":"佢最近出現「偏側忽略」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":174,"term":"強迫症","category":"人體／心理學","difficulty":2,"honest_explanation":"反覆出現強迫思想同強迫行為嘅焦慮障礙。","example_sentence":"心理學課提到「強迫症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":175,"term":"恐慌症","category":"人體／心理學","difficulty":2,"honest_explanation":"反覆突然出現強烈恐懼同身體症狀嘅障礙。","example_sentence":"醫生解釋「恐慌症」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":176,"term":"社交焦慮症","category":"人體／心理學","difficulty":2,"honest_explanation":"喺社交場合過分害怕被注視同評價嘅焦慮障礙。","example_sentence":"佢最近出現「社交焦慮症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":177,"term":"創傷後壓力症候群","category":"人體／心理學","difficulty":2,"honest_explanation":"經歷創傷事件後持續出現閃回、逃避同過度警覺。","example_sentence":"心理學課提到「創傷後壓力症候群」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":178,"term":"注意力不足過動症","category":"人體／心理學","difficulty":2,"honest_explanation":"注意力難集中、過度活躍同衝動嘅發展障礙。","example_sentence":"醫生解釋「注意力不足過動症」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":179,"term":"自閉症譜系障礙","category":"人體／心理學","difficulty":2,"honest_explanation":"社交溝通困難同重複行為模式嘅發展障礙。","example_sentence":"佢最近出現「自閉症譜系障礙」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":180,"term":"雙相情感障礙","category":"人體／心理學","difficulty":2,"honest_explanation":"情緒喺躁狂同抑鬱之間交替嘅障礙，俗稱躁鬱症。","example_sentence":"心理學課提到「雙相情感障礙」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":181,"term":"思覺失調症","category":"人體／心理學","difficulty":2,"honest_explanation":"出現幻覺、妄想同思維混亂嘅精神障礙。","example_sentence":"醫生解釋「思覺失調症」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":182,"term":"人格解體","category":"人體／心理學","difficulty":2,"honest_explanation":"感到自己唔真實、好似抽離身體觀察自己。","example_sentence":"佢最近出現「人格解體」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":183,"term":"現實解體","category":"人體／心理學","difficulty":2,"honest_explanation":"感到周圍環境唔真實，好似隔住一層霧。","example_sentence":"心理學課提到「現實解體」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":184,"term":"解離性身份障礙","category":"人體／心理學","difficulty":2,"honest_explanation":"一個人出現兩個或以上唔同身份狀態嘅障礙。","example_sentence":"醫生解釋「解離性身份障礙」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":185,"term":"厭食症","category":"人體／心理學","difficulty":2,"honest_explanation":"過分限制進食、極怕體重增加嘅飲食障礙。","example_sentence":"佢最近出現「厭食症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":186,"term":"暴食症","category":"人體／心理學","difficulty":2,"honest_explanation":"反覆暴食後用催吐等方法補償嘅飲食障礙。","example_sentence":"心理學課提到「暴食症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":187,"term":"異食癖","category":"人體／心理學","difficulty":2,"honest_explanation":"持續進食非食物物質，例如泥土或紙。","example_sentence":"醫生解釋「異食癖」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":188,"term":"拔毛症","category":"人體／心理學","difficulty":2,"honest_explanation":"反覆拔自己頭髮，難以控制嘅衝動障礙。","example_sentence":"佢最近出現「拔毛症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":189,"term":"科塔爾綜合症","category":"人體／心理學","difficulty":3,"honest_explanation":"患者相信自己已經死咗或唔存在嘅罕見妄想。","example_sentence":"心理學課提到「科塔爾綜合症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":190,"term":"卡普格拉妄想","category":"人體／心理學","difficulty":3,"honest_explanation":"患者相信親人被外貌相同嘅冒充者取代。","example_sentence":"醫生解釋「卡普格拉妄想」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":191,"term":"弗雷格利妄想","category":"人體／心理學","difficulty":3,"honest_explanation":"患者相信陌生人其實係熟人偽裝而成。","example_sentence":"佢最近出現「弗雷格利妄想」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":192,"term":"外星手綜合症","category":"人體／心理學","difficulty":3,"honest_explanation":"一隻手不受控制自己活動，好似有自己意志。","example_sentence":"心理學課提到「外星手綜合症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":193,"term":"聯覺","category":"人體／心理學","difficulty":3,"honest_explanation":"一種感官刺激同時引發另一種感官體驗，例如聽聲見色。","example_sentence":"醫生解釋「聯覺」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":194,"term":"絕對音感","category":"人體／心理學","difficulty":3,"honest_explanation":"唔靠參考音就能準確辨認或唱出音高嘅能力。","example_sentence":"佢最近出現「絕對音感」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":195,"term":"超憶症","category":"人體／心理學","difficulty":3,"honest_explanation":"能異常詳細記住自己人生經歷嘅能力。","example_sentence":"心理學課提到「超憶症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":196,"term":"幻嗅","category":"人體／心理學","difficulty":3,"honest_explanation":"無實際氣味來源卻聞到氣味嘅幻覺。","example_sentence":"醫生解釋「幻嗅」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":197,"term":"庫魯病","category":"人體／心理學","difficulty":3,"honest_explanation":"由朊病毒引起嘅致命腦病，曾喺巴布亞新畿內亞流行。","example_sentence":"佢最近出現「庫魯病」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":198,"term":"致死性家族失眠症","category":"人體／心理學","difficulty":3,"honest_explanation":"遺傳性朊病毒病，患者逐漸完全無法入睡。","example_sentence":"心理學課提到「致死性家族失眠症」，同學都覺得好神奇。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":199,"term":"克雅二氏病","category":"人體／心理學","difficulty":3,"honest_explanation":"由朊病毒引起嘅罕見致命腦退化疾病。","example_sentence":"醫生解釋「克雅二氏病」嘅成因，叫病人唔使太擔心。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":200,"term":"亨廷頓舞蹈症","category":"人體／心理學","difficulty":3,"honest_explanation":"遺傳性腦病，引起不受控制動作同認知衰退。","example_sentence":"佢最近出現「亨廷頓舞蹈症」嘅情況，要去做檢查。","speaking_tip":"先講身體或心理出現咩變化，再講一個日常感受例子。"},{"id":201,"term":"科舉制度","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"古代中國以考試選拔官員嘅制度，沿用千多年。","example_sentence":"博物館展出同「科舉制度」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":202,"term":"八股文","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"明清科舉考試固定格式嘅文章，結構嚴格。","example_sentence":"歷史書講到「八股文」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":203,"term":"殿試","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"科舉最高級考試，由皇帝親自主持。","example_sentence":"講起「殿試」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":204,"term":"狀元","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"殿試第一名，科舉考試嘅最高榮譽。","example_sentence":"博物館展出同「狀元」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":205,"term":"宰相","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"古代輔助皇帝處理政務嘅最高官員。","example_sentence":"歷史書講到「宰相」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":206,"term":"宦官","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"古代宮廷入面被閹割後侍奉皇帝嘅男子。","example_sentence":"講起「宦官」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":207,"term":"藩鎮","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"唐代地方軍事長官，後期勢力大到割據一方。","example_sentence":"博物館展出同「藩鎮」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":208,"term":"郡縣制","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"中央直接任命地方官員管理郡縣嘅制度。","example_sentence":"歷史書講到「郡縣制」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":209,"term":"分封制","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"君主將土地分封畀諸侯各自治理嘅制度。","example_sentence":"講起「分封制」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":210,"term":"禪讓制","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"君主將權位讓畀賢能者而非自己子孫嘅傳位方式。","example_sentence":"博物館展出同「禪讓制」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":211,"term":"車同軌","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"秦始皇統一車輪距離，令車輛全國通行。","example_sentence":"歷史書講到「車同軌」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":212,"term":"書同文","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"秦始皇統一文字書寫標準。","example_sentence":"講起「書同文」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":213,"term":"焚書坑儒","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"秦始皇焚毀書籍、坑殺儒生嘅事件。","example_sentence":"博物館展出同「焚書坑儒」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":214,"term":"烽火台","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"古代邊防用煙火傳遞軍情嘅高台。","example_sentence":"歷史書講到「烽火台」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":215,"term":"驛站","category":"歷史／古代制度／文物","difficulty":1,"honest_explanation":"古代傳遞公文同接待官員嘅中途站。","example_sentence":"講起「驛站」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":216,"term":"三省六部制","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"唐代中央官制，三省決策、六部執行。","example_sentence":"博物館展出同「三省六部制」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":217,"term":"九品中正制","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"魏晉南北朝按門第品評人才選官嘅制度。","example_sentence":"歷史書講到「九品中正制」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":218,"term":"察舉制","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"漢代由地方推薦人才做官嘅選官制度。","example_sentence":"講起「察舉制」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":219,"term":"均田制","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"北魏至唐代按人口分配土地嘅制度。","example_sentence":"博物館展出同「均田制」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":220,"term":"租庸調制","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"唐代以田租、勞役同布匹繳稅嘅制度。","example_sentence":"歷史書講到「租庸調制」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":221,"term":"兩稅法","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"唐代按資產同田畝分夏秋兩次徵稅嘅制度。","example_sentence":"講起「兩稅法」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":222,"term":"一條鞭法","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"明代將各種賦役合併折銀徵收嘅稅制改革。","example_sentence":"博物館展出同「一條鞭法」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":223,"term":"攤丁入畝","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"清代將人頭稅攤入田賦一併徵收。","example_sentence":"歷史書講到「攤丁入畝」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":224,"term":"軍機處","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"清代皇帝處理軍政機密嘅最高中樞機構。","example_sentence":"講起「軍機處」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":225,"term":"錦衣衛","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"明代皇帝直屬特務同侍衛機構。","example_sentence":"博物館展出同「錦衣衛」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":226,"term":"東廠","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"明代宦官主持嘅特務機構，負責監視同緝捕。","example_sentence":"歷史書講到「東廠」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":227,"term":"尚方寶劍","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"皇帝賜畀大臣嘅寶劍，象徵先斬後奏嘅權力。","example_sentence":"講起「尚方寶劍」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":228,"term":"丹書鐵券","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"皇帝賜畀功臣嘅憑證，俗稱免死金牌。","example_sentence":"博物館展出同「丹書鐵券」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":229,"term":"黃馬褂","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"清代皇帝賞賜功臣嘅黃色外褂，係極高榮譽。","example_sentence":"歷史書講到「黃馬褂」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":230,"term":"頂戴花翎","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"清代官員帽上嘅頂珠同孔雀翎，顯示品級。","example_sentence":"講起「頂戴花翎」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":231,"term":"玉璽","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"皇帝專用印章，象徵皇權。","example_sentence":"博物館展出同「玉璽」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":232,"term":"虎符","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"古代調動軍隊嘅憑證，分兩半互相吻合先有效。","example_sentence":"歷史書講到「虎符」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":233,"term":"甲骨文","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"刻喺龜甲獸骨上嘅商代文字，係已知最早漢字系統。","example_sentence":"講起「甲骨文」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":234,"term":"金文","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"鑄刻喺青銅器上嘅古代文字。","example_sentence":"博物館展出同「金文」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":235,"term":"篆書","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"古代書體，筆畫圓轉，秦代小篆為代表。","example_sentence":"歷史書講到「篆書」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":236,"term":"青銅器","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"以銅錫合金鑄造嘅器物，商周時期係權力象徵。","example_sentence":"講起「青銅器」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":237,"term":"兵馬俑","category":"歷史／古代制度／文物","difficulty":2,"honest_explanation":"秦始皇陵陪葬嘅陶製士兵同馬匹軍陣。","example_sentence":"博物館展出同「兵馬俑」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":238,"term":"唐三彩","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"唐代三色釉陶器，多用黃綠白三色。","example_sentence":"歷史書講到「唐三彩」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":239,"term":"司母戊鼎","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"商代巨型青銅鼎，係已知最重嘅古代青銅器。","example_sentence":"講起「司母戊鼎」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":240,"term":"四羊方尊","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"商代青銅酒器，四角各有一隻羊頭造型。","example_sentence":"博物館展出同「四羊方尊」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":241,"term":"毛公鼎","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"西周青銅鼎，內壁銘文係已知最長青銅器銘文。","example_sentence":"歷史書講到「毛公鼎」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":242,"term":"石鼓文","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"刻喺十個鼓形石上嘅先秦文字。","example_sentence":"講起「石鼓文」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":243,"term":"居延漢簡","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"漢代邊塞出土嘅木簡文書，記錄軍事同日常事務。","example_sentence":"博物館展出同「居延漢簡」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":244,"term":"敦煌遺書","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"敦煌藏經洞發現嘅古代手寫文獻。","example_sentence":"歷史書講到「敦煌遺書」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":245,"term":"永樂大典","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"明代編纂嘅大型類書，規模空前。","example_sentence":"講起「永樂大典」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":246,"term":"四庫全書","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"清代編纂嘅大型叢書，分經史子集四部。","example_sentence":"博物館展出同「四庫全書」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":247,"term":"漢謨拉比法典","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"古巴比倫刻喺石柱上嘅法典，以以牙還牙聞名。","example_sentence":"歷史書講到「漢謨拉比法典」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":248,"term":"羅塞塔石碑","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"刻有三種文字嘅石碑，幫助破譯古埃及象形文字。","example_sentence":"講起「羅塞塔石碑」，就要追溯返幾百年前嘅制度。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":249,"term":"死海古卷","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"死海附近洞穴發現嘅古代宗教文獻。","example_sentence":"博物館展出同「死海古卷」有關嘅文物，吸引好多人參觀。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":250,"term":"伏尼契手稿","category":"歷史／古代制度／文物","difficulty":3,"honest_explanation":"以未知文字寫成、至今未被破譯嘅神秘手稿。","example_sentence":"歷史書講到「伏尼契手稿」，係理解古代社會嘅關鍵。","speaking_tip":"先講佢出現嘅年代或背景，再講佢當時有咩用途。"},{"id":251,"term":"極光","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"太陽帶電粒子撞擊大氣層，喺極地夜空形成嘅光幕。","example_sentence":"天文台解釋「極光」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":252,"term":"柯伊伯帶","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"海王星軌道外由冰體組成嘅環帶，冥王星位於其中。","example_sentence":"紀錄片拍到「柯伊伯帶」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":253,"term":"奧爾特雲","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"包圍太陽系外圍嘅假想冰體雲，係長周期彗星來源。","example_sentence":"講到「奧爾特雲」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":254,"term":"黑洞","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"引力極強，連光都無法逃逸嘅天體。","example_sentence":"天文台解釋「黑洞」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":255,"term":"中子星","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"大質量恆星坍縮後形成嘅極緻密天體。","example_sentence":"紀錄片拍到「中子星」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":256,"term":"白矮星","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"恆星演化後期留低嘅緻密殘骸，逐漸冷卻。","example_sentence":"講到「白矮星」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":257,"term":"超新星","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"恆星生命末期劇烈爆炸，亮度短時間大增。","example_sentence":"天文台解釋「超新星」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":258,"term":"潮汐鎖定","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"天體自轉周期同公轉周期相同，永遠以同一面對住主星。","example_sentence":"紀錄片拍到「潮汐鎖定」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":259,"term":"喀斯特地貌","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"石灰岩被水溶蝕形成溶洞、石林等地貌。","example_sentence":"講到「喀斯特地貌」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":260,"term":"丹霞地貌","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"紅色砂岩經風化侵蝕形成陡崖同奇峰地貌。","example_sentence":"天文台解釋「丹霞地貌」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":261,"term":"雅丹地貌","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"乾旱地區風蝕形成嘅壟脊同溝槽地貌。","example_sentence":"紀錄片拍到「雅丹地貌」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":262,"term":"峽灣","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"冰川侵蝕山谷後被海水淹沒形成嘅狹長海灣。","example_sentence":"講到「峽灣」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":263,"term":"潟湖","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"沙洲同海岸之間圍成嘅淺水湖泊。","example_sentence":"天文台解釋「潟湖」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":264,"term":"牛軛湖","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"河流改道後，舊河灣同主河分離形成嘅彎月形湖。","example_sentence":"紀錄片拍到「牛軛湖」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":265,"term":"永久凍土","category":"地理／天文／自然現象","difficulty":1,"honest_explanation":"長期處於冰凍狀態嘅土壤，常見於高緯度地區。","example_sentence":"講到「永久凍土」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":266,"term":"事件視界","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"黑洞周圍連光都無法逃出嘅邊界。","example_sentence":"天文台解釋「事件視界」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":267,"term":"引力波","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"大質量天體加速運動產生、喺時空傳播嘅漣漪。","example_sentence":"紀錄片拍到「引力波」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":268,"term":"引力透鏡","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"大質量天體彎曲光線，好似透鏡咁放大背後天體。","example_sentence":"講到「引力透鏡」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":269,"term":"紅移","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"天體遠離觀察者時，光譜向紅端移動嘅現象。","example_sentence":"天文台解釋「紅移」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":270,"term":"暗物質","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"唔發光但有引力作用嘅假想物質，佔宇宙大部分質量。","example_sentence":"紀錄片拍到「暗物質」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":271,"term":"暗能量","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"推動宇宙加速膨脹嘅假想能量形式。","example_sentence":"講到「暗能量」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":272,"term":"宇宙微波背景輻射","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"宇宙大爆炸留低嘅微弱輻射，遍佈全天。","example_sentence":"天文台解釋「宇宙微波背景輻射」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":273,"term":"厄爾尼諾現象","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"太平洋中東部海水異常變暖，影響全球氣候。","example_sentence":"紀錄片拍到「厄爾尼諾現象」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":274,"term":"拉尼娜現象","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"太平洋中東部海水異常變冷，影響全球氣候。","example_sentence":"講到「拉尼娜現象」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":275,"term":"副熱帶高壓","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"副熱帶地區長期存在嘅高壓系統，帶來晴熱天氣。","example_sentence":"天文台解釋「副熱帶高壓」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":276,"term":"焚風","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"氣流越山下降時變暖變乾，形成嘅熱風。","example_sentence":"紀錄片拍到「焚風」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":277,"term":"霧凇","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"霧中水滴喺樹枝等物體上凝結成嘅白色冰晶。","example_sentence":"講到「霧凇」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":278,"term":"雨凇","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"過冷雨滴落地即結冰，形成透明冰層。","example_sentence":"天文台解釋「雨凇」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":279,"term":"海市蜃樓","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"光線折射令遠處景物出現喺空中或海面嘅幻象。","example_sentence":"紀錄片拍到「海市蜃樓」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":280,"term":"佛光","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"陽光照射雲霧時，觀察者影子周圍出現嘅彩色光環。","example_sentence":"講到「佛光」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":281,"term":"乳狀雲","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"雲底垂下一個個袋狀凸起嘅雲，常見於雷暴後。","example_sentence":"天文台解釋「乳狀雲」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":282,"term":"水龍捲","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"發生喺水面上嘅龍捲風，捲起水柱。","example_sentence":"紀錄片拍到「水龍捲」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":283,"term":"塵捲風","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"地面受熱令空氣旋轉捲起塵土嘅小旋風。","example_sentence":"講到「塵捲風」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":284,"term":"沙塵暴","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"強風捲起大量沙塵，令能見度極低嘅天氣。","example_sentence":"天文台解釋「沙塵暴」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":285,"term":"雪崩","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"山坡積雪突然大量滑落嘅災害。","example_sentence":"紀錄片拍到「雪崩」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":286,"term":"泥石流","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"暴雨令泥沙石塊混合成流體沖落山嘅災害。","example_sentence":"講到「泥石流」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":287,"term":"堰塞湖","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"山崩或熔岩堵塞河道形成嘅湖泊。","example_sentence":"天文台解釋「堰塞湖」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":288,"term":"造山運動","category":"地理／天文／自然現象","difficulty":2,"honest_explanation":"地殼受擠壓隆起形成山脈嘅地質過程。","example_sentence":"造山運動形成咗高聳嘅山系。","speaking_tip":"將個詞拆開字面意思嚟講，往往已經解釋到大半。"},{"id":289,"term":"史瓦西半徑","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"天體壓縮到呢個半徑以內就會形成黑洞。","example_sentence":"講到「史瓦西半徑」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":290,"term":"霍金輻射","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"黑洞會緩慢輻射能量，逐漸蒸發嘅理論預測。","example_sentence":"天文台解釋「霍金輻射」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":291,"term":"錢德拉塞卡極限","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"白矮星能承受嘅最大質量，超過就會坍縮。","example_sentence":"紀錄片拍到「錢德拉塞卡極限」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":292,"term":"拉格朗日點","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"兩天體引力平衡，太空船可停留嘅五個位置。","example_sentence":"講到「拉格朗日點」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":293,"term":"希爾球","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"天體引力能主導、束縛衛星嘅範圍。","example_sentence":"天文台解釋「希爾球」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":294,"term":"凱斯勒症候群","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"太空垃圾碰撞產生更多碎片，連鎖失控嘅假設。","example_sentence":"紀錄片拍到「凱斯勒症候群」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":295,"term":"費米氣泡","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"銀河系中心上下伸展嘅兩個巨大高能氣泡結構。","example_sentence":"講到「費米氣泡」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":296,"term":"快速射電暴","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"來自宇宙深處、持續極短嘅強烈射電脈衝。","example_sentence":"天文台解釋「快速射電暴」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":297,"term":"磁星","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"磁場極強嘅中子星，能釋放強烈輻射爆發。","example_sentence":"紀錄片拍到「磁星」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":298,"term":"脈衝星","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"快速自轉嘅中子星，定期發射輻射脈衝。","example_sentence":"講到「脈衝星」，科學家仲有好多未解之謎。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":299,"term":"類星體","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"極遙遠明亮嘅活躍星系核心，由超大質量黑洞驅動。","example_sentence":"天文台解釋「類星體」點形成，叫市民留意天氣變化。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":300,"term":"耀變體","category":"地理／天文／自然現象","difficulty":3,"honest_explanation":"噴流正對地球嘅活躍星系核心，亮度變化劇烈。","example_sentence":"紀錄片拍到「耀變體」嘅畫面，震撼到全場嘩然。","speaking_tip":"先講佢喺邊度或幾時出現，再講點解會發生。"},{"id":301,"term":"松露","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"生長喺地底嘅珍貴真菌，香氣濃郁，價錢昂貴。","example_sentence":"大廚用「松露」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":302,"term":"鵝肝","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"法國菜名貴食材，由填鴨或填鵝嘅肝製成。","example_sentence":"呢間舖頭嘅招牌菜，就係用「鵝肝」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":303,"term":"魚子醬","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"鱘魚卵醃製而成嘅名貴食品。","example_sentence":"第一次食「魚子醬」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":304,"term":"藏紅花","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"由番紅花柱頭製成嘅香料，係世上最貴香料之一。","example_sentence":"大廚用「藏紅花」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":305,"term":"香草莢","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"雲呢拿蘭嘅果莢，用嚟為甜品添香。","example_sentence":"呢間舖頭嘅招牌菜，就係用「香草莢」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":306,"term":"八角","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"星形香料，常用於滷水同五香粉。","example_sentence":"第一次食「八角」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":307,"term":"花椒","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"帶麻味嘅香料，係川菜麻辣來源。","example_sentence":"大廚用「花椒」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":308,"term":"肉桂","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"樹皮製成嘅香料，味道溫暖甜香。","example_sentence":"呢間舖頭嘅招牌菜，就係用「肉桂」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":309,"term":"丁香","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"花蕾製成嘅香料，香氣濃烈，常用於滷水。","example_sentence":"第一次食「丁香」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":310,"term":"豆蔻","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"香料種子，味道辛香，常用於咖喱同甜品。","example_sentence":"大廚用「豆蔻」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":311,"term":"茴香","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"香料，味道似甘草，常用於滷水同麵食。","example_sentence":"呢間舖頭嘅招牌菜，就係用「茴香」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":312,"term":"薑黃","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"黃色香料，係咖喱粉主要成分，有抗氧化作用。","example_sentence":"第一次食「薑黃」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":313,"term":"咖喱葉","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"南亞料理香葉，炒香後香氣獨特。","example_sentence":"大廚用「咖喱葉」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":314,"term":"香茅","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"檸檬香氣嘅草本植物，常用於東南亞料理。","example_sentence":"呢間舖頭嘅招牌菜，就係用「香茅」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":315,"term":"月桂葉","category":"食物／食材／烹飪","difficulty":1,"honest_explanation":"香葉一種，常用於燉肉同湯，煮後通常撈走。","example_sentence":"第一次食「月桂葉」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":316,"term":"羊肚菌","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"表面凹凸似羊肚嘅珍貴食用菌。","example_sentence":"大廚用「羊肚菌」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":317,"term":"松茸","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"生長喺松林嘅珍貴食用菌，香氣獨特。","example_sentence":"呢間舖頭嘅招牌菜，就係用「松茸」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":318,"term":"牛肝菌","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"肉厚味鮮嘅食用菌，雲南菜常見。","example_sentence":"第一次食「牛肝菌」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":319,"term":"雞油菌","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"金黃色食用菌，有杏香，常用於西餐。","example_sentence":"大廚用「雞油菌」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":320,"term":"竹蓀","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"網狀菌裙嘅食用菌，口感爽脆，有菌中皇后之稱。","example_sentence":"呢間舖頭嘅招牌菜，就係用「竹蓀」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":321,"term":"髮菜","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"形似頭髮嘅藻類，粵語諧音發財，賀年菜常見。","example_sentence":"第一次食「髮菜」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":322,"term":"雪蛤","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"雌性林蛙輸卵管製成嘅滋補食材。","example_sentence":"大廚用「雪蛤」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":323,"term":"燕窩","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"金絲燕唾液築成嘅巢，係名貴滋補品。","example_sentence":"呢間舖頭嘅招牌菜，就係用「燕窩」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":324,"term":"花膠","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"魚鰾製成嘅乾貨，富含膠質，宴席名菜。","example_sentence":"第一次食「花膠」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":325,"term":"海參","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"海洋棘皮動物，肉質軟糯，係宴席食材。","example_sentence":"大廚用「海參」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":326,"term":"鮑魚","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"名貴貝類海產，肉質彈牙，宴席常見。","example_sentence":"呢間舖頭嘅招牌菜，就係用「鮑魚」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":327,"term":"瑤柱","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"乾貝，扇貝閉殼肌製成嘅乾貨，味道鮮甜。","example_sentence":"第一次食「瑤柱」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":328,"term":"蠔豉","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"蠔乾製成嘅海味乾貨，賀年菜常見。","example_sentence":"大廚用「蠔豉」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":329,"term":"淡菜","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"青口乾製成嘅海味，味道濃郁。","example_sentence":"呢間舖頭嘅招牌菜，就係用「淡菜」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":330,"term":"牛百葉","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"牛嘅瓣胃，口感爽脆，火鍋同點心常見。","example_sentence":"第一次食「牛百葉」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":331,"term":"金錢肚","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"牛嘅蜂巢胃，形似金錢，點心常見。","example_sentence":"大廚用「金錢肚」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":332,"term":"鳳爪","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"雞腳嘅雅稱，點心豉汁蒸鳳爪主角。","example_sentence":"呢間舖頭嘅招牌菜，就係用「鳳爪」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":333,"term":"乳鴿","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"未換毛嘅幼鴿，肉嫩，燒乳鴿係粵菜名菜。","example_sentence":"第一次食「乳鴿」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":334,"term":"臘味","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"醃製風乾嘅肉類總稱，包括臘腸臘肉。","example_sentence":"大廚用「臘味」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":335,"term":"白切雞","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"原隻雞浸熟斬件，皮爽肉滑，蘸薑蔥食。","example_sentence":"呢間舖頭嘅招牌菜，就係用「白切雞」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":336,"term":"佛跳牆","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"福建名菜，多種山珍海味慢燉而成。","example_sentence":"第一次食「佛跳牆」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":337,"term":"滿漢全席","category":"食物／食材／烹飪","difficulty":2,"honest_explanation":"清代宮廷宴席，集滿族同漢族菜式大成。","example_sentence":"大廚用「滿漢全席」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":338,"term":"東坡肉","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"蘇東坡傳下嘅紅燒五花肉，肥而不膩。","example_sentence":"呢間舖頭嘅招牌菜，就係用「東坡肉」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":339,"term":"臭鱖魚","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"安徽名菜，鱖魚經醃製發酵後聞臭食香。","example_sentence":"第一次食「臭鱖魚」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":340,"term":"螺螄粉","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"廣西柳州米粉，以螺螄湯同酸筍臭香聞名。","example_sentence":"大廚用「螺螄粉」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":341,"term":"納豆","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"日本發酵黃豆，黏絲多、氣味強烈。","example_sentence":"呢間舖頭嘅招牌菜，就係用「納豆」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":342,"term":"瑞典鹽醃鯡魚","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"瑞典發酵鯡魚罐頭，臭味極強聞名世界。","example_sentence":"第一次食「瑞典鹽醃鯡魚」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":343,"term":"冰島發酵鯊魚肉","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"冰島傳統食品，鯊魚肉發酵後氨味濃烈。","example_sentence":"大廚用「冰島發酵鯊魚肉」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":344,"term":"毛蛋","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"孵化中途嘅鴨蛋或雞蛋，東南亞小食。","example_sentence":"呢間舖頭嘅招牌菜，就係用「毛蛋」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":345,"term":"仰望星空派","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"英國康沃爾魚派，魚頭露出派皮向上望。","example_sentence":"第一次食「仰望星空派」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":346,"term":"哈吉斯","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"蘇格蘭傳統菜，羊雜碎同燕麥釀入羊胃煮成。","example_sentence":"大廚用「哈吉斯」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":347,"term":"血腸","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"以動物血同穀物灌入腸衣製成嘅香腸。","example_sentence":"呢間舖頭嘅招牌菜，就係用「血腸」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":348,"term":"河豚","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"肉質鮮美但內臟有劇毒，須由持牌廚師處理。","example_sentence":"第一次食「河豚」，味道比想像中特別。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":349,"term":"見手青","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"雲南野生菌，碰傷後變青色，未煮熟可致幻中毒。","example_sentence":"大廚用「見手青」入饌，成道菜即刻唔同晒。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":350,"term":"冬蟲夏草","category":"食物／食材／烹飪","difficulty":3,"honest_explanation":"真菌寄生蝙蝠蛾幼蟲形成嘅名貴藥材食材。","example_sentence":"呢間舖頭嘅招牌菜，就係用「冬蟲夏草」做主角。","speaking_tip":"先講佢係咩食材或菜式，再講味道同點食法。"},{"id":351,"term":"交響樂","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"由管弦樂團演奏嘅大型多樂章樂曲。","example_sentence":"呢件作品用咗「交響樂」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":352,"term":"協奏曲","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"獨奏樂器同管弦樂團互相呼應嘅樂曲。","example_sentence":"老師介紹「協奏曲」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":353,"term":"奏鳴曲","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"通常三四樂章嘅器樂曲，結構嚴謹。","example_sentence":"講起「奏鳴曲」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":354,"term":"夜曲","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"抒情寧靜、富有夜晚氣氛嘅鋼琴小品。","example_sentence":"呢件作品用咗「夜曲」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":355,"term":"賦格曲","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"多個聲部模仿追逐同一主題嘅複調音樂。","example_sentence":"老師介紹「賦格曲」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":356,"term":"安魂曲","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"為死者祈禱嘅彌撒音樂，氣氛莊嚴哀傷。","example_sentence":"講起「安魂曲」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":357,"term":"歌劇","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"以歌唱為主、結合戲劇同管弦樂嘅舞台藝術。","example_sentence":"呢件作品用咗「歌劇」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":358,"term":"芭蕾舞","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"源自歐洲宮廷嘅舞蹈，講究足尖同優美線條。","example_sentence":"老師介紹「芭蕾舞」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":359,"term":"京劇","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"中國代表性戲曲，唱念做打俱全，臉譜鮮明。","example_sentence":"講起「京劇」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":360,"term":"粵劇","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"廣東地方戲曲，用粵語演唱，係非物質文化遺產。","example_sentence":"呢件作品用咗「粵劇」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":361,"term":"崑曲","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"中國最古老戲曲之一，唱腔婉轉，文辭典雅。","example_sentence":"老師介紹「崑曲」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":362,"term":"悲劇","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"主角因命運或性格缺陷走向毀滅嘅戲劇類型。","example_sentence":"講起「悲劇」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":363,"term":"喜劇","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"以幽默手法引人發笑、結局圓滿嘅戲劇類型。","example_sentence":"呢件作品用咗「喜劇」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":364,"term":"諷刺文學","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"用誇張嘲諷手法揭露社會弊病嘅文學。","example_sentence":"老師介紹「諷刺文學」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":365,"term":"魔幻寫實主義","category":"藝術／音樂／文學／影視術語","difficulty":1,"honest_explanation":"喺寫實敘事中加入魔幻元素嘅文學流派。","example_sentence":"講起「魔幻寫實主義」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":366,"term":"變奏曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"主題不斷變化重複嘅樂曲形式。","example_sentence":"呢件作品用咗「變奏曲」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":367,"term":"狂想曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"形式自由、情感奔放嘅樂曲。","example_sentence":"老師介紹「狂想曲」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":368,"term":"敘事曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"帶有故事性嘅聲樂或器樂曲。","example_sentence":"講起「敘事曲」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":369,"term":"諧謔曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"節奏活潑、帶幽默感嘅樂曲，常為交響樂第三樂章。","example_sentence":"呢件作品用咗「諧謔曲」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":370,"term":"小夜曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"黃昏或夜晚演奏嘅抒情樂曲。","example_sentence":"老師介紹「小夜曲」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":371,"term":"托卡塔","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"鍵盤樂器炫技樂曲，速度快、觸鍵感強。","example_sentence":"講起「托卡塔」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":372,"term":"迴旋曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"主部主題反覆出現、與插部交替嘅樂曲形式。","example_sentence":"呢件作品用咗「迴旋曲」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":373,"term":"幻想曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"形式自由、富想像力嘅樂曲。","example_sentence":"老師介紹「幻想曲」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":374,"term":"即興曲","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"即興演奏風格嘅抒情鋼琴小品。","example_sentence":"講起「即興曲」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":375,"term":"無言歌","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"無歌詞但旋律似歌唱嘅鋼琴小品。","example_sentence":"呢件作品用咗「無言歌」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":376,"term":"意識流","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"文學手法，直接呈現人物內心思緒流動。","example_sentence":"老師介紹「意識流」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":377,"term":"內心獨白","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"人物內心想法嘅直接敘述，唔經對話講出。","example_sentence":"講起「內心獨白」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":378,"term":"倒敘","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"先講結局或後來事件，再回頭敘述經過。","example_sentence":"呢件作品用咗「倒敘」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":379,"term":"插敘","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"敘事中插入一段回憶或補充情節。","example_sentence":"老師介紹「插敘」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":380,"term":"伏筆","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"預先埋下線索，後文先揭曉呼應。","example_sentence":"講起「伏筆」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":381,"term":"象徵主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"用象徵意象表達抽象情感嘅文藝流派。","example_sentence":"呢件作品用咗「象徵主義」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":382,"term":"印象主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"捕捉光影同瞬間印象嘅繪畫流派。","example_sentence":"老師介紹「印象主義」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":383,"term":"表現主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"誇張扭曲形式表達內心情感嘅藝術流派。","example_sentence":"講起「表現主義」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":384,"term":"超現實主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"表現夢境同潛意識、邏輯跳躍嘅藝術流派。","example_sentence":"呢件作品用咗「超現實主義」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":385,"term":"達達主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"反傳統反理性、用荒誕手法創作嘅藝術運動。","example_sentence":"老師介紹「達達主義」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":386,"term":"立體主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"將物件分解成幾何形體多角度呈現嘅繪畫流派。","example_sentence":"講起「立體主義」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":387,"term":"野獸派","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"用強烈鮮豔色彩、粗獷筆觸嘅繪畫流派。","example_sentence":"呢件作品用咗「野獸派」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":388,"term":"抽象表現主義","category":"藝術／音樂／文學／影視術語","difficulty":2,"honest_explanation":"以抽象形式同自發動作表達情感嘅繪畫流派。","example_sentence":"老師介紹「抽象表現主義」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":389,"term":"十二音技法","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"用齊十二個音高、避免重複嘅作曲方法。","example_sentence":"講起「十二音技法」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":390,"term":"序列音樂","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"將音高節奏等元素按序列組織嘅現代音樂。","example_sentence":"呢件作品用咗「序列音樂」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":391,"term":"具體音樂","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"錄製現實聲音再加工拼貼而成嘅音樂。","example_sentence":"老師介紹「具體音樂」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":392,"term":"瞪鞋搖滾","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"結他音牆濃厚、人聲朦朧嘅另類搖滾風格。","example_sentence":"講起「瞪鞋搖滾」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":393,"term":"蒸汽波","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"取樣八九十年代流行文化、帶懷舊諷刺嘅網絡音樂美學。","example_sentence":"呢件作品用咗「蒸汽波」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":394,"term":"故障音樂","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"故意利用數碼錯誤同雜音創作嘅音樂。","example_sentence":"老師介紹「故障音樂」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":395,"term":"偶然音樂","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"演奏結果部分由隨機或演奏者即場決定嘅音樂。","example_sentence":"講起「偶然音樂」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":396,"term":"預置鋼琴","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"喺琴弦間放入物件改變音色嘅鋼琴演奏法。","example_sentence":"呢件作品用咗「預置鋼琴」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":397,"term":"第四面牆","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"舞台同觀眾之間嘅假想牆，打破即直接同觀眾互動。","example_sentence":"老師介紹「第四面牆」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":398,"term":"麥高芬","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"推動劇情但本身唔重要嘅物件或目標。","example_sentence":"講起「麥高芬」，就要講返佢嘅歷史背景。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":399,"term":"紅鯡魚","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"故意誤導觀眾、轉移注意力嘅假線索。","example_sentence":"呢件作品用咗「紅鯡魚」嘅手法，睇落好有層次。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":400,"term":"契訶夫之槍","category":"藝術／音樂／文學／影視術語","difficulty":3,"honest_explanation":"劇情入面出現嘅元素，後來必須派上用場。","example_sentence":"老師介紹「契訶夫之槍」，叫我哋留意創作者點表達。","speaking_tip":"先講佢屬於邊種藝術形式，再講一個代表例子。"},{"id":401,"term":"太平清醮","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"長洲傳統節慶，有飄色巡遊同搶包山。","example_sentence":"去到嗰度先知，原來「太平清醮」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":402,"term":"搶包山","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"長洲太平清醮活動，參賽者爬包山搶平安包。","example_sentence":"婆婆講起「搶包山」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":403,"term":"舞火龍","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"大坑中秋傳統，舞動插滿香火嘅火龍巡遊。","example_sentence":"每年呢個時候，唔少人都會去感受「舞火龍」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":404,"term":"盂蘭勝會","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"農曆七月超渡亡魂嘅傳統法會同戲棚活動。","example_sentence":"去到嗰度先知，原來「盂蘭勝會」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":405,"term":"天后誕","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"農曆三月廿三慶祝海神天后誕辰嘅節日。","example_sentence":"婆婆講起「天后誕」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":406,"term":"車公誕","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"農曆正月初二到車公廟參拜轉運嘅習俗。","example_sentence":"每年呢個時候，唔少人都會去感受「車公誕」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":407,"term":"觀音借庫","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"農曆正月廿六向觀音借庫求財運嘅習俗。","example_sentence":"去到嗰度先知，原來「觀音借庫」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":408,"term":"打小人","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"驚蟄前後以鞋拍打紙人，驅趕小人嘅民間習俗。","example_sentence":"婆婆講起「打小人」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":409,"term":"圍村","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"新界原居民村落，傳統以圍牆防禦。","example_sentence":"每年呢個時候，唔少人都會去感受「圍村」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":410,"term":"祠堂","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"宗族供奉祖先、舉行祭祀同聚會嘅建築。","example_sentence":"去到嗰度先知，原來「祠堂」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":411,"term":"盆菜","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"新界圍村宴席，多種食材層層疊喺大盆同食。","example_sentence":"婆婆講起「盆菜」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":412,"term":"點心紙","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"茶樓客人喺紙上勾選點心嘅落單紙。","example_sentence":"每年呢個時候，唔少人都會去感受「點心紙」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":413,"term":"搭枱","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"茶餐廳或酒樓同陌生人同枱用餐。","example_sentence":"去到嗰度先知，原來「搭枱」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":414,"term":"飛沙走奶","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"茶餐廳術語，奶茶唔加糖唔加奶，即齋茶。","example_sentence":"婆婆講起「飛沙走奶」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":415,"term":"茶走","category":"香港／粵語／本地文化","difficulty":1,"honest_explanation":"茶餐廳術語，奶茶以煉奶代替糖同淡奶。","example_sentence":"每年呢個時候，唔少人都會去感受「茶走」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":416,"term":"靚仔","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳術語，指白飯。","example_sentence":"去到嗰度先知，原來「靚仔」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":417,"term":"靚女","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳術語，指白粥。","example_sentence":"婆婆講起「靚女」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":418,"term":"走青","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳術語，指食物唔加蔥。","example_sentence":"每年呢個時候，唔少人都會去感受「走青」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":419,"term":"加底","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳術語，指麵或飯加大份量。","example_sentence":"去到嗰度先知，原來「加底」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":420,"term":"孖腸","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳術語，指加兩條腸仔。","example_sentence":"婆婆講起「孖腸」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":421,"term":"散叫","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳術語，唔跟餐、單點食物。","example_sentence":"每年呢個時候，唔少人都會去感受「散叫」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":422,"term":"例湯","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"茶餐廳跟餐附送嘅是日中式湯。","example_sentence":"去到嗰度先知，原來「例湯」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":423,"term":"羅宋湯","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"港式西餐紅菜頭蔬菜湯，源自俄式湯品改良。","example_sentence":"婆婆講起「羅宋湯」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":424,"term":"瑞士雞翼","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"港式滷水雞翼，甜鹹入味，名字同瑞士無關。","example_sentence":"每年呢個時候，唔少人都會去感受「瑞士雞翼」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":425,"term":"星洲炒米","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"港式炒米粉，加咖喱粉同蝦仁叉燒，源自新加坡風味。","example_sentence":"去到嗰度先知，原來「星洲炒米」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":426,"term":"福建炒飯","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"港式炒飯，飯底炒好再淋上芡汁配料。","example_sentence":"婆婆講起「福建炒飯」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":427,"term":"干炒牛河","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"港式炒河粉，牛肉芽菜韭黃大火乾炒，講究鑊氣。","example_sentence":"每年呢個時候，唔少人都會去感受「干炒牛河」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":428,"term":"放飛機","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"粵語俗語，指約好但無故缺席，爽約。","example_sentence":"去到嗰度先知，原來「放飛機」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":429,"term":"食檸檬","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"粵語俗語，指被拒絕或碰釘。","example_sentence":"婆婆講起「食檸檬」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":430,"term":"食花生","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"粵語俗語，指袖手旁觀睇熱鬧。","example_sentence":"每年呢個時候，唔少人都會去感受「食花生」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":431,"term":"派利是","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"新年或喜慶時派紅包畀後輩或員工。","example_sentence":"去到嗰度先知，原來「派利是」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":432,"term":"年宵市場","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"農曆新年前售賣年貨同花卉嘅市集。","example_sentence":"婆婆講起「年宵市場」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":433,"term":"許願樹","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"大埔林村大樹，市民拋寶牒許願。","example_sentence":"每年呢個時候，唔少人都會去感受「許願樹」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":434,"term":"寶牒","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"許願用嘅紙牒，繫上橙拋上許願樹。","example_sentence":"去到嗰度先知，原來「寶牒」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":435,"term":"舞麒麟","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"客家傳統表演，舞動麒麟驅邪納福。","example_sentence":"婆婆講起「舞麒麟」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":436,"term":"摸獅頭","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"舞獅時摸獅頭求好運嘅習俗。","example_sentence":"每年呢個時候，唔少人都會去感受「摸獅頭」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":437,"term":"街市","category":"香港／粵語／本地文化","difficulty":2,"honest_explanation":"售賣鮮活食品同日用品嘅傳統市場。","example_sentence":"去到嗰度先知，原來「街市」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":438,"term":"排檔","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"街邊持牌熟食或零售攤檔，香港特色。","example_sentence":"婆婆講起「排檔」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":439,"term":"圍頭話","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"新界圍頭原居民講嘅粵語方言。","example_sentence":"每年呢個時候，唔少人都會去感受「圍頭話」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":440,"term":"蜑家話","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"水上居民蜑家人講嘅粵語方言。","example_sentence":"去到嗰度先知，原來「蜑家話」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":441,"term":"水上人","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"傳統以船為家、靠捕魚維生嘅居民。","example_sentence":"婆婆講起「水上人」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":442,"term":"避風塘","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"供船隻躲避颱風嘅海灣，銅鑼灣避風塘最出名。","example_sentence":"每年呢個時候，唔少人都會去感受「避風塘」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":443,"term":"鹽田","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"引海水曬製食鹽嘅田地，香港昔日有鹽業。","example_sentence":"去到嗰度先知，原來「鹽田」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":444,"term":"蠔排","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"海上養蠔用嘅浮排，流浮山一帶常見。","example_sentence":"婆婆講起「蠔排」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":445,"term":"轉口港","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"貨物經本地轉運往其他地方嘅港口。","example_sentence":"每年呢個時候，唔少人都會去感受「轉口港」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":446,"term":"自由港","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"貨物進出免關稅嘅港口，香港係典型例子。","example_sentence":"去到嗰度先知，原來「自由港」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":447,"term":"洋行","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"昔日外資貿易公司，香港開埠初期主導貿易。","example_sentence":"婆婆講起「洋行」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":448,"term":"買辦","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"昔日外資商行聘用嘅華人經理人，負責本地業務。","example_sentence":"每年呢個時候，唔少人都會去感受「買辦」嘅氣氛。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":449,"term":"大班","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"昔日洋行最高負責人嘅稱呼。","example_sentence":"去到嗰度先知，原來「大班」係香港獨有嘅文化。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":450,"term":"香江","category":"香港／粵語／本地文化","difficulty":3,"honest_explanation":"香港別稱，傳說與昔日香木轉運出口有關。","example_sentence":"婆婆講起「香江」，成段香港歷史即刻活現眼前。","speaking_tip":"先講佢喺香港邊度或幾時見到，再講背後習俗。"},{"id":451,"term":"摩爾定律","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"集成電路晶體管數量約每兩年翻倍嘅預測。","example_sentence":"新聞報道「摩爾定律」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":452,"term":"漢隆剃刀","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"能用愚蠢或疏忽解釋嘅事，唔好歸咎於惡意。","example_sentence":"講起「漢隆剃刀」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":453,"term":"希欽斯剃刀","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"無證據提出嘅主張，可以無證據駁回。","example_sentence":"科技公司介紹「希欽斯剃刀」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":454,"term":"羅素茶壺","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"思想實驗：無法證偽唔代表主張成立，舉證責任在主張者。","example_sentence":"新聞報道「羅素茶壺」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":455,"term":"飛天麵條神教","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"諷刺宗教特權嘅戲仿宗教，信奉飛天麵條怪。","example_sentence":"講起「飛天麵條神教」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":456,"term":"達爾文獎","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"諷刺獎項，頒畀因愚蠢行為令自己死亡或絕育嘅人。","example_sentence":"科技公司介紹「達爾文獎」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":457,"term":"搞笑諾貝爾獎","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"表揚先令人發笑、再令人思考嘅研究。","example_sentence":"新聞報道「搞笑諾貝爾獎」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":458,"term":"金酸莓獎","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"表揚年度最差電影同演出嘅諷刺獎項。","example_sentence":"講起「金酸莓獎」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":459,"term":"史翠珊效應","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"試圖封殺資訊，反而令更多人知道。","example_sentence":"科技公司介紹「史翠珊效應」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":460,"term":"模因","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"喺網絡上被模仿傳播嘅圖片、影片或概念。","example_sentence":"新聞報道「模因」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":461,"term":"病毒式傳播","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"內容喺網絡上以幾何級數快速擴散。","example_sentence":"講起「病毒式傳播」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":462,"term":"演算法","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"解決問題或處理數據嘅明確步驟規則。","example_sentence":"科技公司介紹「演算法」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":463,"term":"大數據","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"規模極大、種類繁多嘅數據集合同分析技術。","example_sentence":"新聞報道「大數據」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":464,"term":"雲端運算","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"經網絡使用遠端伺服器嘅運算同儲存服務。","example_sentence":"講起「雲端運算」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":465,"term":"物聯網","category":"世界奇聞／專有名詞／科技網絡","difficulty":1,"honest_explanation":"日常物件連接網絡，互相傳送數據嘅系統。","example_sentence":"科技公司介紹「物聯網」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":466,"term":"區塊鏈","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"以區塊鏈式記錄交易、難以篡改嘅分散式帳本。","example_sentence":"新聞報道「區塊鏈」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":467,"term":"加密貨幣","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"以密碼學保障、去中心化嘅數碼貨幣。","example_sentence":"講起「加密貨幣」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":468,"term":"非同質化代幣","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"代表獨一無二數碼資產所有權嘅代幣。","example_sentence":"科技公司介紹「非同質化代幣」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":469,"term":"元宇宙","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"融合虛擬實境同社交嘅沉浸式數碼世界概念。","example_sentence":"新聞報道「元宇宙」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":470,"term":"虛擬實境","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"用頭戴裝置進入完全虛擬環境嘅技術。","example_sentence":"講起「虛擬實境」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":471,"term":"擴增實境","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"將虛擬影像疊加喺真實世界畫面嘅技術。","example_sentence":"科技公司介紹「擴增實境」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":472,"term":"混合實境","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"虛擬物件同真實環境實時互動嘅技術。","example_sentence":"新聞報道「混合實境」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":473,"term":"數位孿生","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"實體物件或系統嘅數碼複製品，用作監測模擬。","example_sentence":"講起「數位孿生」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":474,"term":"邊緣運算","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"喺數據來源附近處理運算，減少延遲。","example_sentence":"科技公司介紹「邊緣運算」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":475,"term":"量子運算","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"利用量子力學原理進行運算嘅新一代計算方式。","example_sentence":"新聞報道「量子運算」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":476,"term":"神經網絡","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"模仿腦神經元連接嘅機器學習模型。","example_sentence":"講起「神經網絡」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":477,"term":"深度學習","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"用多層神經網絡從大量數據學習嘅方法。","example_sentence":"科技公司介紹「深度學習」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":478,"term":"機器學習","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"令電腦從數據中學習規律、唔使逐條編程嘅技術。","example_sentence":"新聞報道「機器學習」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":479,"term":"自然語言處理","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"令電腦理解同生成人類語言嘅技術。","example_sentence":"講起「自然語言處理」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":480,"term":"電腦視覺","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"令電腦從影像中辨認同理解內容嘅技術。","example_sentence":"科技公司介紹「電腦視覺」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":481,"term":"生成式人工智慧","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"能生成文字、圖像、音樂等內容嘅人工智慧。","example_sentence":"新聞報道「生成式人工智慧」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":482,"term":"大型語言模型","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"以海量文本訓練、能理解生成語言嘅模型。","example_sentence":"講起「大型語言模型」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":483,"term":"提示工程","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"設計輸入指令，引導人工智慧產生理想輸出。","example_sentence":"科技公司介紹「提示工程」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":484,"term":"人工智慧幻覺","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"人工智慧自信地生成錯誤或虛構資訊。","example_sentence":"新聞報道「人工智慧幻覺」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":485,"term":"對齊問題","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"確保人工智慧目標同人類價值一致嘅研究問題。","example_sentence":"講起「對齊問題」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":486,"term":"圖靈測試","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"判斷機器智能能否模仿人類對話到無法分辨嘅測試。","example_sentence":"科技公司介紹「圖靈測試」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":487,"term":"中文房間","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"思想實驗，質疑電腦處理符號是否等於真正理解。","example_sentence":"新聞報道「中文房間」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":488,"term":"哲學殭屍","category":"世界奇聞／專有名詞／科技網絡","difficulty":2,"honest_explanation":"行為同人類一樣但無意識體驗嘅假想存在。","example_sentence":"講起「哲學殭屍」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":489,"term":"安提基特拉機械","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"古希臘青銅裝置，被視為最早嘅類比計算機。","example_sentence":"科技公司介紹「安提基特拉機械」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":490,"term":"內布拉星象盤","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"青銅時代星象盤，描繪太陽月亮同星群。","example_sentence":"新聞報道「內布拉星象盤」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":491,"term":"巴格達電池","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"古代陶罐裝置，被猜測可能係早期電池。","example_sentence":"講起「巴格達電池」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":492,"term":"皮里雷斯地圖","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"十六世紀地圖，描繪南美洲同疑似南極海岸。","example_sentence":"科技公司介紹「皮里雷斯地圖」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":493,"term":"納斯卡線條","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"秘魯沙漠上嘅巨大地畫，圖案要高空先睇得清。","example_sentence":"新聞報道「納斯卡線條」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":494,"term":"巨石陣","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"英國史前巨石圈遺跡，用途同天文曆法有關。","example_sentence":"講起「巨石陣」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":495,"term":"摩艾石像","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"復活節島上嘅巨型人頭石像。","example_sentence":"科技公司介紹「摩艾石像」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":496,"term":"百慕達三角","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"大西洋海域，傳說多艘船隻飛機神秘失蹤。","example_sentence":"新聞報道「百慕達三角」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":497,"term":"羅斯威爾事件","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"一九四七年美國疑似飛碟墜毀嘅著名傳聞。","example_sentence":"講起「羅斯威爾事件」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":498,"term":"通古斯大爆炸","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"一九零八年西伯利亞上空嘅巨大爆炸，疑為天體空爆。","example_sentence":"科技公司介紹「通古斯大爆炸」，話會改變我哋生活方式。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":499,"term":"車里雅賓斯克隕石事件","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"二零一三年隕石喺俄羅斯上空爆炸，衝擊波傷及多人。","example_sentence":"新聞報道「車里雅賓斯克隕石事件」，引起網民熱烈討論。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"},{"id":500,"term":"Wow訊號","category":"世界奇聞／專有名詞／科技網絡","difficulty":3,"honest_explanation":"一九七七年接收到嘅強烈窄頻無線電訊號，來源至今未明。","example_sentence":"講起「Wow訊號」，至今仍然有好多未解之謎。","speaking_tip":"先講佢係咩事或技術，再講點解咁多人討論。"}];
+</script>
+
+<script>
+"use strict";
+const GAME_VERSION = "v2026.12.12-1";
+const PEER_PREFIX = "9bitupper-hk-";
+const ROLE_META = {
+  thinker:{ name:"諗樣", color:"var(--thinker)", desc:"你負責聽晒所有人講，再估邊個係老實人。可以盤問，唔好咁易畀人呃！" },
+  honest:{ name:"老實人", color:"var(--honest)", desc:"你知真解釋！用自己說話自然講出嚟，唔好似讀稿，令諗樣信你。" },
+  bluffer:{ name:"9噏er", color:"var(--bluffer)", desc:"你唔知真意思，要作一個似真嘅解釋加例句，呃諗樣估你係老實人！" }
+};
+const PHASE_META = {
+  lobby:"等朋友入房", role:"睇你嘅角色", prep:"準備時間", speak:"逐個發言",
+  interrogate:"諗樣盤問", vote:"投最似真", guess:"諗樣估人", reveal:"開估！",
+  scoreboard:"分數榜", final:"最終結果"
+};
+function faceSVG(role){
+  const c = role==="thinker" ? "#ffd23f" : role==="honest" ? "#3dff8e" : "#ff4fa3";
+  const extra = role==="thinker"
+    ? '<rect x="18" y="10" width="44" height="10" fill="#8a5a12"/><rect x="26" y="0" width="28" height="14" fill="#b97a1a"/><circle cx="62" cy="52" r="11" fill="none" stroke="#2ee6e6" stroke-width="5"/><rect x="68" y="60" width="6" height="14" fill="#2ee6e6" transform="rotate(-35 71 67)"/>'
+    : role==="honest"
+    ? '<ellipse cx="40" cy="8" rx="17" ry="6" fill="none" stroke="#fff7e6" stroke-width="5"/><rect x="24" y="62" width="32" height="16" fill="#fff7e6"/><rect x="38" y="62" width="4" height="16" fill="#159a4e"/>'
+    : '<path d="M58 30 q22 -14 20 4 q-1 14 -18 10" fill="#a259ff"/><circle cx="72" cy="22" r="6" fill="#2ee6e6"/><circle cx="82" cy="12" r="4" fill="#ffd23f"/>';
+  const mouth = role==="bluffer"
+    ? '<ellipse cx="40" cy="54" rx="13" ry="9" fill="#5b1030"/><rect x="29" y="47" width="22" height="5" fill="#fff"/>'
+    : role==="thinker"
+    ? '<path d="M30 58 q10 -6 20 0" stroke="#5b3a05" stroke-width="5" fill="none" stroke-linecap="round"/>'
+    : '<path d="M29 53 q11 9 22 0" stroke="#06351a" stroke-width="5" fill="none" stroke-linecap="round"/>';
+  return '<svg viewBox="0 0 84 84" aria-hidden="true"><rect x="12" y="16" width="56" height="56" rx="10" fill="'+c+'"/>'
+    + '<rect x="24" y="34" width="9" height="12" fill="#241040"/><rect x="47" y="34" width="9" height="12" fill="#241040"/>'
+    + mouth + extra + '</svg>';
+}
+document.getElementById("home-faces").innerHTML =
+  ["thinker","honest","bluffer"].map(r =>
+    '<div class="face">'+faceSVG(r)+'<div class="flabel" style="color:'+ROLE_META[r].color+'">'+ROLE_META[r].name+'</div></div>').join("");
+document.getElementById("ver-label").textContent = "9-bit-upper · 版本 " + GAME_VERSION + " · 詞庫 " + WORD_BANK.length + " 詞";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("on"), 2600);
+}
+/* tiny bleeps */
+let audioCtx = null, muted = localStorage.getItem("9bu_muted")==="1";
+function beep(freq, dur){
+  if (muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "square"; o.frequency.value = freq || 660;
+    g.gain.setValueAtTime(.06, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + (dur||.12));
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + (dur||.12));
+  }catch(e){}
+}
+function buzz(){ try{ if (navigator.vibrate) navigator.vibrate(60); }catch(e){} }
+function syncMute(){ $("btn-mute").textContent = muted ? "🔇" : "🔊"; }
+$("btn-mute").onclick = () => { muted = !muted; localStorage.setItem("9bu_muted", muted?"1":"0"); syncMute(); beep(880,.08); };
+syncMute();
+$("btn-how").onclick = $("btn-how2").onclick = () => $("modal-how").classList.add("on");
+$("btn-how-close").onclick = () => $("modal-how").classList.remove("on");
+$("modal-how").addEventListener("click", e => { if (e.target === $("modal-how")) $("modal-how").classList.remove("on"); });
+
+/* ---------- client state ---------- */
+const S = {
+  peer:null, conn:null, isHost:false, code:"", myId:null, myName:"",
+  pub:null, priv:null, lastPhase:null, clockOffset:0,
+  reconnectAttempts:0, reconnectTimer:null, noReconnect:false, heartbeat:null, lastHostMsg:0,
+  localVote:undefined, guessMain:null, guessDuk:[], secretShown:false
+};
+/* ---------- host state ---------- */
+const H = {
+  players:[], kickedNames:new Set(), conns:{}, nextId:1,
+  settings:{ rounds:5, speakSec:30, difficulty:"all", duk:true },
+  game:null, timer:null
+};
+function show(screen){
+  ["home","lobby","game"].forEach(s => $("scr-"+s).classList.toggle("on", s===screen));
+}
+function myName(){
+  const n = $("inp-name").value.trim().slice(0,12);
+  if (!n){ toast("入咗你個名先啦"); $("inp-name").focus(); return null; }
+  localStorage.setItem("9bu_name", n); return n;
+}
+$("inp-name").value = localStorage.getItem("9bu_name") || "";
+function makeCode(){
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let c = "";
+  for (let i=0;i<5;i++) c += chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function cleanupPeer(){
+  S.noReconnect = true;
+  if (S.heartbeat) clearInterval(S.heartbeat);
+  if (S.reconnectTimer) clearTimeout(S.reconnectTimer);
+  if (H.timer) clearTimeout(H.timer);
+  try{ if (S.conn) S.conn.close(); }catch(e){}
+  Object.values(H.conns).forEach(c => { try{ c.close(); }catch(e){} });
+  try{ if (S.peer) S.peer.destroy(); }catch(e){}
+  S.peer = S.conn = null; H.conns = {};
+}
+function leaveToHome(msg){
+  cleanupPeer();
+  S.isHost = false; S.pub = S.priv = null; S.myId = null; H.game = null; H.players = [];
+  show("home"); $("home-status").textContent = msg || "";
+  if (msg) toast(msg);
+}
+</script>
+
+<script>
+"use strict";
+/* ================= HOST ================= */
+function hostPlayer(){ return H.players.find(p => p.isHost); }
+function createRoom(){
+  const name = myName(); if (!name) return;
+  if (typeof Peer === "undefined"){ toast("載入唔到連線工具，check 網絡再試"); return; }
+  cleanupPeer(); S.noReconnect = false;
+  S.isHost = true; S.myName = name; S.code = makeCode();
+  H.players = [{ id:"p1", name, ready:true, online:true, score:0, isHost:true, usedKnow:false }];
+  H.nextId = 2; H.kickedNames = new Set(); H.game = null;
+  S.myId = "p1";
+  $("home-status").textContent = "開房中…";
+  const peer = new Peer(PEER_PREFIX + S.code, { debug:0 });
+  S.peer = peer;
+  peer.on("open", () => { $("home-status").textContent = ""; show("lobby"); broadcast(); });
+  peer.on("connection", conn => hostAccept(conn));
+  peer.on("error", err => {
+    if (err && err.type === "unavailable-id"){ S.code = makeCode(); createRoomRetry(); }
+    else toast("連線出問題：" + (err && err.type || "未知"));
+  });
+  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+  startHeartbeat();
+}
+function createRoomRetry(){
+  try{ S.peer.destroy(); }catch(e){}
+  const peer = new Peer(PEER_PREFIX + S.code, { debug:0 }); S.peer = peer;
+  peer.on("open", () => { show("lobby"); broadcast(); });
+  peer.on("connection", conn => hostAccept(conn));
+  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+}
+function hostAccept(conn){
+  let playerId = null, gone = false;
+  conn.on("data", msg => {
+    if (!msg || typeof msg !== "object") return;
+    if (msg.t === "hello"){
+      const name = String(msg.name||"").trim().slice(0,12);
+      const reject = text => { try{ conn.send({t:"error", msg:text}); }catch(e){} setTimeout(()=>{try{conn.close();}catch(e){}},300); };
+      if (msg.version !== GAME_VERSION)
+        return reject("版本唔同（你：" + (msg.version||"舊版") + "，房主：" + GAME_VERSION + "），重新整理頁面攞最新版再入啦 🔄");
+      if (!name) return reject("入咗你個名先啦");
+      if (H.kickedNames.has(name.toLowerCase())) return reject("你已被房主請離呢間房");
+      const existing = H.players.find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (existing && existing.online) return reject("間房已經有個「" + name + "」，換個名再入啦");
+      if (existing){ /* reconnect: restore seat */
+        playerId = existing.id; existing.online = true;
+        H.conns[playerId] = conn;
+        conn.send({ t:"welcome", id:playerId, code:S.code });
+        toast(name + " 返嚟啦");
+        broadcast(); return;
+      }
+      if (H.game) return reject("遊戲已經開始咗，等下一局啦");
+      if (H.players.length >= 9) return reject("間房滿咗（最多 9 人）");
+      playerId = "p" + (H.nextId++);
+      H.players.push({ id:playerId, name, ready:false, online:true, score:0, isHost:false, usedKnow:false });
+      H.conns[playerId] = conn;
+      conn.send({ t:"welcome", id:playerId, code:S.code });
+      beep(740,.09); broadcast(); return;
+    }
+    if (!playerId) return;
+    hostHandle(playerId, msg);
+  });
+  const onGone = () => {
+    if (gone || !playerId) return; gone = true;
+    const wasCurrent = H.conns[playerId] === conn;
+    if (wasCurrent) delete H.conns[playerId];
+    const p = H.players.find(x => x.id === playerId);
+    if (wasCurrent && p && p.online){ p.online = false; toast(p.name + " 斷咗線"); broadcast(); }
+  };
+  conn.on("close", onGone); conn.on("error", onGone);
+}
+function publicState(){
+  const g = H.game;
+  const pub = {
+    code:S.code, settings:H.settings,
+    players:H.players.map(p => ({ id:p.id, name:p.name, ready:p.ready, online:p.online,
+      score:p.score, isHost:p.isHost, usedKnow:p.usedKnow })),
+    phase: g ? g.phase : "lobby",
+    round: g ? g.round : 0, totalRounds: H.settings.rounds,
+    thinkerId: g ? g.thinkerId : null,
+    term: g && g.phase !== "role" && g.term
+      ? { term:g.term.term, category:g.term.category, difficulty:g.term.difficulty } : null,
+    speakOrder: g ? g.speakOrder : [],
+    currentSpeakerId: g && g.phase === "speak" ? g.speakOrder[g.speakIdx] : null,
+    phaseEndsAt: g ? g.phaseEndsAt : null, serverNow: Date.now(),
+    announcement: g ? g.announcement : "",
+    roleReadyIds: g ? Array.from(g.roleReady) : [],
+    votedIds: g ? Object.keys(g.votes) : [],
+    guessSubmitted: !!(g && g.guess),
+    reveal: null
+  };
+  if (g && (g.phase === "reveal" || g.phase === "scoreboard" || g.phase === "final")){
+    pub.reveal = {
+      roles:g.roles, honestId:g.honestId, guess:g.guess, votes:g.votes,
+      deltas:g.deltas, correct:g.correct, mostConvincing:g.mostConvincing,
+      term:{ term:g.term.term, category:g.term.category, difficulty:g.term.difficulty,
+        honest_explanation:g.term.honest_explanation, example_sentence:g.term.example_sentence }
+    };
+  }
+  return pub;
+}
+function privateFor(playerId){
+  const g = H.game;
+  if (!g) return { role:null };
+  const role = g.roles[playerId] || null;
+  const priv = { role, myVote: g.votes.hasOwnProperty(playerId) ? g.votes[playerId] : undefined,
+    roleReady: g.roleReady.has(playerId) };
+  if (role === "honest" && g.phase !== "role" && g.term){
+    priv.secret = { honest_explanation:g.term.honest_explanation,
+      example_sentence:g.term.example_sentence, speaking_tip:g.term.speaking_tip };
+  }
+  return priv;
+}
+function broadcast(){
+  const pub = publicState();
+  H.players.forEach(p => {
+    if (p.isHost) return;
+    const conn = H.conns[p.id];
+    if (conn && p.online){
+      try{ conn.send({ t:"state", pub, priv:privateFor(p.id), version:GAME_VERSION }); }catch(e){}
+    }
+  });
+  S.pub = pub; S.priv = privateFor(S.myId); S.clockOffset = 0;
+  render();
+}
+function sendToastTo(playerId, msg){
+  const conn = H.conns[playerId];
+  if (conn) try{ conn.send({ t:"toast", msg }); }catch(e){}
+}
+function setPhase(phase, seconds, onTimeout){
+  const g = H.game; g.phase = phase;
+  g.phaseEndsAt = seconds ? Date.now() + seconds*1000 : null;
+  if (H.timer) clearTimeout(H.timer);
+  if (seconds && onTimeout) H.timer = setTimeout(onTimeout, seconds*1000);
+  broadcast();
+}
+function startMatch(){
+  H.players = H.players.filter(p => p.online || p.isHost);
+  H.players.forEach(p => { p.score = 0; p.usedKnow = false; });
+  H.game = { round:0, usedTermIds:new Set(), prevHonestId:null, phase:"role",
+    roles:{}, votes:{}, roleReady:new Set(), announcement:"", guess:null };
+  nextRound();
+}
+function nextRound(){
+  const g = H.game;
+  g.round++;
+  const a = assignRoles(H.players, g.round, g.prevHonestId);
+  g.thinkerId = a.thinkerId; g.honestId = a.honestId; g.roles = a.roles;
+  g.prevHonestId = a.honestId;
+  g.term = drawTerm(WORD_BANK, g.usedTermIds, H.settings.difficulty);
+  if (g.term) g.usedTermIds.add(g.term.id);
+  g.speakOrder = shuffle(H.players.filter(p => p.id !== g.thinkerId).map(p => p.id));
+  g.speakIdx = 0; g.votes = {}; g.guess = null; g.roleReady = new Set();
+  g.deltas = null; g.announcement = "";
+  setPhase("role", null, null);
+}
+function redrawTerm(announce){
+  const g = H.game;
+  const t = drawTerm(WORD_BANK, g.usedTermIds, H.settings.difficulty);
+  if (!t){ toast("詞庫用晒啦"); return false; }
+  g.term = t; g.usedTermIds.add(t.id);
+  g.announcement = announce || "";
+  setPhase("prep", 20, startSpeaking);
+  return true;
+}
+function startSpeaking(){
+  const g = H.game; g.speakIdx = 0; g.announcement = "";
+  setPhase("speak", H.settings.speakSec, advanceSpeaker);
+}
+function advanceSpeaker(){
+  const g = H.game;
+  g.speakIdx++;
+  if (g.speakIdx >= g.speakOrder.length){
+    setPhase("interrogate", 60, startVote);
+  } else {
+    setPhase("speak", H.settings.speakSec, advanceSpeaker);
+  }
+}
+function startVote(){
+  const g = H.game; g.votes = {};
+  setPhase("vote", 20, startGuess);
+}
+function maybeFinishVote(){
+  const g = H.game;
+  const voters = H.players.filter(p => p.id !== g.thinkerId && p.online);
+  if (voters.length && voters.every(p => g.votes.hasOwnProperty(p.id))) startGuess();
+}
+function startGuess(){ setPhase("guess", null, null); }
+function finishGuess(guess){
+  const g = H.game;
+  g.guess = { main:guess.main, duk:(guess.duk||[]).slice(0,2) };
+  const r = computeScores(H.players, g.thinkerId, g.honestId, g.guess, g.votes, H.settings.duk);
+  g.deltas = r.deltas; g.correct = r.correct; g.mostConvincing = r.mostConvincing;
+  H.players.forEach(p => p.score += (r.deltas[p.id] || 0));
+  setPhase("reveal", null, null);
+}
+function hostHandle(playerId, msg){
+  const g = H.game;
+  const p = H.players.find(x => x.id === playerId);
+  if (!p) return;
+  if (msg.t === "ping") return;
+  if (msg.t === "ready" && !g){ p.ready = !!msg.ready; broadcast(); return; }
+  if (!g) return;
+  if (msg.t === "continue" && g.phase === "role"){
+    g.roleReady.add(playerId);
+    const waiting = H.players.filter(x => x.online && !g.roleReady.has(x.id));
+    if (!waiting.length) setPhase("prep", 20, startSpeaking); else broadcast();
+  }
+  else if (msg.t === "know" && g.phase === "prep"){
+    if (p.usedKnow){ sendToastTo(playerId, "你今局已經用過「我識呢個詞」啦"); return; }
+    const hasAlt = WORD_BANK.some(w => !g.usedTermIds.has(w.id) &&
+      (H.settings.difficulty === "all" || String(w.difficulty) === String(H.settings.difficulty)));
+    if (!hasAlt){ sendToastTo(playerId, "詞庫用晒啦，換唔到詞"); return; }
+    p.usedKnow = true;
+    redrawTerm("🙋 " + p.name + " 話識呢個詞，換過第二個！");
+  }
+  else if (msg.t === "speakDone" && g.phase === "speak" &&
+           g.speakOrder[g.speakIdx] === playerId){ advanceSpeaker(); }
+  else if (msg.t === "endInterrogate" && g.phase === "interrogate" &&
+           playerId === g.thinkerId){ startVote(); }
+  else if (msg.t === "vote" && g.phase === "vote" && playerId !== g.thinkerId){
+    const t = msg.targetId || null;
+    if (t && (t === playerId || t === g.thinkerId ||
+        !H.players.some(x => x.id === t))) return;
+    g.votes[playerId] = t; broadcast(); maybeFinishVote();
+  }
+  else if (msg.t === "guess" && g.phase === "guess" && playerId === g.thinkerId){
+    const main = msg.main;
+    if (!main || main === g.thinkerId || !H.players.some(x => x.id === main)) return;
+    const duk = H.settings.duk ? (msg.duk||[]).filter(id =>
+      id !== main && id !== g.thinkerId && H.players.some(x => x.id === id)).slice(0,2) : [];
+    finishGuess({ main, duk });
+  }
+}
+</script>
+
+<script>
+"use strict";
+/* ================= GUEST ================= */
+function joinRoom(codeOverride){
+  const name = myName(); if (!name) return;
+  const code = (codeOverride || $("inp-code").value.trim()).toUpperCase();
+  if (code.length < 4){ toast("入返房號先啦"); $("inp-code").focus(); return; }
+  if (typeof Peer === "undefined"){ toast("載入唔到連線工具，check 網絡再試"); return; }
+  cleanupPeer(); S.noReconnect = false;
+  S.isHost = false; S.myName = name; S.code = code; S.reconnectAttempts = 0;
+  $("home-status").textContent = "入房中…";
+  connectToHost();
+  startHeartbeat();
+}
+function connectToHost(){
+  const peer = new Peer({ debug:0 }); S.peer = peer;
+  peer.on("open", () => {
+    const conn = peer.connect(PEER_PREFIX + S.code, { reliable:true });
+    S.conn = conn;
+    conn.on("open", () => {
+      try{ conn.send({ t:"hello", name:S.myName, version:GAME_VERSION }); }catch(e){}
+    });
+    conn.on("data", msg => {
+      S.lastHostMsg = Date.now();
+      if (!msg || typeof msg !== "object") return;
+      if (msg.t === "welcome"){ S.myId = msg.id; S.reconnectAttempts = 0; show("lobby"); }
+      else if (msg.t === "state"){
+        if (msg.version && msg.version !== GAME_VERSION)
+          return leaveToHome("版本唔同，重新整理頁面攞最新版再入啦 🔄");
+        S.pub = msg.pub; S.priv = msg.priv;
+        S.clockOffset = (msg.pub.serverNow || Date.now()) - Date.now();
+        render();
+      }
+      else if (msg.t === "toast") toast(msg.msg);
+      else if (msg.t === "kicked") leaveToHome("你已被房主請離呢間房");
+      else if (msg.t === "error") leaveToHome(msg.msg);
+    });
+    conn.on("close", () => scheduleReconnect());
+    conn.on("error", () => scheduleReconnect());
+  });
+  peer.on("error", err => {
+    if (err && err.type === "peer-unavailable"){
+      if (S.reconnectAttempts > 0) scheduleReconnect();
+      else leaveToHome("揾唔到呢間房，check 房號啱唔啱");
+    }
+  });
+  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+}
+function scheduleReconnect(){
+  if (S.noReconnect || S.isHost || S.reconnectTimer) return;
+  if (!S.pub){ /* never got in */ return; }
+  if (S.reconnectAttempts >= 12)
+    return leaveToHome("房主斷咗線，遊戲結束 😢");
+  S.reconnectAttempts++;
+  toast("🔌 斷咗線，自動重連緊…（第 " + S.reconnectAttempts + " 次）");
+  S.reconnectTimer = setTimeout(() => {
+    S.reconnectTimer = null;
+    try{ if (S.peer) S.peer.destroy(); }catch(e){}
+    connectToHost();
+  }, Math.min(800 * S.reconnectAttempts, 5000));
+}
+function startHeartbeat(){
+  if (S.heartbeat) clearInterval(S.heartbeat);
+  S.heartbeat = setInterval(() => {
+    if (!S.isHost && S.conn && S.conn.open){
+      try{ S.conn.send({ t:"ping" }); }catch(e){}
+    }
+  }, 15000);
+}
+/* unified action: host applies locally, guest sends to host */
+function act(msg){
+  beep(660,.06);
+  if (S.isHost) hostHandle(S.myId, msg);
+  else if (S.conn && S.conn.open){ try{ S.conn.send(msg); }catch(e){ toast("未連到房主"); } }
+  else toast("未連到房主");
+}
+$("btn-create").onclick = createRoom;
+$("btn-join").onclick = () => joinRoom();
+$("inp-code").addEventListener("keydown", e => { if (e.key === "Enter") joinRoom(); });
+$("btn-leave-lobby").onclick = () => leaveToHome("");
+</script>
+
+<script>
+"use strict";
+/* ================= RENDER ================= */
+function playerById(id){ return S.pub ? S.pub.players.find(p => p.id === id) : null; }
+function nameOf(id){ const p = playerById(id); return p ? p.name : "？"; }
+function render(){
+  if (!S.pub) return;
+  const phase = S.pub.phase;
+  if (phase !== S.lastPhase){
+    S.lastPhase = phase; S.localVote = undefined;
+    S.guessMain = null; S.guessDuk = []; S.secretShown = false;
+    if (phase !== "lobby"){ beep(phase==="reveal"?990:760,.12); buzz(); }
+  }
+  if (phase === "lobby"){ show("lobby"); renderLobby(); }
+  else { show("game"); renderGame(); }
+}
+function renderLobby(){
+  const pub = S.pub;
+  $("lobby-code").textContent = pub.code;
+  $("lobby-count").textContent = "（" + pub.players.length + " / 9 人）";
+  $("lobby-hint").textContent = pub.players.length < 3
+    ? "最少 3 人先開到局，叫多啲朋友入嚟啦" : "人齊就撳準備，房主開局！";
+  $("lobby-players").innerHTML = pub.players.map(p =>
+    '<div class="prow"><span class="dot '+(p.online?"on":"off")+'"></span>'
+    + '<span class="grow">'+esc(p.name)+(p.id===S.myId?"（你）":"")+'</span>'
+    + (p.isHost ? '<span class="badge host">房主</span>' : "")
+    + (!p.online ? '<span class="badge off">離線</span>'
+       : p.ready ? '<span class="badge ready">準備好</span>' : '<span class="badge">未準備</span>')
+    + (S.isHost && !p.isHost
+       ? '<button class="kick" data-kick="'+p.id+'" aria-label="請離">✕</button>' : "")
+    + '</div>').join("");
+  document.querySelectorAll("[data-kick]").forEach(b => b.onclick = () => {
+    const p = H.players.find(x => x.id === b.dataset.kick);
+    if (!p || !confirm("請 " + p.name + " 離開間房？")) return;
+    H.kickedNames.add(p.name.toLowerCase());
+    const conn = H.conns[p.id];
+    if (conn){ try{ conn.send({t:"kicked"}); }catch(e){} setTimeout(()=>{try{conn.close();}catch(e){}},300); delete H.conns[p.id]; }
+    H.players = H.players.filter(x => x.id !== p.id);
+    broadcast();
+  });
+  /* settings */
+  const st = pub.settings;
+  $("settings-note").textContent = S.isHost ? "（你係房主，可以改）" : "（房主設定）";
+  [["set-rounds",st.rounds],["set-speak",st.speakSec],["set-diff",st.difficulty]].forEach(([id,v]) => {
+    const el = $(id); el.value = String(v); el.disabled = !S.isHost;
+  });
+  const dukBtn = $("set-duk");
+  dukBtn.textContent = st.duk ? "開" : "關";
+  dukBtn.classList.toggle("on", !!st.duk);
+  dukBtn.disabled = !S.isHost;
+  /* ready / start */
+  const me = playerById(S.myId);
+  const readyBtn = $("btn-ready");
+  readyBtn.style.display = S.isHost ? "none" : "";
+  readyBtn.textContent = me && me.ready ? "✅ 準備好（撳多次取消）" : "我準備好啦";
+  readyBtn.onclick = () => act({ t:"ready", ready: !(me && me.ready) });
+  const startBtn = $("btn-start");
+  startBtn.style.display = S.isHost ? "" : "none";
+  const online = pub.players.filter(p => p.online);
+  const canStart = online.length >= 3 && online.every(p => p.ready);
+  startBtn.disabled = !canStart;
+  startBtn.textContent = canStart ? "🎮 開始遊戲（" + online.length + " 人）"
+    : online.length < 3 ? "等夠 3 人先開到局" : "等所有人準備好…";
+  startBtn.onclick = () => { if (canStart) startMatch(); };
+}
+["set-rounds","set-speak","set-diff"].forEach(id => {
+  $(id).onchange = () => {
+    if (!S.isHost) return;
+    H.settings.rounds = parseInt($("set-rounds").value,10);
+    H.settings.speakSec = parseInt($("set-speak").value,10);
+    H.settings.difficulty = $("set-diff").value;
+    broadcast();
+  };
+});
+$("set-duk").onclick = () => {
+  if (!S.isHost) return;
+  H.settings.duk = !H.settings.duk; broadcast();
+};
+
+function termCardHTML(){
+  const t = S.pub.term; if (!t) return "";
+  return '<div class="termcard"><div class="muted small" style="font-weight:900;letter-spacing:.3em">今回合詞語</div>'
+    + '<div class="term">'+esc(t.term)+'</div>'
+    + '<div class="termmeta">'+esc(t.category)+' · Lv'+esc(t.difficulty)+'</div></div>';
+}
+function secretHTML(){
+  if (!S.priv || !S.priv.secret) return "";
+  const s = S.priv.secret;
+  return '<div class="secretbox"><h3>🤫 真解釋（得你睇到，唔好畀人偷睇）</h3>'
+    + '<div class="blurwrap"><div id="secret-body" class="'+(S.secretShown?"":"covered")+'">'
+    + '<p style="margin:0">'+esc(s.honest_explanation)+'</p>'
+    + '<p class="small" style="margin:8px 0 0">例句：'+esc(s.example_sentence)+'</p>'
+    + '<p class="small" style="margin:6px 0 0;color:var(--yellow)">講解貼士：'+esc(s.speaking_tip)+'</p>'
+    + '</div></div>'
+    + '<button class="btn ghost smallbtn" id="btn-secret" style="margin-top:10px">'
+    + (S.secretShown ? "🙈 遮返" : "👀 撳嚟睇真解釋") + '</button></div>';
+}
+function bindSecret(){
+  const b = $("btn-secret"); if (!b) return;
+  b.onclick = () => { S.secretShown = !S.secretShown; renderGame(); };
+}
+function standingsHTML(showDelta){
+  const pub = S.pub;
+  const rows = pub.players.slice().sort((a,b)=>b.score-a.score);
+  return '<div class="plist">' + rows.map((p,i) => {
+    const d = showDelta && pub.reveal ? (pub.reveal.deltas[p.id]||0) : null;
+    const role = showDelta && pub.reveal ? pub.reveal.roles[p.id] : null;
+    return '<div class="scoreRow"><span>'+(i+1)+'. </span><span class="grow">'+esc(p.name)
+      +(p.id===S.myId?"（你）":"")+'</span>'
+      + (role ? '<span class="badge '+role+'">'+ROLE_META[role].name+'</span>' : "")
+      + (d!==null ? '<span class="delta '+(d>0?"plus":d<0?"minus":"")+'">'+(d>0?"+"+d:d)+'</span>' : "")
+      + '<span class="pts">'+p.score+'</span></div>';
+  }).join("") + '</div>';
+}
+</script>
+
+<script>
+"use strict";
+function renderGame(){
+  const pub = S.pub, phase = pub.phase, body = $("game-body");
+  $("phase-pill").textContent = PHASE_META[phase] || phase;
+  $("round-label").textContent = "第 " + pub.round + " / " + pub.totalRounds + " 回合 · 諗樣：" + nameOf(pub.thinkerId);
+  const ann = $("announce");
+  ann.style.display = pub.announcement ? "" : "none";
+  ann.textContent = pub.announcement || "";
+  const redrawBtn = $("btn-host-redraw");
+  redrawBtn.style.display = (S.isHost && phase !== "final") ? "" : "none";
+  redrawBtn.onclick = () => {
+    if (!confirm("重抽呢回合？角色同詞語會重新派過，呢回合唔計分。")) return;
+    if (H.timer) clearTimeout(H.timer);
+    H.game.round--; H.game.prevHonestId = null; nextRound();
+  };
+  const myRole = S.priv ? S.priv.role : null;
+  const iAmThinker = S.myId === pub.thinkerId;
+  let html = "";
+
+  if (phase === "role"){
+    const meta = ROLE_META[myRole] || ROLE_META.bluffer;
+    html = '<p class="center muted">㩒住下面張卡先睇到你嘅角色，放手即刻遮返</p>'
+      + '<div class="rolecard '+myRole+'" id="rolecard">'
+      + '<div id="role-hidden"><div style="font-size:64px">🂠</div>'
+      + '<div class="rolename">㩒住揭曉</div><p class="muted">唔好畀隔籬嗰個偷睇呀</p></div>'
+      + '<div id="role-shown" style="display:none">' + faceSVG(myRole)
+      + '<div class="rolename" style="color:'+meta.color+'">你係'+meta.name+'</div>'
+      + '<p>'+meta.desc+'</p></div></div>'
+      + '<p class="center muted small">今回合諗樣係 <b style="color:var(--thinker)">'+esc(nameOf(pub.thinkerId))+'</b>'
+      + ' · 已確認 '+pub.roleReadyIds.length+' / '+pub.players.filter(p=>p.online).length+' 人</p>'
+      + (S.priv && S.priv.roleReady
+          ? '<button class="btn ghost" disabled>✅ 你確認咗，等其他人…</button>'
+          : '<button class="btn green" id="btn-continue">我知啦，開始準備</button>')
+      + (S.isHost ? '<button class="btn ghost smallbtn" id="btn-force-prep">房主：唔等啦，直接開始</button>' : "");
+    body.innerHTML = html;
+    const card = $("rolecard");
+    const showRole = on => {
+      $("role-hidden").style.display = on ? "none" : "";
+      $("role-shown").style.display = on ? "" : "none";
+    };
+    card.addEventListener("pointerdown", e => { e.preventDefault(); showRole(true); });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev =>
+      card.addEventListener(ev, () => showRole(false)));
+    const c = $("btn-continue"); if (c) c.onclick = () => act({ t:"continue" });
+    const f = $("btn-force-prep");
+    if (f) f.onclick = () => setPhase("prep", 20, startSpeaking);
+    return;
+  }
+
+  if (phase === "prep"){
+    const me = playerById(S.myId);
+    html = termCardHTML() + secretHTML()
+      + (myRole === "bluffer"
+          ? '<div class="card center"><p style="margin:0">🤥 你係 <b style="color:var(--bluffer)">9噏er</b>，快啲作定一個似真嘅解釋加例句！</p></div>' : "")
+      + (iAmThinker
+          ? '<div class="card center"><p style="margin:0">🤔 你係 <b style="color:var(--thinker)">諗樣</b>，等陣留心聽，邊個講得最唔對路？</p></div>' : "")
+      + '<button class="btn ghost" id="btn-know" '+(me && me.usedKnow ? "disabled" : "")+'>'
+      + (me && me.usedKnow ? "🙋「我識呢個詞」今局用過啦" : "🙋 我識呢個詞（換詞，每局一次）") + '</button>';
+    body.innerHTML = html; bindSecret();
+    const k = $("btn-know");
+    if (k) k.onclick = () => { if (confirm("用「我識呢個詞」換過第二個詞？每局得一次。")) act({ t:"know" }); };
+    return;
+  }
+
+  if (phase === "speak"){
+    const cur = pub.currentSpeakerId;
+    const orderList = pub.speakOrder.map((id,i) => {
+      const done = pub.speakOrder.indexOf(cur) > i;
+      return '<div class="prow" style="'+(id===cur?"border-color:var(--yellow)":"")+'">'
+        + '<span class="grow">'+(done?"✅ ":id===cur?"🎤 ":"⏳ ")+esc(nameOf(id))+(id===S.myId?"（你）":"")+'</span>'
+        + (playerById(id) && !playerById(id).online ? '<span class="badge off">離線</span>' : "")
+        + '</div>';
+    }).join("");
+    html = termCardHTML()
+      + '<div class="card speakerbig">而家講緊<span class="who">'+esc(nameOf(cur))+'</span></div>'
+      + secretHTML()
+      + (cur === S.myId
+          ? '<button class="btn pink" id="btn-spoke">🎤 我講完啦</button>'
+          : '<p class="center muted">留心聽，記住邊啲位唔對路…</p>')
+      + (S.isHost && cur !== S.myId
+          ? '<button class="btn ghost smallbtn" id="btn-skip">房主：跳過呢個人</button>' : "")
+      + '<div class="plist">'+orderList+'</div>';
+    body.innerHTML = html; bindSecret();
+    const sp = $("btn-spoke"); if (sp) sp.onclick = () => act({ t:"speakDone" });
+    const sk = $("btn-skip"); if (sk) sk.onclick = () => advanceSpeaker();
+    return;
+  }
+
+  if (phase === "interrogate"){
+    html = termCardHTML()
+      + '<div class="card center"><div style="font-size:52px">🕵️</div>'
+      + '<h2>諗樣盤問時間</h2><p class="muted" style="margin:0">'
+      + (iAmThinker ? "問啦！邊個解釋最唔對路？追問佢出處同例句！"
+                    : "諗樣 <b>"+esc(nameOf(pub.thinkerId))+"</b> 盤問緊，答得自然啲，唔好露餡！")
+      + '</p></div>' + secretHTML()
+      + ((iAmThinker || S.isHost)
+          ? '<button class="btn cyan" id="btn-end-ask">問完啦，去投票</button>' : "");
+    body.innerHTML = html; bindSecret();
+    const e = $("btn-end-ask");
+    if (e) e.onclick = () => { if (S.isHost && !iAmThinker) startVote(); else act({ t:"endInterrogate" }); };
+    return;
+  }
+
+  if (phase === "vote"){
+    if (iAmThinker){
+      html = termCardHTML()
+        + '<div class="card center"><h2>大家投緊「最似真」</h2>'
+        + '<p class="muted" style="margin:0">你係諗樣，唔使投。諗定邊個先係老實人…</p>'
+        + '<p>已投 '+pub.votedIds.length+' 人</p></div>';
+      body.innerHTML = html; return;
+    }
+    const voted = S.priv && S.priv.myVote !== undefined;
+    const cands = pub.players.filter(p => p.id !== pub.thinkerId && p.id !== S.myId);
+    html = termCardHTML()
+      + '<h2 class="center">邊個講得最似真？</h2>'
+      + '<div class="pickgrid">' + cands.map(p =>
+          '<button class="pick'+(S.localVote===p.id?" sel":"")+'" data-vote="'+p.id+'" '+(voted?"disabled":"")+'>'
+          + esc(p.name) + '</button>').join("") + '</div>'
+      + (voted
+          ? '<button class="btn ghost" disabled>✅ 投咗啦，等其他人…（已投 '+pub.votedIds.length+' 人）</button>'
+          : '<div class="row"><button class="btn ghost" id="btn-vote-skip">唔投</button>'
+            + '<button class="btn green" id="btn-vote-go" '+(S.localVote?"":"disabled")+'>確認投票</button></div>');
+    body.innerHTML = html;
+    document.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => {
+      S.localVote = b.dataset.vote; renderGame();
+    });
+    const go = $("btn-vote-go");
+    if (go) go.onclick = () => act({ t:"vote", targetId:S.localVote });
+    const sk = $("btn-vote-skip");
+    if (sk) sk.onclick = () => act({ t:"vote", targetId:null });
+    return;
+  }
+
+  if (phase === "guess"){
+    if (!iAmThinker){
+      html = termCardHTML()
+        + '<div class="card center"><div style="font-size:52px">🤔</div>'
+        + '<h2>諗樣估緊邊個係老實人…</h2>'
+        + '<p class="muted" style="margin:0">保持鎮定，唔好畀表情出賣你！</p></div>';
+      body.innerHTML = html; return;
+    }
+    const dukOn = pub.settings.duk;
+    const cands = pub.players.filter(p => p.id !== pub.thinkerId);
+    html = termCardHTML()
+      + '<h2 class="center">邊個係老實人？</h2>'
+      + '<p class="center muted small">撳一個做主估'+(dukOn?"；再撳其他人可以篤爆（最多 2 個，篤中 +1，篤錯老實人 −2）":"")+'</p>'
+      + '<div class="pickgrid">' + cands.map(p => {
+          const isMain = S.guessMain === p.id, isDuk = S.guessDuk.includes(p.id);
+          return '<button class="pick'+(isMain?" sel":isDuk?" duk":"")+'" data-guess="'+p.id+'">'
+            + esc(p.name)
+            + '<span class="sub">'+(isMain?"⭐ 主估：老實人":isDuk?"💥 篤爆：9噏er":"撳嚟揀")+'</span></button>';
+        }).join("") + '</div>'
+      + '<button class="btn pink" id="btn-guess-go" '+(S.guessMain?"":"disabled")+'>確認，開估！</button>';
+    body.innerHTML = html;
+    document.querySelectorAll("[data-guess]").forEach(b => b.onclick = () => {
+      const id = b.dataset.guess;
+      if (S.guessMain === id){ S.guessMain = null; }
+      else if (S.guessDuk.includes(id)){ S.guessDuk = S.guessDuk.filter(x => x !== id); }
+      else if (!S.guessMain){ S.guessMain = id; }
+      else if (dukOn && S.guessDuk.length < 2){ S.guessDuk.push(id); }
+      else if (dukOn){ toast("篤爆最多 2 個"); return; }
+      else { S.guessMain = id; }
+      renderGame();
+    });
+    const go = $("btn-guess-go");
+    if (go) go.onclick = () => {
+      if (confirm("主估「" + nameOf(S.guessMain) + "」係老實人"
+          + (S.guessDuk.length ? "，篤爆 " + S.guessDuk.map(nameOf).join("、") : "") + "，開估？"))
+        act({ t:"guess", main:S.guessMain, duk:S.guessDuk });
+    };
+    return;
+  }
+
+  if (phase === "reveal" || phase === "scoreboard" || phase === "final"){
+    const r = pub.reveal;
+    if (!r){ body.innerHTML = '<p class="center muted">開估中…</p>'; return; }
+    const isFinal = phase === "final";
+    html = '<div class="card center"><div style="font-size:52px">'+(r.correct?"🎯":"🤥")+'</div>'
+      + '<h2>'+(r.correct
+          ? "諗樣估中咗！老實人係 "+esc(nameOf(r.honestId))
+          : "諗樣畀 "+esc(nameOf(r.guess.main))+" 呃咗！老實人其實係 "+esc(nameOf(r.honestId)))
+      + '</h2>'
+      + (r.mostConvincing.length
+          ? '<p class="muted" style="margin:0">🏆 最似真：'+r.mostConvincing.map(id=>esc(nameOf(id))).join("、")+'</p>' : "")
+      + '</div>'
+      + '<div class="termcard"><div class="term" style="font-size:clamp(30px,9vw,44px)">'+esc(r.term.term)+'</div>'
+      + '<div class="termmeta">'+esc(r.term.category)+' · Lv'+esc(r.term.difficulty)+'</div>'
+      + '<p style="text-align:left;margin:14px 0 0">'+esc(r.term.honest_explanation)+'</p>'
+      + '<p class="small muted" style="text-align:left;margin:8px 0 0">例句：'+esc(r.term.example_sentence)+'</p></div>'
+      + '<h2>'+(isFinal ? "🏆 最終排名" : "分數榜")+'</h2>'
+      + standingsHTML(true);
+    if (isFinal){
+      const top = Math.max.apply(null, pub.players.map(p => p.score));
+      const winners = pub.players.filter(p => p.score === top).map(p => p.name);
+      html += '<div class="announce">👑 冠軍：'+esc(winners.join("、"))+'（'+top+' 分）</div>';
+    }
+    if (S.isHost){
+      if (phase === "reveal")
+        html += '<button class="btn cyan" id="btn-to-board">睇分數榜</button>';
+      else if (phase === "scoreboard")
+        html += '<button class="btn pink" id="btn-next">'
+          + (pub.round >= pub.totalRounds ? "睇最終結果" : "下一回合") + '</button>';
+      else
+        html += '<div class="row"><button class="btn green" id="btn-again">再玩一局</button>'
+          + '<button class="btn ghost" id="btn-home2">返回主頁</button></div>';
+    } else if (isFinal){
+      html += '<button class="btn ghost" id="btn-home2">返回主頁</button>'
+        + '<p class="center muted small">等房主決定再唔再玩…</p>';
+    } else {
+      html += '<p class="center muted small">等房主繼續…</p>';
+    }
+    body.innerHTML = html;
+    const tb = $("btn-to-board"); if (tb) tb.onclick = () => setPhase("scoreboard", null, null);
+    const nx = $("btn-next");
+    if (nx) nx.onclick = () => {
+      if (pub.round >= pub.totalRounds) setPhase("final", null, null);
+      else nextRound();
+    };
+    const ag = $("btn-again");
+    if (ag) ag.onclick = () => {
+      H.game = null;
+      H.players.forEach(p => { p.ready = p.isHost; p.score = 0; p.usedKnow = false; });
+      broadcast();
+    };
+    const hm = $("btn-home2"); if (hm) hm.onclick = () => leaveToHome("");
+    return;
+  }
+
+  body.innerHTML = '<p class="center muted">載入中…</p>';
+}
+/* countdown ticker (display only; host clock is authoritative) */
+setInterval(() => {
+  const el = $("timer");
+  if (!S.pub || !S.pub.phaseEndsAt){ el.textContent = ""; return; }
+  const remain = Math.max(0, Math.ceil((S.pub.phaseEndsAt - (Date.now() + S.clockOffset)) / 1000));
+  el.textContent = remain + "s";
+  el.classList.toggle("low", remain <= 5);
+}, 200);
+/* test hooks: public/local state only, never other players' secrets */
+window.render_game_to_text = function(){
+  const pub = S.pub;
+  return JSON.stringify({
+    screen: pub ? pub.phase : "home",
+    code: S.code || null, isHost: S.isHost, myId: S.myId,
+    myRole: S.priv ? S.priv.role : null,
+    round: pub ? pub.round : 0, totalRounds: pub ? pub.totalRounds : 0,
+    thinkerId: pub ? pub.thinkerId : null,
+    term: pub && pub.term ? pub.term.term : null,
+    currentSpeakerId: pub ? pub.currentSpeakerId : null,
+    players: pub ? pub.players.map(p => ({ id:p.id, name:p.name, ready:p.ready,
+      online:p.online, score:p.score })) : [],
+    wordBankSize: WORD_BANK.length
+  });
+};
+window.advanceTime = function(ms){
+  /* host-only: fast-forward the current phase timer for testing */
+  if (S.isHost && H.game && H.game.phaseEndsAt){
+    H.game.phaseEndsAt -= ms;
+    if (H.timer && H.game.phaseEndsAt <= Date.now()){
+      const g = H.game;
+      if (g.phase === "prep") startSpeaking();
+      else if (g.phase === "speak") advanceSpeaker();
+      else if (g.phase === "interrogate") startVote();
+      else if (g.phase === "vote") startGuess();
+    } else broadcast();
+  }
+  return window.render_game_to_text();
+};
+</script>
+</body>
+</html>
