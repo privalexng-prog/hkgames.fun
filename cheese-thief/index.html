@@ -50,7 +50,7 @@
   button{font-family:inherit; cursor:pointer; border:none; min-height:44px}
   button:focus-visible, input:focus-visible{outline:3px solid var(--sky); outline-offset:2px}
   input{font-family:inherit}
-  .wrap{max-width:640px; margin:0 auto; padding:18px 16px 40px}
+  .wrap{max-width:640px; margin:0 auto; padding:calc(66px + env(safe-area-inset-top,0px)) 16px 40px}
   .screen{display:none}
   .screen.active{display:block; animation:rise .35s ease both}
   @keyframes rise{from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none}}
@@ -266,9 +266,14 @@
   .confirmbtns .bigbtn,.confirmbtns .ghostbtn{margin-top:0}
   .tl-night{font-family:"Fredoka","PingFang HK",sans-serif;font-weight:700;color:var(--sky);font-size:18px;margin:18px 0 2px}
   .tl-night:first-of-type{margin-top:8px}
+  .homebtn{position:fixed; top:calc(10px + env(safe-area-inset-top,0px)); left:calc(12px + env(safe-area-inset-left,0px)); z-index:40;
+    background:var(--panel); border:1.5px solid var(--cheese); color:var(--cheese); border-radius:999px;
+    padding:10px 16px; font-weight:900; font-size:15px; min-height:44px; box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .homebtn:active{transform:scale(.96)}
 </style>
 </head>
 <body>
+<button class="homebtn" id="btn-home" type="button" aria-label="返去 hkgames.fun 主頁">🏠 主頁</button>
 <div class="wrap">
 
   <!-- ============ 首頁：開房／入房 ============ -->
@@ -656,7 +661,7 @@ function dieHTML(n){
    其他玩家部機唔會收到唔屬於自己嘅秘密。 */
 const BOT_NAMES = ["芝芝","灰灰","包包","糯米","芝麻","芋頭","花生","奶茶"];
 const PEER_PREFIX = "hkgames-cheese-thief-";
-const GAME_VERSION = "v2026.12.12-2";
+const GAME_VERSION = "v2026.12.12-3";
 const MAX_NIGHTS = 3;
 const S = {
   role: null, peer: null, conn: null, conns: {}, pendingConns: {},
@@ -832,6 +837,16 @@ function closeConfirm(){ $("#overlay-confirm").classList.remove("open"); _confir
 $("#confirm-no").addEventListener("click", closeConfirm);
 $("#confirm-yes").addEventListener("click", () => { const cb = _confirmCb; closeConfirm(); if (cb) cb(); });
 $("#overlay-confirm").addEventListener("click", e => { if (e.target.id === "overlay-confirm") closeConfirm(); });
+/* 左上角返主頁掣：大堂／首頁／開估直接走，遊戲中途先確認 */
+$("#btn-home").addEventListener("click", () => {
+  const midGame = ["secret","night","accomplice","day","vote"].includes(S.phase);
+  if (midGame){
+    showConfirm("返去主頁？", "遊戲進行緊，離開會唔見咗你個位（之後可以用「入返上一間房」試吓接返）。真係走？", "🏠 返主頁",
+      () => { location.href = "https://hkgames.fun/"; });
+  } else {
+    location.href = "https://hkgames.fun/";
+  }
+});
 function homeStatus(msg, cls){
   const el = $("#home-status");
   el.textContent = msg || ""; el.className = "status " + (cls || "");
