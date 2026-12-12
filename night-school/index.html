@@ -77,6 +77,24 @@
     padding:14px 42px; font-size:20px; letter-spacing:6px; cursor:pointer; border-radius:6px;
     font-family:inherit; }
   .bigbtn:hover,.bigbtn:active { background:#232842; border-color:#aab; }
+  /* patch 182: boarded-up multiplayer button (COMING SOON) */
+  .mp-boarded { position:relative; margin-top:14px; overflow:hidden; cursor:not-allowed;
+    pointer-events:auto; background:#12142a; border-color:#4a4f6e; color:#8f96b5; }
+  .mp-boarded:hover,.mp-boarded:active { background:#12142a; border-color:#4a4f6e; }
+  .mp-boarded .mp-label { opacity:.5; filter:grayscale(.7); }
+  .mp-boarded .plank { position:absolute; left:-12%; width:124%; height:15px; z-index:2;
+    background:repeating-linear-gradient(90deg,#8a5a2b 0 18px,#7a4e24 18px 36px,#96652f 36px 54px);
+    border-top:2px solid #c08a45; border-bottom:3px solid #3a2410;
+    box-shadow:0 3px 0 rgba(0,0,0,.55); pointer-events:none; }
+  .mp-boarded .plank::before,.mp-boarded .plank::after { content:""; position:absolute; top:4px;
+    width:5px; height:5px; background:#d8d8e0; box-shadow:inset 0 0 0 1px #555; }
+  .mp-boarded .plank::before { left:9%; } .mp-boarded .plank::after { right:9%; }
+  .mp-boarded .plank-a { top:14%; transform:rotate(-6deg); }
+  .mp-boarded .plank-b { bottom:12%; transform:rotate(5deg); }
+  .mp-boarded .mp-coming { position:absolute; left:50%; top:50%; z-index:3;
+    transform:translate(-50%,-50%) rotate(-2deg); background:#e8c832; color:#241a05;
+    font-size:13px; font-weight:bold; letter-spacing:2px; padding:3px 12px;
+    border:2px solid #241a05; box-shadow:3px 3px 0 rgba(0,0,0,.6); white-space:nowrap; pointer-events:none; }
   #titleScreen .howto { margin-top:26px; color:#9aa0bd; font-size:clamp(12px,2.8vw,16px);
     line-height:2; letter-spacing:2px; }
   #titleScreen .howto b { color:#e8e2cf; }
@@ -325,7 +343,7 @@
   <div class="tag" style="color:#e8c832;font-size:15px">Beta Ver. · 第一章「醒來」· 第二章「禮堂」· 第三章「地庫」· 第四章「封鎖層」· 第五章「掛章．逃出」</div>
   <button class="bigbtn" id="btnStart">入 校</button>
   <button class="bigbtn hidden" id="btnContinue">繼 續</button>
-  <button class="bigbtn" id="btnMP" style="margin-top:14px" onclick="location.href='../night-school-mp/'">👥 多人模式</button>
+  <button class="bigbtn mp-boarded" id="btnMP" type="button" disabled aria-disabled="true" tabindex="-1" title="多人模式快將推出 COMING SOON"><span class="mp-label">👥 多人模式</span><span class="plank plank-a" aria-hidden="true"></span><span class="plank plank-b" aria-hidden="true"></span><span class="mp-coming">COMING SOON · 快將推出</span></button>
   <div id="modeRow">
     <button class="modebtn on" id="modeNormal">普通模式</button>
     <button class="modebtn hardbtn locked" id="modeHard">困難模式 HARD</button>

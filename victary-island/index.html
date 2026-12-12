@@ -7549,13 +7549,16 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       lastSchoolFactIdx = idx;
       const fact = secondarySchoolKnowledge[idx];
 
+      const isNight = WorldTime.isNightOrDusk();
       openDialog({
-        icon: '🏫',
+        icon: isNight ? '🌙' : '🏫',
         title: '維多利中學 (Victary Secondary School)',
-        subtitle: 'hkgames.fun/classroom-chaos · 校園混戰大作戰',
-        text: `🏫 維多利中學正式開放！\n代課老師一入課室，成班學生即刻反轉班房，快啲入去挑戰《課室大亂鬥》，睇下你鎮唔鎮得住呢班百厭星！\n\n📖 今日中學冷知識：\n${fact}`,
-        linkText: '🏫 入課室玩《課室大亂鬥》',
-        linkUrl: 'https://hkgames.fun/classroom-chaos'
+        subtitle: isNight ? 'hkgames.fun/night-school · 夜校' : 'hkgames.fun/classroom-chaos · 校園混戰大作戰',
+        text: isNight
+          ? `🌙 入夜啦，維多利中學熄晒燈，走廊靜到聽到自己心跳……\n唔知邊個仲留喺入面，快啲入去挑戰《夜校》，搵路逃出嚟！\n\n📖 今日中學冷知識：\n${fact}`
+          : `🏫 維多利中學正式開放！\n代課老師一入課室，成班學生即刻反轉班房，快啲入去挑戰《課室大亂鬥》，睇下你鎮唔鎮得住呢班百厭星！\n\n📖 今日中學冷知識：\n${fact}`,
+        linkText: isNight ? '🌙 入夜校玩《夜校》' : '🏫 入課室玩《課室大亂鬥》',
+        linkUrl: isNight ? 'https://hkgames.fun/night-school' : 'https://hkgames.fun/classroom-chaos'
       });
     }
 
@@ -7655,7 +7658,9 @@ window.HKGLang = { get: function(){ return lang; }, set: function(l){ if (l === 
       listEl.innerHTML = '';
       World.hotspots.filter(h => TELEPORT_SPOT_IDS.includes(h.id)).forEach(h => {
         const spotName = (TELEPORT_LABELS[h.id] || {}).name || h.title.split('（')[0];
-        const spotDesc = (TELEPORT_LABELS[h.id] || {}).desc || h.subtitle;
+        const spotDesc = (h.id === 'school' && WorldTime.isNightOrDusk())
+          ? 'hkgames.fun/night-school · 夜校'
+          : ((TELEPORT_LABELS[h.id] || {}).desc || h.subtitle);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'tp-spot-btn';

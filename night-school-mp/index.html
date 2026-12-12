@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- MULTIPLAYER BOARDED UP (plan ins 1, 2026-12-13): this page opens on a COMING SOON gate. Re-enable flag: MP_COMING_SOON at the top of night-school-mp/buildmp.py (set False + rebuild). -->
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
@@ -77,6 +78,24 @@
     padding:14px 42px; font-size:20px; letter-spacing:6px; cursor:pointer; border-radius:6px;
     font-family:inherit; }
   .bigbtn:hover,.bigbtn:active { background:#232842; border-color:#aab; }
+  /* patch 182: boarded-up multiplayer button (COMING SOON) */
+  .mp-boarded { position:relative; margin-top:14px; overflow:hidden; cursor:not-allowed;
+    pointer-events:auto; background:#12142a; border-color:#4a4f6e; color:#8f96b5; }
+  .mp-boarded:hover,.mp-boarded:active { background:#12142a; border-color:#4a4f6e; }
+  .mp-boarded .mp-label { opacity:.5; filter:grayscale(.7); }
+  .mp-boarded .plank { position:absolute; left:-12%; width:124%; height:15px; z-index:2;
+    background:repeating-linear-gradient(90deg,#8a5a2b 0 18px,#7a4e24 18px 36px,#96652f 36px 54px);
+    border-top:2px solid #c08a45; border-bottom:3px solid #3a2410;
+    box-shadow:0 3px 0 rgba(0,0,0,.55); pointer-events:none; }
+  .mp-boarded .plank::before,.mp-boarded .plank::after { content:""; position:absolute; top:4px;
+    width:5px; height:5px; background:#d8d8e0; box-shadow:inset 0 0 0 1px #555; }
+  .mp-boarded .plank::before { left:9%; } .mp-boarded .plank::after { right:9%; }
+  .mp-boarded .plank-a { top:14%; transform:rotate(-6deg); }
+  .mp-boarded .plank-b { bottom:12%; transform:rotate(5deg); }
+  .mp-boarded .mp-coming { position:absolute; left:50%; top:50%; z-index:3;
+    transform:translate(-50%,-50%) rotate(-2deg); background:#e8c832; color:#241a05;
+    font-size:13px; font-weight:bold; letter-spacing:2px; padding:3px 12px;
+    border:2px solid #241a05; box-shadow:3px 3px 0 rgba(0,0,0,.6); white-space:nowrap; pointer-events:none; }
   #titleScreen .howto { margin-top:26px; color:#9aa0bd; font-size:clamp(12px,2.8vw,16px);
     line-height:2; letter-spacing:2px; }
   #titleScreen .howto b { color:#e8e2cf; }
@@ -427,8 +446,54 @@ select.mpinput{ width:230px; }
 body.touch #titleScreen .howto .kb-only{ display:none; }
 
 </style>
+<style>
+/* MP COMING SOON gate — see MP_COMING_SOON flag in buildmp.py */
+#mpGate{ position:fixed; inset:0; z-index:999; display:flex; align-items:center;
+  justify-content:center; padding:20px; pointer-events:auto; touch-action:manipulation;
+  text-align:center; background:radial-gradient(ellipse 70% 45% at 50% 88%, rgba(150,16,26,.18) 0%, rgba(150,16,26,0) 70%), radial-gradient(ellipse at 50% 38%, #12162a 0%, #04040a 72%); }
+#mpGate .gate-door{ position:relative; width:min(430px,92vw); overflow:hidden;
+  padding:46px 24px 36px; border:4px solid #3a4066; box-shadow:0 24px 70px rgba(0,0,0,.85);
+  background:repeating-linear-gradient(90deg,#1a1d33 0 52px,#12142a 52px 56px); }
+#mpGate .gate-plank{ position:absolute; left:-15%; width:130%; height:27px; z-index:1;
+  pointer-events:none; border-top:3px solid #c08a45; border-bottom:4px solid #3a2410;
+  box-shadow:0 5px 0 rgba(0,0,0,.55);
+  background:repeating-linear-gradient(90deg,#8a5a2b 0 26px,#7a4e24 26px 52px,#96652f 52px 78px); }
+#mpGate .gate-plank::before,#mpGate .gate-plank::after{ content:""; position:absolute; top:8px;
+  width:7px; height:7px; background:#d8d8e0; box-shadow:inset 0 0 0 2px #555; }
+#mpGate .gate-plank::before{ left:10%; } #mpGate .gate-plank::after{ right:10%; }
+#mpGate .gate-plank-a{ top:15%; transform:rotate(-8deg); }
+#mpGate .gate-plank-b{ top:46%; transform:rotate(6deg); }
+#mpGate .gate-plank-c{ top:76%; transform:rotate(-5deg); }
+#mpGate .gate-title{ position:relative; z-index:2; font-size:26px; letter-spacing:6px;
+  color:#e8e2cf; text-shadow:0 3px 0 #000; margin-bottom:18px; }
+#mpGate .gate-sign{ position:relative; z-index:3; display:inline-block; transform:rotate(-2deg);
+  background:#e8c832; color:#241a05; border:3px solid #241a05; box-shadow:5px 5px 0 rgba(0,0,0,.65);
+  padding:10px 22px; font-weight:bold; letter-spacing:3px; }
+#mpGate .gate-sign .gate-soon{ display:block; font-size:30px; }
+#mpGate .gate-sign .gate-zh{ display:block; font-size:19px; margin-top:4px; letter-spacing:8px; }
+#mpGate .gate-sub{ position:relative; z-index:2; margin:22px 0 26px; color:#c9cede;
+  font-size:15px; line-height:1.9; letter-spacing:2px; text-shadow:0 2px 0 #000; }
+#mpGate .gate-back{ position:relative; z-index:4; display:inline-block; background:#171a2e;
+  color:#f0ead2; border:2px solid #6a7194; border-radius:6px; padding:12px 30px;
+  font-size:17px; letter-spacing:4px; text-decoration:none; }
+#mpGate .gate-back:hover,#mpGate .gate-back:active{ background:#232842; border-color:#aab; }
+</style>
 </head>
 <body>
+<!-- MP COMING SOON gate (plan ins 1): boarded up until multiplayer
+     launches. Re-enable: MP_COMING_SOON=False in buildmp.py + rebuild. -->
+<div id="mpGate" role="dialog" aria-label="多人模式快將推出 COMING SOON">
+ <div class="gate-door">
+  <span class="gate-plank gate-plank-a" aria-hidden="true"></span>
+  <span class="gate-plank gate-plank-b" aria-hidden="true"></span>
+  <span class="gate-plank gate-plank-c" aria-hidden="true"></span>
+  <div class="gate-title">👥 多人模式</div>
+  <div class="gate-sign"><span class="gate-soon">COMING SOON</span><span class="gate-zh">快將推出</span></div>
+  <p class="gate-sub">多人合作仲封緊板整緊……<br>單人模式已經開校，入去先啦。</p>
+  <a class="gate-back" href="../night-school/">▶ 返去單人模式</a>
+ </div>
+</div>
+<div inert aria-hidden="true">
 <div id="satProbe" aria-hidden="true"></div><div id="sabProbe" aria-hidden="true"></div>
 <div id="wrap"><canvas id="game" width="960" height="540"></canvas></div>
 
@@ -8222,5 +8287,6 @@ const NS = {
 };
 if(typeof window!=='undefined') window.NS = NS;
 </script>
+</div>
 </body>
 </html>
