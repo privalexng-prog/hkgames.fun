@@ -37,6 +37,9 @@
   #btnPause { right:calc(64px + env(safe-area-inset-right, 0px)); }
   #btnMute { right:calc(10px + env(safe-area-inset-right, 0px)); }
   #btnMap { right:calc(118px + env(safe-area-inset-right, 0px)); }
+  /* patch 183: return-to-homepage button, top-right sysbtn row */
+  #btnHome { right:calc(172px + env(safe-area-inset-right, 0px)); z-index:61;
+    width:auto; padding:0 12px; font-size:15px; letter-spacing:2px; white-space:nowrap; }
   /* ---------- toast ---------- */
   #toast { position:fixed; left:50%; bottom:12%; transform:translateX(-50%) translateY(20px);
     background:rgba(8,8,18,.92); border:2px solid #565d85; color:#f2ead8; padding:10px 18px;
@@ -500,6 +503,7 @@ body.touch #titleScreen .howto .kb-only{ display:none; }
 <button class="sysbtn" id="btnPause" title="暫停 (P)">⏸</button>
 <button class="sysbtn" id="btnMute" title="靜音">🔊</button>
 <button class="sysbtn" id="btnMap" title="地圖 (M)">🗺️</button>
+<button class="sysbtn" id="btnHome" title="返去 hkgames.fun 主頁">🏠 主頁</button>
 
 <div id="banner"></div>
 <div id="toast"></div>
@@ -633,6 +637,7 @@ body.touch #titleScreen .howto .kb-only{ display:none; }
   <button class="bigbtn" id="btnResume">▶ 繼 續</button>
   <button class="bigbtn" id="btnRestart">↺ 由上個存檔點重新開始</button>
   <button class="bigbtn" id="btnQuitTitle">回 到 標 題</button>
+  <button class="bigbtn" id="btnHomePause">🏠 返 主 頁</button>
  </div>
 </div>
 
@@ -2224,6 +2229,15 @@ document.getElementById('btnQuitTitle').addEventListener('click', ()=>{
   gotoTitle();
 });
 document.getElementById('btnPause').addEventListener('click', ()=>{ initAudio(); togglePause(); });
+// patch 183: return to the hkgames.fun homepage (corner 🏠 + pause
+// menu). Confirm mid-game: unsaved progress since the last
+// milestone would be lost. Title screen goes straight home.
+function goHome(){
+  if(state.mode!=='title' && !confirm('返去 hkgames.fun 主頁？\n未到存檔點嘅進度會唔見。')) return;
+  location.href='https://hkgames.fun/';
+}
+document.getElementById('btnHome').addEventListener('click', goHome);
+document.getElementById('btnHomePause').addEventListener('click', goHome);
 const btnMute=document.getElementById('btnMute');
 btnMute.addEventListener('click', ()=>{
   muted=!muted; btnMute.textContent = muted?'🔇':'🔊';
