@@ -252,6 +252,9 @@
   .sheet .muted{color:var(--muted)}
   .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); background:#0c0926; border:1.5px solid var(--cheese); color:var(--ink); font-weight:900; border-radius:999px; padding:12px 20px; z-index:60; display:none; max-width:92vw; text-align:center; box-shadow:0 12px 30px rgba(0,0,0,.5)}
   .toast.show{display:block}
+  #conn-banner{position:fixed; left:50%; transform:translateX(-50%); top:calc(10px + env(safe-area-inset-top,0px)); z-index:70; display:none; align-items:center; gap:10px; background:#0c0926; border:1.5px solid var(--cheese); color:var(--ink); font-weight:900; border-radius:999px; padding:10px 14px 10px 18px; max-width:94vw; box-shadow:0 12px 30px rgba(0,0,0,.5); font-size:14px; text-align:center}
+  #conn-banner.show{display:flex}
+  #conn-banner-leave{background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:6px 12px; font-weight:900; min-height:36px; flex:none}
   .kickbtn{flex:none;background:rgba(255,107,107,.14);border:1px solid rgba(255,107,107,.55);color:var(--red);border-radius:999px;padding:5px 10px;font-weight:900;font-size:12.5px;min-height:36px}
   .kickbtn:active{transform:scale(.96)}
   .choicegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
@@ -347,6 +350,7 @@
         <input class="textin code" id="in-code" maxlength="6" placeholder="ABC123" autocomplete="off" autocapitalize="characters" />
         <button id="btn-join" type="button">入房</button>
       </div>
+      <button class="bigbtn" id="btn-resume" type="button" style="display:none; margin-top:12px"></button>
       <p class="status" id="home-status" aria-live="polite"></p>
       <p class="sub" style="text-align:center">朋友開同一個網頁，輸入房號就入到嚟，唔使傳手機。房主部機負責主持，開局之後唔好熄頁面。</p>
     </div>
@@ -558,6 +562,7 @@
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div id="conn-banner" role="alert"><span id="conn-banner-text"></span><button id="conn-banner-leave" type="button">離開</button></div>
 
 <script>
 "use strict";
@@ -651,7 +656,7 @@ function dieHTML(n){
    其他玩家部機唔會收到唔屬於自己嘅秘密。 */
 const BOT_NAMES = ["芝芝","灰灰","包包","糯米","芝麻","芋頭","花生","奶茶"];
 const PEER_PREFIX = "hkgames-cheese-thief-";
-const GAME_VERSION = "v2026.12.12-1";
+const GAME_VERSION = "v2026.12.12-2";
 const MAX_NIGHTS = 3;
 const S = {
   role: null, peer: null, conn: null, conns: {}, pendingConns: {},
@@ -662,6 +667,7 @@ const S = {
   myClaim: { hour: null, cheese: null }, token: 0, heartbeat: null,
   nightNumber: 1, resultAckedIds: [], _resultId: null, _resultHostPhase: null,
   _lastHostMsg: 0, _noReconnect: false, _reconnectTimer: null, _reconnectAttempts: 0,
+  _reconnectSince: 0, _brokerTimer: null, _resumeToken: "",
   game: null /* 只限房主：完整遊戲狀態 */
 };
 const isHost = () => S.role === "host";
@@ -690,6 +696,129 @@ function stampVersion(){
   });
 }
 stampVersion();
+
+/* ================= 連線硬化（2026-12-12） =================
+   重點：PeerJS broker 斷線再 peer.reconnect() 成功時會再觸發一次
+   peer "open" 事件——所有 open handler 必須只行一次，否則房主會
+   重置成局、客人會開多條連線自己踢自己。broker 斷線本身唔會斷
+   已經建立嘅點對點連線，所以唔好因為 broker 出事就拆 data conn。 */
+const PEER_OPTS = { debug: 0, config: { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "stun:stun.cloudflare.com:3478" },
+  { urls: "turn:0.peerjs.com:3478", username: "peerjs", credential: "peerjsp" }
+] } };
+const RECONNECT_BUDGET_MS = 180000; /* 斷線後最多自動重連 3 分鐘 */
+function makeToken(){
+  let s = "";
+  try{
+    const a = new Uint32Array(3); crypto.getRandomValues(a);
+    a.forEach(n => { s += n.toString(36); });
+  }catch(e){ s = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
+  return s + Date.now().toString(36);
+}
+function showConnBanner(text){
+  const el = $("#conn-banner"); if (!el) return;
+  $("#conn-banner-text").textContent = text;
+  el.classList.add("show");
+}
+function hideConnBanner(){ const el = $("#conn-banner"); if (el) el.classList.remove("show"); }
+$("#conn-banner-leave").addEventListener("click", () => { clearResume(); leaveToHome(""); });
+/* 上一間房嘅入返資料（房號+名+身份 token），refresh / 被系統殺頁都入得返 */
+const RESUME_KEY = "cheese-thief-resume-v1";
+function saveResume(role, code, name, token){
+  try{ localStorage.setItem(RESUME_KEY, JSON.stringify(
+    { role, code, name, token: token || "", ts: Date.now() })); }catch(e){}
+  refreshResumeBtn();
+}
+function loadResume(){
+  try{
+    const r = JSON.parse(localStorage.getItem(RESUME_KEY) || "null");
+    if (r && r.code && r.name && Date.now() - r.ts < 2 * 3600 * 1000) return r;
+  }catch(e){}
+  return null;
+}
+function clearResume(){ try{ localStorage.removeItem(RESUME_KEY); }catch(e){} refreshResumeBtn(); }
+function resumeTokenFor(code, name){
+  const r = loadResume();
+  return (r && r.code === code && r.name === name && r.token) ? r.token : (S._resumeToken || "");
+}
+function refreshResumeBtn(){
+  const btn = $("#btn-resume"); if (!btn) return;
+  const r = loadResume();
+  if (!r || S.phase !== "home"){ btn.style.display = "none"; return; }
+  btn.style.display = "block";
+  btn.textContent = r.role === "host"
+    ? "🔌 用返房號 " + r.code + " 開房（等朋友入返嚟）"
+    : "🔌 入返上一間房（房號 " + r.code + "）";
+}
+$("#btn-resume").addEventListener("click", () => {
+  const r = loadResume(); if (!r) return;
+  $("#in-name").value = r.name; S.myName = r.name; S._resumeToken = r.token || "";
+  if (r.role === "host") createRoom(r.code);
+  else joinRoom(r.code);
+});
+refreshResumeBtn();
+/* broker（配對服務）斷線：退避重連，唔拆現有點對點連線 */
+function watchBroker(peer){
+  peer.on("disconnected", () => {
+    if (S.peer !== peer || S._noReconnect || peer._brokerRetrying) return;
+    peer._brokerRetrying = true;
+    showConnBanner("🔌 配對服務斷咗，重新連線中…（已經連住嘅玩家唔受影響）");
+    let tries = 0;
+    const retry = () => {
+      S._brokerTimer = null;
+      if (S.peer !== peer || S._noReconnect || peer.destroyed){ peer._brokerRetrying = false; return; }
+      if (!peer.disconnected){ peer._brokerRetrying = false; if (!S._reconnectTimer) hideConnBanner(); return; }
+      try{ peer.reconnect(); }catch(e){}
+      tries++;
+      if (tries < 12) S._brokerTimer = setTimeout(retry, Math.min(1500 * tries, 10000));
+      else peer._brokerRetrying = false;
+    };
+    retry();
+  });
+  peer.on("open", () => {
+    if (S.peer !== peer) return;
+    peer._brokerRetrying = false;
+    if (S._brokerTimer){ clearTimeout(S._brokerTimer); S._brokerTimer = null; }
+    if (!S._reconnectTimer) hideConnBanner();
+  });
+}
+/* ICE 失敗/長時間 disconnected：當斷線處理，行正常重連流程 */
+function watchIce(conn, onDead){
+  if (!conn || typeof conn.on !== "function") return;
+  let grace = null;
+  conn.on("iceStateChanged", state => {
+    if (state === "failed"){ if (grace) clearTimeout(grace); onDead(); }
+    else if (state === "disconnected"){
+      if (!grace) grace = setTimeout(() => { grace = null; onDead(); }, 8000);
+    } else if (grace){ clearTimeout(grace); grace = null; }
+  });
+}
+/* 手機切去背景再返嚟 / 網絡返嚟：即刻健康檢查，唔好等計時器慢慢醒 */
+function onBackToForeground(){
+  if (document.visibilityState !== "visible") return;
+  if (S.peer && S.peer.disconnected && !S.peer.destroyed){
+    try{ S.peer.reconnect(); }catch(e){}
+  }
+  if (S.phase === "home" || S._noReconnect) return;
+  if (isHost()){
+    if (S.game) S.game.players.forEach(p => {
+      if (!p.host && !p.bot && p.conn) p.lastSeen = Math.max(p.lastSeen || 0, Date.now() - 20000);
+    });
+    broadcast({ t: "ping" });
+  } else if (S.conn && S.conn.open){
+    /* 俾返少少寬限等 ping/pong 嚟，唔好一返嚟就當房主死咗 */
+    S._lastHostMsg = Math.max(S._lastHostMsg || 0, Date.now() - 10000);
+    try{ S.conn.send({ t: "ping" }); }catch(e){}
+  } else if (!S._reconnectTimer){
+    scheduleReconnect(S.code);
+  }
+}
+document.addEventListener("visibilitychange", onBackToForeground);
+window.addEventListener("online", onBackToForeground);
+window.addEventListener("offline", () => {
+  if (S.phase !== "home") showConnBanner("📴 網絡斷咗——網絡返嚟會自動重新連線，唔使熄頁面");
+});
 /* 通用確認彈窗（頁面內彈窗） */
 let _confirmCb = null;
 function showConfirm(title, text, yesLabel, cb){
@@ -783,19 +912,23 @@ function setBusy(busy){
   $("#btn-create").disabled = busy;
   $("#btn-join").disabled = busy;
 }
-function createRoom(attempt){
+function createRoom(codeOverride, attempt){
   if (!peerReady()) return;
+  if (typeof codeOverride !== "string") codeOverride = null;
   attempt = attempt || 0;
-  S._noReconnect = false; S._reconnectAttempts = 0;
+  S._noReconnect = false; S._reconnectAttempts = 0; S._reconnectSince = 0;
   setBusy(true);
-  homeStatus("開緊房…");
-  const code = newCode();
-  const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
+  homeStatus(codeOverride ? "用返房號 " + codeOverride + " 開緊房…" : "開緊房…");
+  const code = codeOverride || newCode();
+  const peer = new Peer(PEER_PREFIX + code, PEER_OPTS);
   S.peer = peer;
+  let opened = false;
   const timeout = setTimeout(() => {
     if (S.phase === "home"){ homeStatus("連線逾時，網絡可能唔穩定，再試一次", "err"); cleanupNet(); setBusy(false); }
   }, 15000);
   peer.on("open", () => {
+    if (opened || S.peer !== peer) return; /* broker 重連會再觸發 open，唔可以重置成局 */
+    opened = true;
     clearTimeout(timeout);
     S.role = "host"; S.code = code; S.myId = "p1"; S.phase = "lobby";
     S.game = { players: [freshPlayer("p1", S.myName, 0, true, false)], hour: 0,
@@ -809,18 +942,23 @@ function createRoom(attempt){
     S.chat = []; S.claims = {}; S.secret = null; S.result = null;
     S.nightNumber = 1; S.resultAckedIds = []; S._resultId = null; S._resultHostPhase = null;
     setBusy(false); homeStatus("");
+    saveResume("host", code, S.myName, "");
     enterLobby();
     sysChat("🏠 房間開好喇！將房號 " + code + " 俾朋友入嚟。");
     startHeartbeat();
   });
   peer.on("connection", conn => hostAccept(conn));
   peer.on("error", err => {
-    clearTimeout(timeout);
-    if (err && err.type === "unavailable-id" && attempt < 5){
+    if (S.peer !== peer) return;
+    if (!opened && err && err.type === "unavailable-id" && attempt < (codeOverride ? 6 : 5)){
+      /* 用返舊房號時舊登記可能未過期，等幾秒再試同一個房號 */
+      clearTimeout(timeout);
       try{ peer.destroy(); }catch(e){}
-      createRoom(attempt + 1);
+      if (codeOverride) setTimeout(() => { if (S.phase === "home") createRoom(codeOverride, attempt + 1); }, 2500);
+      else createRoom(null, attempt + 1);
       return;
     }
+    clearTimeout(timeout);
     if (S.phase === "home"){
       homeStatus("開房失敗：" + peerErrText(err) + "，再試一次", "err");
       cleanupNet(); setBusy(false);
@@ -828,45 +966,51 @@ function createRoom(attempt){
       toast("連線出咗問題：" + peerErrText(err));
     }
   });
-  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+  watchBroker(peer);
 }
 function joinRoom(code){
   if (!peerReady()) return;
   S._noReconnect = false;
-  S._reconnectAttempts = 0;
+  S._reconnectAttempts = 0; S._reconnectSince = 0;
   connectGuest(code, false);
 }
 function connectGuest(code, isReconnect){
   if (!isReconnect){ setBusy(true); homeStatus("入緊房 " + code + "…"); }
-  const peer = new Peer({ debug: 0 });
+  const peer = new Peer(PEER_OPTS);
   S.peer = peer;
-  let settled = false;
+  let settled = false, opened = false;
   const timeout = setTimeout(() => {
     if (settled || S.peer !== peer) return;
     if (isReconnect) scheduleReconnect(code);
     else { homeStatus("搵唔到呢間房——房號啱唔啱？房主開咗房未？", "err"); cleanupNet(); setBusy(false); }
-  }, 15000);
+  }, isReconnect ? 10000 : 15000);
   peer.on("open", () => {
-    if (S.peer !== peer) return;
+    if (opened || S.peer !== peer) return; /* broker 重連再觸發 open 唔好開多條連線 */
+    opened = true;
     const conn = peer.connect(PEER_PREFIX + code, { reliable: true });
     S.conn = conn;
     conn.on("open", () => {
-      try{ conn.send({ t: "hello", name: S.myName, version: GAME_VERSION }); }catch(e){}
+      try{ conn.send({ t: "hello", name: S.myName, version: GAME_VERSION, token: resumeTokenFor(code, S.myName) }); }catch(e){}
     });
     conn.on("data", msg => {
+      if (S.conn !== conn) return; /* 舊連線嘅遲到訊息唔好處理 */
       S._lastHostMsg = Date.now();
       if (!settled && msg && msg.t === "welcome"){
         settled = true; clearTimeout(timeout);
         S.role = "guest"; S.code = code;
-        S._reconnectAttempts = 0;
+        S._reconnectAttempts = 0; S._reconnectSince = 0;
+        S._resumeToken = msg.token || S._resumeToken;
+        saveResume("guest", code, S.myName, S._resumeToken);
+        hideConnBanner();
         setBusy(false); homeStatus("");
         startHeartbeat();
         if (isReconnect) toast("🔌 返嚟喇，連返房主！");
       }
       if (!settled && msg && msg.t === "error"){
         settled = true; clearTimeout(timeout);
-        const retryable = isReconnect && (msg.code === "name-in-use" || msg.code === "started");
+        const retryable = isReconnect && (msg.code === "name-in-use" || msg.code === "started" || msg.code === "full");
         if (retryable){ scheduleReconnect(code); return; }
+        if (msg.code === "kicked" || msg.code === "version") clearResume();
         if (isReconnect){ leaveToHome(msg.msg || "入唔到房"); return; }
         homeStatus(msg.msg || "入唔到房", "err");
         cleanupNet(); setBusy(false);
@@ -892,6 +1036,11 @@ function connectGuest(code, isReconnect){
         scheduleReconnect(code);
       }
     });
+    watchIce(conn, () => {
+      if (S.conn !== conn || S._noReconnect || S.phase === "home") return;
+      try{ conn.close(); }catch(e){}
+      scheduleReconnect(code);
+    });
   });
   peer.on("error", err => {
     if (S.peer !== peer) return;
@@ -901,21 +1050,26 @@ function connectGuest(code, isReconnect){
         ? "搵唔到呢間房——房號啱唔啱？房主開咗房未？"
         : "入房失敗：" + peerErrText(err), "err");
       cleanupNet(); setBusy(false);
-    } else if (!S._noReconnect && S.phase !== "home" && err && err.type === "peer-unavailable"){
+    } else if (!S._noReconnect && S.phase !== "home"
+        && !(S.conn && S.conn.open)){
+      /* data 連線仲通就唔拆（broker 事交俾 watchBroker），唔通先成條重連 */
       scheduleReconnect(code);
     }
   });
-  peer.on("disconnected", () => { try{ peer.reconnect(); }catch(e){} });
+  watchBroker(peer);
 }
 function scheduleReconnect(code){
-  if (S._noReconnect || isHost() || S._reconnectTimer) return;
-  if (S._reconnectAttempts >= 12){
-    leaveToHome("同房主斷咗線，重連唔到 😢 用返同一個房號同名可以入返嚟。");
+  if (S._noReconnect || isHost() || S._reconnectTimer || !code) return;
+  if (!S._reconnectSince) S._reconnectSince = Date.now();
+  if (Date.now() - S._reconnectSince > RECONNECT_BUDGET_MS){
+    hideConnBanner();
+    leaveToHome("同房主斷咗線，重連咗 3 分鐘都唔得 😢 撳下面「入返上一間房」可以再試。");
     return;
   }
   S._reconnectAttempts++;
-  const delay = Math.min(800 * S._reconnectAttempts, 5000);
-  toast("🔌 斷咗線，自動重連緊…（第 " + S._reconnectAttempts + " 次）");
+  const delay = Math.min(800 * Math.pow(1.6, S._reconnectAttempts - 1), 10000)
+    + Math.floor(Math.random() * 400);
+  showConnBanner("🔌 重新連線中…（第 " + S._reconnectAttempts + " 次，房主返嚟就會自動入返）");
   S._reconnectTimer = setTimeout(() => {
     S._reconnectTimer = null;
     if (S._noReconnect) return;
@@ -938,6 +1092,8 @@ function peerErrText(err){
 function cleanupNet(){
   if (S.heartbeat){ clearInterval(S.heartbeat); S.heartbeat = null; }
   if (S._reconnectTimer){ clearTimeout(S._reconnectTimer); S._reconnectTimer = null; }
+  if (S._brokerTimer){ clearTimeout(S._brokerTimer); S._brokerTimer = null; }
+  hideConnBanner();
   if (S.game && S.game.resultTimer){ clearInterval(S.game.resultTimer); S.game.resultTimer = null; }
   Object.values(S.conns).forEach(c => { try{ c.close(); }catch(e){} });
   S.conns = {}; S.pendingConns = {};
@@ -947,13 +1103,14 @@ function cleanupNet(){
 }
 function leaveToHome(msg){
   S.token++;
-  S._noReconnect = true;
+  S._noReconnect = true; S._reconnectSince = 0; S._reconnectAttempts = 0;
   cleanupNet();
   S.phase = "home"; S.roster = []; S.chat = []; S.claims = {};
   S.secret = null; S.nightView = null; S.accompliceView = null; S.result = null; S.voteState = null;
   if (S._accInt){ clearInterval(S._accInt); S._accInt = null; }
   if (window.speechSynthesis) speechSynthesis.cancel();
   showScreen("screen-home");
+  refreshResumeBtn();
   if (msg) homeStatus(msg, "err");
 }
 $$("[data-rerequest]").forEach(b => b.addEventListener("click", () => requestResult()));
@@ -967,21 +1124,29 @@ function startHeartbeat(){
       if (S.game && document.visibilityState === "visible"){
         const now = Date.now();
         S.game.players.slice().forEach(p => {
-          if (p.host || p.bot || !p.conn) return;
-          if (p.lastSeen && now - p.lastSeen > 45000){
+          if (p.host || p.bot) return;
+          if (p.conn && p.lastSeen && now - p.lastSeen > 45000){
             const conn = S.conns[p.id];
             if (conn){ try{ conn.close(); }catch(e){} }
           }
+          /* 大堂斷線寬限 60 秒：過咗先移除個位，俾佢有機會入返 */
+          if (!p.conn && S.phase === "lobby" && p.goneAt && now - p.goneAt > 60000){
+            S.game.players = S.game.players.filter(x => x.id !== p.id);
+            sysChat("👋 「" + p.name + "」離開咗房間。");
+            syncRoster();
+          }
         });
       }
-    } else if (S.phase !== "home" && S.conn && S.conn.open
-        && document.visibilityState === "visible"
+    } else if (S.phase !== "home" && S.conn && S.conn.open){
+      try{ S.conn.send({ t: "ping" }); }catch(e){}
+      if (document.visibilityState === "visible"
         && S._lastHostMsg && Date.now() - S._lastHostMsg > 30000){
       /* 房主好耐冇訊息：連線可能死咗，主動重連 */
-      const conn = S.conn;
-      S.conn = null;
-      try{ conn.close(); }catch(e){}
-      scheduleReconnect(S.code);
+        const conn = S.conn;
+        S.conn = null;
+        try{ conn.close(); }catch(e){}
+        scheduleReconnect(S.code);
+      }
     }
   }, 5000);
 }
@@ -999,6 +1164,7 @@ function broadcast(msg){
 function toHost(msg){
   if (isHost()) hostHandle(S.myId, msg);
   else if (S.conn && S.conn.open){ try{ S.conn.send(msg); }catch(e){} }
+  else if (S.phase !== "home" && !S._noReconnect) scheduleReconnect(S.code);
 }
 </script>
 <script>
@@ -1009,7 +1175,8 @@ function freshPlayer(id, name, slot, host, bot){
            conn: true, score: 0,
            role: null, hour: null, accomplice: false, peek: null,
            companions: [], observed: null, claim: null, vote: null, acked: false,
-           resultAcked: false, nightLog: [], lastSeen: Date.now() };
+           resultAcked: false, nightLog: [], lastSeen: Date.now(),
+           resumeToken: "", goneAt: 0 };
 }
 function publicRoster(){
   return S.game.players.map(p => ({ id: p.id, name: p.name, slot: p.slot,
@@ -1042,19 +1209,30 @@ function hostAccept(conn){
         setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
         return;
       }
-      if (S.phase !== "lobby"){
-        /* 中途斷線重入：同名 + 斷線中嘅位 */
-        const slot = players.find(p => !p.bot && !p.conn && p.name === name);
-        if (!slot){
-          try{ conn.send({ t: "error", code: "started", msg: "呢一局已經開始咗。如果你係斷線重入，要用返原本個名。" }); }catch(e){}
+      /* 斷線重入：同名搵返個位；有啱 token 就算舊連線未斷乾淨都即刻接管，
+         冇 token 就要等個位真係斷咗線先入得（防冒認攞人秘密） */
+      const same = players.find(p => !p.bot && !p.host && p.name === name);
+      if (same){
+        const tokenOk = !!(msg.token && same.resumeToken && msg.token === same.resumeToken);
+        if (same.conn && !tokenOk){
+          try{ conn.send({ t: "error", code: "name-in-use", msg: "「" + name + "」呢個名已經有人用，改個名再入啦" }); }catch(e){}
           setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
           return;
         }
-        playerId = slot.id; slot.conn = true; slot.lastSeen = Date.now();
+        const oldConn = S.conns[same.id];
+        playerId = same.id; same.conn = true; same.goneAt = 0; same.lastSeen = Date.now();
+        if (!same.resumeToken) same.resumeToken = makeToken();
         S.conns[playerId] = conn;
+        if (oldConn && oldConn !== conn){ try{ oldConn.close(); }catch(e){} }
         sendTo(playerId, welcomeMsg(playerId));
         sysChat("🔌 「" + name + "」返嚟喇！");
         syncRoster();
+        hostProgressCheck();
+        return;
+      }
+      if (S.phase !== "lobby"){
+        try{ conn.send({ t: "error", code: "started", msg: "呢一局已經開始咗。如果你係斷線重入，要用返原本個名。" }); }catch(e){}
+        setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
         return;
       }
       if (players.length >= 8){
@@ -1062,16 +1240,11 @@ function hostAccept(conn){
         setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
         return;
       }
-      if (players.some(p => p.conn && p.name === name)){
-        try{ conn.send({ t: "error", code: "name-in-use", msg: "「" + name + "」呢個名已經有人用，改個名再入啦" }); }catch(e){}
-        setTimeout(() => { try{ conn.close(); }catch(e){} }, 300);
-        return;
-      }
       S.game.nextId = (S.game.nextId || 1) + 1;
       playerId = "p" + S.game.nextId;
       const slotIdx = players.length;
       const np = freshPlayer(playerId, name, slotIdx, false, false);
-      np.lastSeen = Date.now();
+      np.lastSeen = Date.now(); np.resumeToken = makeToken();
       players.push(np);
       S.conns[playerId] = conn;
       sendTo(playerId, welcomeMsg(playerId));
@@ -1079,20 +1252,22 @@ function hostAccept(conn){
       syncRoster();
       return;
     }
+    if (S.conns[playerId] !== conn) return; /* 已被新連線接管嘅舊連線 */
     hostHandle(playerId, msg);
   });
+  watchIce(conn, () => { try{ conn.close(); }catch(e){} });
   const onGone = () => {
     clearTimeout(helloTimeout);
     if (!playerId || S.conns[playerId] !== conn) return;
     delete S.conns[playerId];
     const p = gp(playerId);
     if (!p) return;
+    p.conn = false; p.goneAt = Date.now();
     if (S.phase === "lobby"){
-      S.game.players = S.game.players.filter(x => x.id !== playerId);
-      sysChat("👋 「" + p.name + "」離開咗房間。");
+      p.ready = false;
+      sysChat("🔌 「" + p.name + "」斷咗線——60 秒內入返嚟可以留返個位。");
       syncRoster();
     } else {
-      p.conn = false;
       sysChat("🔌 「" + p.name + "」斷咗線——用返同一個房號同名可以入返嚟。");
       syncRoster();
       hostProgressCheck();
@@ -1103,7 +1278,7 @@ function hostAccept(conn){
 }
 function welcomeMsg(playerId){
   const p = gp(playerId);
-  return { t: "welcome", youId: playerId, code: S.code, phase: S.phase,
+  return { t: "welcome", youId: playerId, code: S.code, phase: S.phase, token: p.resumeToken,
     version: GAME_VERSION, nightNumber: S.game.nightNumber || 1,
     roster: publicRoster(), settings: S.settings,
     chat: S.chat.slice(-60), claims: publicClaims(),
@@ -1190,7 +1365,7 @@ function hostHandle(id, msg){
   if (!p) return;
   p.lastSeen = Date.now();
   switch (msg.t){
-    case "ping": return;
+    case "ping": if (id !== S.myId) sendTo(id, { t: "pong" }); return;
     case "pong": return;
     case "ackResult":
       if (S.game.lastResult && msg.resultId === S.game.resultId && !p.resultAcked){
@@ -1263,7 +1438,8 @@ function renderLobby(){
   }).join("");
   $$("[data-kick]", list).forEach(b => b.addEventListener("click", () => confirmKick(b.dataset.kick)));
   const n = S.roster.length;
-  const notReady = S.roster.filter(p => !p.ready);
+  const connected = S.roster.filter(p => p.conn);
+  const notReady = connected.filter(p => !p.ready);
   let hint = "而家 " + n + " / 8 人。";
   if (n < 4) hint += " 仲差 " + (4 - n) + " 人先開得局" + (isHost() ? "，可以加 Bot 補位。" : "，等朋友入嚟啦。");
   else if (notReady.length) hint += " 等緊 " + notReady.map(p => p.name).join("、") + " 準備好。";
@@ -1275,8 +1451,8 @@ function renderLobby(){
   const startBtn = $("#btn-start"), readyBtn = $("#btn-ready");
   startBtn.style.display = isHost() ? "block" : "none";
   readyBtn.style.display = isHost() ? "none" : "block";
-  startBtn.disabled = !(n >= 4 && notReady.length === 0);
-  startBtn.textContent = n < 4 ? "🌙 唔夠人開局（要 4–8 人）"
+  startBtn.disabled = !(connected.length >= 4 && notReady.length === 0);
+  startBtn.textContent = connected.length < 4 ? "🌙 唔夠人開局（要 4–8 人連線緊）"
     : notReady.length ? "🌙 等緊大家準備…" : "🌙 開始遊戲";
   const myReady = me() && me().ready;
   readyBtn.textContent = myReady ? "⏸️ 取消準備" : "✅ 我準備好";
@@ -1377,7 +1553,8 @@ function hostStartGame(){
   const players = S.game.players;
   if (S.phase !== "lobby" && S.phase !== "result") return;
   if (players.length < 4 || players.length > 8) return;
-  if (S.phase === "lobby" && players.some(p => !p.ready)) return;
+  if (players.filter(p => p.conn).length < 4) return;
+  if (S.phase === "lobby" && players.some(p => p.conn && !p.ready)) return;
   const thiefIdx = rand(players.length);
   players.forEach((p, i) => {
     p.role = i === thiefIdx ? "thief" : "sleepy";
@@ -2523,8 +2700,10 @@ function onServerMsg(msg){
     case "ping":
       if (!isHost() && S.conn && S.conn.open){ try{ S.conn.send({ t: "pong" }); }catch(e){} }
       return;
+    case "pong": return;
     case "error": toast(msg.msg || "出咗問題"); return;
     case "kicked":
+      clearResume();
       leaveToHome(msg.msg || "你俾房主踢走咗 🚫");
       return;
     case "noResult": toast(msg.msg || "未有開估住 🧀"); return;
