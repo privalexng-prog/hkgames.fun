@@ -2818,10 +2818,9 @@ function promptTargetValid(it){
     case 'door': return tileAt(player.f,it.x,it.y)===T.DOOR;
     case 'exitlocker': return !!player.hiddenLocker;
     case 'pickup': { const p=PICKUPS.find(q=>q.id===it.pickup.id);
-      return !!(p && !p.taken && !p.dormant && p.f===player.f
+      return !!(p && (!p.taken || p.kind==='note' || p.kind==='oldphone') && !p.dormant && p.f===player.f // (patch 181: readables stay valid targets.)
         && !(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p))); } // (patch 180)
-    case 'note': return NOTE_SPOTS.some(n=>n.id===it.noteId && n.f===player.f)
-      && !prog.notes.has(it.noteId);
+    case 'note': return NOTE_SPOTS.some(n=>n.id===it.noteId && n.f===player.f); // (patch 181: READ class — a read 紙條 stays a valid target.)
     default: {
       if(tileAt(player.f,it.x,it.y)!==T.PROP) return false;
       const p=PROPS[player.f+','+it.x+','+it.y];
@@ -2874,13 +2873,13 @@ function nearestInteractable(){
     }
   }
   for(const p of PICKUPS){
-    if(p.taken||p.dormant||p.f!==player.f) continue;
+    if((p.taken && p.kind!=='note' && p.kind!=='oldphone')||p.dormant||p.f!==player.f) continue; // (patch 181: 紙條/舊手機 re-read unlimited.)
     if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180: own copy already looted.)
-    consider(p.x,p.y,{kind:'pickup',pickup:p,label:'執起'+p.name});
+    consider(p.x,p.y,{kind:'pickup',pickup:p,label:p.kind==='note'?'睇'+p.name:(p.kind==='oldphone'&&p.taken)?'睇琳嘅舊手機':'執起'+p.name});
   }
   for(const n of NOTE_SPOTS){
     if(n.f!==player.f) continue;
-    if(prog.notes.has(n.id)) continue; // read notes stop prompting (patch 104)
+    // (patch 181: READ class — read 紙條 keep prompting, re-read unlimited.)
     consider(n.x,n.y,{kind:'note',noteId:n.id,label:n.label});
   }
   return best;
@@ -2890,38 +2889,38 @@ function propInteractable(p){
   if(window.__NSMP && __NSMP.engine && __NSMP.role==='guest' && __NSMP._puzzleBusyKind===p.kind) return null;
   switch(p.kind){
     case 'desk': return prog.deskOpen ? null : {kind:'desk', label:'開教師枱抽屜'}; // opened drawers stop prompting (patch 104)
-    case 'classphoto': return prog.classphotoRead ? null : {kind:'classphoto', label:'睇班相'}; // (patch 176: one-time — see the header.)
+    case 'classphoto': return {kind:'classphoto', label:'睇班相'}; // (patch 181: READ class — unlimited re-reads, any player.)
     case 'shelf': if(prog.booksShelved>=3 || !inv.books.includes(p.cls)) return null; // (patch 180: prompt only when actionable — carrying that class's book.)
       return {kind:'shelf', cls:p.cls, label:'放返本書入去'};
-    case 'cabinet': return prog.cabinetOpened ? null : {kind:'cabinet', label: prog.booksShelved>=3?'開還書櫃':'還書櫃（鎖住 — '+prog.booksShelved+'/3）'}; // (patch 162: label shows the shelved count while locked — see the header. Patch 176: opened stops prompting.)
+    case 'cabinet': return prog.cabinetOpened ? {kind:'cabinet', label:'睇圖書館老師字條'} : {kind:'cabinet', label: prog.booksShelved>=3?'開還書櫃':'還書櫃（鎖住 — '+prog.booksShelved+'/3）'}; // (patch 162: label shows the shelved count while locked. Patch 181: opening is STATE one-time; the librarian note inside is READ unlimited.)
     case 'instcab': return (prog.pianoSolved && inv.brassKey) ? null : {kind:'instcab', label: prog.pianoSolved?'拎黃銅鎖匙':'樂器櫃（鎖住）'}; // (patch 176: empty stops prompting.)
     case 'piano': return prog.pianoSolved ? null : {kind:'piano', label:'彈鋼琴'}; // (patch 176: solved stops prompting.)
-    case 'safe': return prog.safeOpened ? null : {kind:'safe', label: prog.fuseInstalled?'開保險箱':'保險箱（冇電）'}; // (patch 176: opened stops prompting.)
+    case 'safe': return prog.safeOpened ? {kind:'safenote', label:'睇保險箱入面字條'} : {kind:'safe', label: prog.fuseInstalled?'開保險箱':'保險箱（冇電）'}; // (patch 181: opening is STATE one-time; the inner note is READ unlimited, own kind so puzzle occupancy never blocks it.)
     case 'lift': return {kind:'lift', label: prog.liftOpen?(prog.chapter>=4?'搭升降機':'升降機（3/F 仲封住）'):'禮堂後台升降機（冇電）'};
     case 'piano2': return prog.piano2Solved ? null : {kind:'piano2', label:'彈舊鋼琴（唔可以停）'}; // (patch 176: solved stops prompting.)
-    case 'lamphoto': return prog.photoDone ? null : {kind:'lamphoto', label: inv.fragments>=4?'砌返阿琳張相':'砌返阿琳張相（碎片 '+inv.fragments+'/4）'}; // (patch 176: done stops prompting.)
+    case 'lamphoto': return prog.photoDone ? {kind:'lamphoto', label:'睇阿琳張相'} : {kind:'lamphoto', label: inv.fragments>=4?'砌返阿琳張相':'砌返阿琳張相（碎片 '+inv.fragments+'/4）'}; // (patch 181: reassembling is STATE one-time; viewing the finished photo is READ unlimited.)
     case 'ladder': return {kind:'ladder', label: prog.ladderOpen?'行維修梯':'維修梯（鎖住）'};
     case 'powerbox': return prog.powerBoxDone ? null : {kind:'powerbox', label:'開西翼電箱'}; // (patch 176: done stops prompting.)
-    case 'portrait': return prog.portraitRead ? null : {kind:'portrait', label:'舊校長肖像畫'}; // (patch 176: one-time. 'portrait' is not in LORE_NOTES, so it needs its own flag — readNote does not register it.)
-    case 'chart': return prog.chartRead ? null : {kind:'chart', label:'睇後台企位表'}; // (patch 176: read stops prompting. The hint survives in the objective text.)
-    case 'cctv': if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return prog.cctvMet ? null : {kind:'cctv', label:'保安室 CCTV'}; // (patch 180: cctvMet gates before the card check — the spare-keycard path reopened the note forever. Rescue stays promptable.)
+    case 'portrait': return {kind:'portrait', label:'舊校長肖像畫'}; // (patch 181: READ class — unlimited.)
+    case 'chart': return {kind:'chart', label:'睇後台企位表'}; // (patch 181: READ class — unlimited; the master-key reveal still fires once, in doInteract.)
+    case 'cctv': if(prog.chungTrapped2 && !prog.chungFreed2) return {kind:'cctv', label:'保安室 CCTV（阿聰睇緊）'}; return {kind:'cctv', label:'保安室 CCTV'}; // (patch 181: the CCTV note is READ unlimited on every path incl. spare-keycard; the Ch4 freeing stays STATE one-time.)
     case 'valveMain': return prog.pumpMain ? null : {kind:'valveMain', label:'開主水掣'}; // (patch 176: done stops prompting.)
     case 'valveDrain': return prog.pumpDrain ? null : {kind:'valveDrain', label:'開排水掣'}; // (patch 176: done stops prompting.)
-    case 'pumpnote': return prog.pumpnoteRead ? null : {kind:'pumpnote', label:'睇泵房守則'}; // (patch 176: one-time.)
-    case 'photo1972': return prog.photo1972 ? null : {kind:'photo1972', label:'睇 1972 年班相'}; // (patch 176: one-time.)
-    case 'photo1985': return prog.photo1985 ? null : {kind:'photo1985', label:'睇 1985 年班相'}; // (patch 176: one-time.)
-    case 'photo1999': return prog.photo1999 ? null : {kind:'photo1999', label:'睇 1999 年班相'}; // (patch 176: one-time.)
-    case 'tapeplayer': return prog.tapePlayed ? null : {kind:'tapeplayer', label: inv.tape?'播陳婆婆錄音帶':'舊錄音機（冇帶）'}; // (patch 176: played stops prompting.)
-    case 'blackboard': return prog.blackboardRead ? null : {kind:'blackboard', label:'睇黑板'}; // (patch 176: read stops prompting.)
-    case 'irondoor': return prog.ironDoorMet ? null : {kind:'irondoor', label:'鎖死鐵門'}; // (patch 176: one-time.)
+    case 'pumpnote': return {kind:'pumpnote', label:'睇泵房守則'}; // (patch 181: READ class — unlimited.)
+    case 'photo1972': return {kind:'photo1972', label:'睇 1972 年班相'}; // (patch 181: READ class — unlimited.)
+    case 'photo1985': return {kind:'photo1985', label:'睇 1985 年班相'}; // (patch 181: READ class — unlimited.)
+    case 'photo1999': return {kind:'photo1999', label:'睇 1999 年班相'}; // (patch 181: READ class — unlimited.)
+    case 'tapeplayer': return {kind:'tapeplayer', label: inv.tape?'播陳婆婆錄音帶':'舊錄音機（冇帶）'}; // (patch 181: listening is READ class — replay unlimited once you hold the tape.)
+    case 'blackboard': return {kind:'blackboard', label:'睇黑板'}; // (patch 181: READ class — unlimited; chapter completion still fires once, in doInteract.)
+    case 'irondoor': return {kind:'irondoor', label:'鎖死鐵門'}; // (patch 181: READ class — unlimited.)
     case 'freightlift': return {kind:'freightlift', label: prog.freightOpen?'搭地庫貨𨋢':'地庫貨𨋢（冇電）'};
-    case 'photo': if(prog.chapter<5) return prog.photoCoveredShown ? null : {kind:'photo', label:'1999 班相（冚住紅布）'}; if(prog.badgeHung) return prog.notes.has('photoafter') ? null : {kind:'photo', label:'1999 班相（班長章掛返好）'}; return {kind:'photo', label:'1999 班相'}; // (patch 176: the covered note and the after-note are one-time; the Ch5 reveal stays promptable until the badge goes up.)
+    case 'photo': if(prog.chapter<5) return {kind:'photo', label:'1999 班相（冚住紅布）'}; if(prog.badgeHung) return {kind:'photo', label:'1999 班相（班長章掛返好）'}; return {kind:'photo', label:'1999 班相'}; // (patch 181: viewing the 班相 is READ unlimited before/after; the Ch5 reveal+badge-hanging in between stays STATE one-time.)
     case 'masterswitch': return prog.gatePowered ? null : {kind:'masterswitch', label:'禮堂總掣 — 外閘開關'}; // (patch 176: done stops prompting.)
-    case 'memorial': return prog.notes.has('memorial') ? null : {kind:'memorial', label:'睇紀念角'}; // (patch 176: lore note, one-time.)
+    case 'memorial': return {kind:'memorial', label:'睇紀念角'}; // (patch 181: READ class — unlimited.)
     case 'cistern': return prog.badgeGot ? null : {kind:'cistern', label:'擰開水箱蓋'}; // (patch 176: empty stops prompting.)
-    case 'cubicle': return prog.cubicleRead ? null : {kind:'cubicle', label:'廁格'}; // (patch 180: one-time.)
-    case 'cong': if(prog.cardGot) return null; if(inv.inhaler && !prog.powerBoxDone) return prog.congpowerShown ? null : {kind:'cong', label:'阿聰（先開西翼電箱）'}; if(inv.inhaler) return {kind:'cong', label:'俾吸入器阿聰'}; return prog.congMet ? null : {kind:'cong', label:'阿聰（枱底有人）'}; // (patch 162: no handover is promised until the power box is done — see the header. Patch 176: the rescue is done and both notes are one-time.)
-    case 'clinic': return prog.clinicRead ? null : {kind:'clinic', label:'醫療櫃'}; // (patch 180: one-time.)
+    case 'cubicle': return {kind:'cubicle', label:'廁格'}; // (patch 181: READ class — unlimited, every cubicle.)
+    case 'cong': if(prog.cardGot) return {kind:'cong', label:'阿聰（去咗保安室）'}; if(inv.inhaler && !prog.powerBoxDone) return {kind:'cong', label:'阿聰（先開西翼電箱）'}; if(inv.inhaler) return {kind:'cong', label:'俾吸入器阿聰'}; return {kind:'cong', label:'阿聰（枱底有人）'}; // (patch 162: no handover is promised until the power box is done. Patch 181: his notes/hints are READ unlimited; the rescue handover stays STATE one-time.)
+    case 'clinic': return {kind:'clinic', label:'醫療櫃'}; // (patch 181: READ class — unlimited; the hint text follows current state.)
     case 'fusebox': return prog.fuseInstalled ? null : {kind:'fusebox', label: inv.fuse?'裝保險絲':'電掣箱'}; // (patch 176: done stops prompting.)
     case 'lever': return prog.floodPowered ? null : {kind:'lever', label:'拉泛光燈電閘'}; // (patch 176: done stops prompting.)
     case 'labbench': return prog.bottlesSolved ? null : {kind:'labbench', label:'排試劑瓶'}; // (patch 176: solved stops prompting.)
@@ -3048,7 +3047,7 @@ function doInteract(){
       break;
     }
     case 'cabinet':
-      if(prog.cabinetOpened) showToast('還書櫃已經開咗，入面空空哋');
+      if(prog.cabinetOpened) readNote('librarian'); // (patch 181: re-read the note; key/batteries are not re-granted.)
       else if(prog.booksShelved<3){
         sndRattle();
         showToast('還書櫃鎖住 — 要先將放錯嘅書放返啱書架（'+prog.booksShelved+'/3）',2800);
@@ -3072,7 +3071,7 @@ function doInteract(){
       else openPiano2();
       break;
     case 'lamphoto':
-      if(prog.photoDone) showToast('張相砌好咗——佢望住你，好似想講嘢，但已經冇機會再講');
+      if(prog.photoDone) readNote('lamface'); // (patch 181: view the finished photo again; the wall-fall chain does not re-run.)
       else if(inv.fragments<4) showToast('相框入面得返幾塊碎片——仲差 '+(4-inv.fragments)+' 塊（搜 3A–3D）',3000);
       else reassemblePhoto();
       break;
@@ -3102,6 +3101,7 @@ function doInteract(){
       }
       else openKeypad('safe');
       break;
+    case 'safenote': showNote(NOTES.safeinner); break; // (patch 181: READ class — see propInteractable.)
     case 'cong':
       if(prog.cardGot){
         showToast('阿聰去咗保安室睇 CCTV——對講機聯絡，佢話：「你行邊，我都望到。」',2800);
@@ -3173,7 +3173,7 @@ function doInteract(){
       break;
     case 'portrait': prog.portraitRead=true; saveGame(); readNote('portrait'); break;
     case 'chart':
-      if(prog.chartRead) showToast('企位表——第 4 排中間嗰塊地板，鬆咗');
+      if(prog.chartRead) readNote('chart'); // (patch 181: re-read unlimited; master key revealed once below.)
       else {
         prog.chartRead=true;
         const mk=PICKUPS.find(p=>p.id==='masterkey'); if(mk) mk.dormant=false;
@@ -3229,12 +3229,11 @@ function doInteract(){
       break;
     }
     case 'tapeplayer':
-      if(prog.tapePlayed) showToast('舊錄音機——帶已經播完咗');
-      else if(!inv.tape){ sndRattle(); showToast('舊錄音機——入面冇帶。',2600); }
-      else { prog.tapePlayed=true; saveGame(); showNote(NOTES.popotape); }
+      if(!inv.tape){ sndRattle(); showToast('舊錄音機——入面冇帶。',2600); }
+      else { prog.tapePlayed=true; saveGame(); showNote(NOTES.popotape); } // (patch 181: replay unlimited.)
       break;
     case 'blackboard':
-      if(prog.blackboardRead) showToast('黑板——啲字仲喺度化開……');
+      if(prog.blackboardRead && prog.ch3Done) showNote(NOTES.blackboard3); // (patch 181: re-read unlimited, no re-completion.)
       else { prog.blackboardRead=true; saveGame();
         showNote(NOTES.blackboard3, ()=>completeChapter(3)); }
       break;
@@ -5064,7 +5063,7 @@ function render(){
     drawTile(x*TILE-camX, y*TILE-camY, x, y);
   // physical pickups lying around — per-kind pixel sprites + a glint
   for(const p of PICKUPS){
-    if(p.taken||p.dormant||p.f!==player.f) continue;
+    if((p.taken && p.kind!=='note' && p.kind!=='oldphone')||p.dormant||p.f!==player.f) continue; // (patch 181: read 紙條 stay on the floor, visible.)
     if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180: looted personal spot disappears for the looter.)
     const sx=(p.x+0.5)*TILE-camX, sy=(p.y+0.5)*TILE-camY;
     const bobY=Math.sin(state.time*3+p.x*1.7)*2;
@@ -5371,12 +5370,12 @@ function render(){
       if(tileAt(player.f,x,y)===T.DOOR) markDoor(x,y);
     }
     for(const p of PICKUPS){
-      if(p.taken||p.dormant||p.f!==player.f) continue;
+      if((p.taken && p.kind!=='note' && p.kind!=='oldphone')||p.dormant||p.f!==player.f) continue; // (patch 181)
       if(window.__NSMP && __NSMP.engine && __NSMP.pickupHiddenForMe(p)) continue; // (patch 180)
       if(Math.hypot(p.x+0.5-player.x/TILE, p.y+0.5-player.y/TILE)<=3) mark(p.x,p.y);
     }
     for(const n of NOTE_SPOTS){
-      if(n.f!==player.f || prog.notes.has(n.id)) continue;
+      if(n.f!==player.f) continue; // (patch 181: read 紙條 keep their gold outline.)
       if(Math.hypot(n.x+0.5-player.x/TILE, n.y+0.5-player.y/TILE)<=3) mark(n.x,n.y);
     }
   }
